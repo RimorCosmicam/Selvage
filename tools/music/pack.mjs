@@ -1,0 +1,4 @@
+import fs from 'node:fs';const G=new URL('../..',import.meta.url).pathname.replace(/\/$/,'');fs.mkdirSync(G+'/public/music',{recursive:true});
+const out=fs.readdirSync(import.meta.dirname+'/out').filter(f=>f.endsWith('.json')).sort().map(f=>{const id=f.slice(0,-5),j=JSON.parse(fs.readFileSync(import.meta.dirname+'/out/'+f));fs.copyFileSync(`${import.meta.dirname}/out/${id}.mp3`,`${G}/public/music/${id}.mp3`);
+ return `  ${JSON.stringify(id)}: [\n    ${j.zones.map(z=>JSON.stringify([+z.at.toFixed(3),+z.d.toFixed(2),z.m??z.n,z.v??1,z.l??((z.s??'')+(z.a??''))])).join(', ')}]`});
+fs.writeFileSync(G+'/src/ui/samples.js',`// Made by tools/music/pack.mjs. Each instrument: [start in the file, seconds, midi note or drum name, how hard (1 is softest), section and manner, or for drums the level].\nexport default {\n${out.join(',\n')}\n};\n`);console.log((fs.statSync(G+'/src/ui/samples.js').size/1e3).toFixed(0)+'KB',out.length);

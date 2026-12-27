@@ -1,4 +1,6 @@
-// All sound is made here: soft material effects plus a small band.
+// All sound is made here: soft material effects plus a small band. The Classic soundtrack is made of tones and noise;
+// the New one hands the same tunes to band.js, which plays them on recorded instruments.
+import { createBand } from './band.js';
 import { BASS, COMP, DRUMS, LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
 
 const FX_VOICES = 36;
@@ -26,9 +28,17 @@ const GAPS = { hit: 0.05, kill: 0.05, spawn: 0.12, shoot: 0.09, stitch: 0.03, gl
   bonk: 0.04, claw: 0.04, squawk: 0.08, crack: 0.08, tailBurst: 0.08, goOff: 0.08, thrown: 0.2, footstep: 0.12, popOut: 0.06, said: 0.08, smash: 0.06, eyes: 0.04, offbeat: 0.3,
   palm: 0.045, bloom: 0.07, brushed: 0.06, letGo: 0.035, bounce: 0.1, bowled: 0.12, stoned: 0.1, reflect: 0.08, fistLand: 0.05, starDrop: 0.1, aftershock: 0.1, meet: 0.6, inFocus: 0.15 };
 
-export function createAudio({ context } = {}) {
+const LIVE = 0.31; // brings the recorded band to the level of the made one
+const fetchMusic = async (file) => {
+  const answer = await fetch(new URL(`music/${file}.mp3`, document.baseURI));
+  if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+  return answer.arrayBuffer();
+};
+
+export function createAudio({ context, load = fetchMusic } = {}) {
   let ctx = null, volume = 0.8, music = 0.7, effects = 1, paused = false;
-  let master, duck, muffle, fx, fxRoom, song, songRoom, drums, noiseBuffer;
+  let master, duck, muffle, fx, fxRoom, song, songRoom, drums, live, noiseBuffer;
+  let soundtrack = 'new', band = null;
   let wow, wowDepth, echo; // the band drifts out of tune, and starts to repeat itself, the further in you are
   let fxVoices = 0, songVoices = 0, pan = 0;
   const lastPlayed = {};
@@ -73,6 +83,8 @@ export function createAudio({ context } = {}) {
     fxRoom = gain(0.16); songRoom = gain(0.5);
     fx.connect(fxRoom).connect(room); song.connect(songRoom).connect(room);
     drums = gain(1); drums.connect(song);
+    live = gain(LIVE * music ** 1.6); live.connect(wow);
+    band = createBand({ ctx, out: live, load, degree });
   }
   function gain(v) { const g = ctx.createGain(); g.gain.value = v; return g; }
 
@@ -713,7 +725,16 @@ export function createAudio({ context } = {}) {
     nextTime = score.kind && score.kind !== 'walk' ? now + 0.05 : Math.max(nextTime, now) + 0.45;
     phrases = score.drums ? [] : compose();
     if (score.drums) solo = improvise();
+    prepareBand();
   }
+  // A dream needs its three pieces at hand, so that a fight never waits for its players.
+  function prepareBand() {
+    if (soundtrack !== 'new') return;
+    const dream = scoreId.split('.')[0], three = ['walk', 'fight', 'boss'].map((k) => `${dream}.${k}`).filter((k) => TRACKS[k]);
+    band.prepare(score.kind && three.length ? three.map((k) => [k, TRACKS[k]]) : [[scoreId, score]]);
+  }
+  let listening = null, held = false, ear = null, bins = null; // a piece chosen in the music player, whether it is paused, and what the player's buttons hop to
+  let recorded = false; // whether the recorded band plays the step now being scheduled
 
   // ---- the band
   const level = (c) => (c === 'x' ? 1 : c === 'o' ? 0.42 : 0);
@@ -742,6 +763,12 @@ export function createAudio({ context } = {}) {
     const T = score, i = step % 16, barNo = Math.floor(step / 16), chordAt = (b) => T.chords[b % T.chords.length], chord = chordAt(barNo);
     const part = Math.floor(barNo / 4) % 4, last = barNo % 4 === 3, walk = T.kind === 'walk', D = DRUMS[T.drums];
     if (i % 2) t += T.swing * stepTime();
+    if (recorded) {
+      const m = band.step(scoreId, T, { t, i, step, barNo, part, last, walk, breath: part === 2 && last && i >= 12, tick: stepTime(), chord, next: chordAt(barNo + 1), solo, hard });
+      if (m !== null) lastNote = { m, lead: T.lead };
+      if (++step % 256 === 0) solo = improvise();
+      return;
+    }
     if (step === 0 && !walk) { noise({ t, a: 0.002, d: 1.3, g: 0.075, filter: { type: 'highpass', f: 3800, f2: 6500 }, dest: drums }); tone(88, { t, f2: 38, d: 0.6, g: 0.2, a: 0.002, dest: drums }); }
     // The band drops out for a moment before the tune comes back.
     const breath = part === 2 && last && i >= 12;
@@ -801,7 +828,7 @@ export function createAudio({ context } = {}) {
     const barNo = Math.floor(step / bar) % 8;
     const chord = score.chords[barNo % score.chords.length];
     if (scoreId === 'won') { playLullaby(t, inBar, step); return; }
-    if (inBar === 0) {
+    if (inBar === 0 && !recorded) {
       const long = (60 / tempo()) * score.beats;
       for (const [i, deg] of [chord, chord + 2, chord + 4].entries()) {
         const f = mtof(degree(deg, i === 0 ? -1 : 0));
@@ -814,8 +841,9 @@ export function createAudio({ context } = {}) {
     if (note) {
       const m = degree(note.d, score.octave);
       lastNote = { m, lead: score.lead };
-      INSTRUMENTS[score.lead](m, t + (inBar % 2 ? 0.012 : 0), 0.085 * rand(0.85, 1.05));
+      if (!recorded) INSTRUMENTS[score.lead](m, t + (inBar % 2 ? 0.012 : 0), 0.085 * rand(0.85, 1.05));
     }
+    if (recorded) band.quiet(scoreId, score, { t, inBar, barNo, note, beat: 60 / tempo() });
     step++;
     if (step % (bar * 8) === 0) phrases = compose();
   }
@@ -823,6 +851,7 @@ export function createAudio({ context } = {}) {
   function playLullaby(t, inBar, s) {
     const bars = LULLABY.chords.length;
     const round = Math.floor(s / (6 * bars)), barNo = Math.floor(s / 6) % bars;
+    if (recorded) { band.lullaby(score, { t, inBar, barNo, round, note: LULLABY.notes.find((n) => n[0] === s % (6 * bars)), beat: 60 / tempo() }); step++; return; }
     // Two full rounds, then only the pad and a note now and then.
     if (inBar === 0) {
       const chord = LULLABY.chords[barNo], long = 180 / tempo();
@@ -836,31 +865,43 @@ export function createAudio({ context } = {}) {
 
   const tempo = () => score.bpm * (score.drums && hard ? 1.05 : 1);
 
+  // How long a piece lasts in the player: whole rounds, about two minutes. The game itself plays on for as long as it needs.
+  function lengthOf(id) {
+    const T = TRACKS[id] ?? SCORES[id], each = T.drums ? 15 / T.bpm : 30 / T.bpm, round = T.drums ? 256 : id === 'won' ? 12 * LULLABY.chords.length : T.beats * 16;
+    const steps = round * (id === 'won' ? 1 : Math.max(1, Math.round(115 / (round * each))));
+    return { steps, of: steps * each };
+  }
+
   function updateMusic(state, dt) {
     const now = ctx.currentTime;
+    if (!state && listening && held && scoreId === listening) { nextTime = now + 0.05; return; }
     const phase = state?.phase;
     const fight = phase === 'playing' && state.fighting;
     const deep = state?.story === 'inward' && !state.tutorial && phase !== 'won' ? Math.min(4, state.chapter || 0) / 4 : 0;
     if (deep !== depth) { depth = deep; wowDepth.gain.setTargetAtTime(deep * 0.0062, now, 1.2); echo.gain.setTargetAtTime(deep * 0.3, now, 1.2); }
     // The side arena and a guardian's second half are played harder.
     hard = !!fight && (state.arena === 4 || (state.boss && state.boss.hp < state.boss.maxHp * 0.5));
-    setScore(!state ? 'menu' : ['won', 'lost', 'shop', 'encounter'].includes(phase) ? phase : `${state.dream}.${!fight ? 'walk' : state.boss ? 'boss' : 'fight'}`);
+    setScore(!state ? listening ?? 'menu' : ['won', 'lost', 'shop', 'encounter'].includes(phase) ? phase : `${state.dream}.${!fight ? 'walk' : state.boss ? 'boss' : 'fight'}`);
     // When the music box catches, one tooth repeats and time holds its breath.
     const hold = phase === 'playing' && state.rule?.id === 'beat' && state.rule.active;
     if (hold !== caught) {
       caught = hold;
-      pad.gain.setTargetAtTime(hold ? 0.2 : 1, now, 0.06);
+      pad.gain.setTargetAtTime(hold ? 0.2 : 1, now, 0.06); band.dim(hold);
       if (hold) stutter = 0;
       else nextTime = now + 0.05;
     }
     if (caught) {
       if (stutter < 5 && lastNote && now >= (nextStutter)) {
-        INSTRUMENTS.box(lastNote.m, now + 0.01, 0.07 * 0.72 ** stutter);
+        if (recorded) band.tooth(lastNote.m, now + 0.01, 0.62 * 0.8 ** stutter); else INSTRUMENTS.box(lastNote.m, now + 0.01, 0.07 * 0.72 ** stutter);
         stutter++;
         nextStutter = now + 0.13 + stutter * 0.02;
       }
       return;
     }
+    // The recorded band starts once everyone it needs has arrived. If the recordings cannot be read, the made one plays.
+    const players = soundtrack === 'new' ? band.state(scoreId, score) : 'off';
+    if (players === 'wait') { nextTime = Math.max(nextTime, now + 0.05); return; }
+    recorded = players === 'ready';
     if (nextTime < now) nextTime = now + 0.05; // after a stall, carry on rather than catch up
     while (nextTime < now + LOOKAHEAD) {
       playStep(nextTime);
@@ -900,7 +941,26 @@ export function createAudio({ context } = {}) {
     /** A sound of the menu: move, pick, page, hop, no, lamp, leave. */
     menu(name) { if (ctx && (context || ctx.state !== 'closed')) MENU[name]?.(); },
     setVolume(v) { volume = v; if (ctx) master.gain.setTargetAtTime(v ** 1.6, ctx.currentTime, 0.03); },
-    setMusic(v) { music = v; if (ctx) song.gain.setTargetAtTime(v ** 1.6, ctx.currentTime, 0.03); },
+    setMusic(v) { music = v; if (ctx) { song.gain.setTargetAtTime(v ** 1.6, ctx.currentTime, 0.03); live.gain.setTargetAtTime(LIVE * v ** 1.6, ctx.currentTime, 0.03); } },
+    /** Plays one piece while the menu is open: a track, a quiet score, or null for the menu's own. */
+    listen(id) { listening = id; held = false; if (id && ctx && id === scoreId) { step = 0; nextTime = ctx.currentTime + 0.2; } },
+    /** Pauses the chosen piece: the last notes ring out, and it goes on from there. */
+    hold(on) { held = on; },
+    seek(share) { if (!ctx || !listening || scoreId !== listening) return; const { steps } = lengthOf(listening), bar = TRACKS[listening] ? 16 : score.beats * 2; step = Math.min(steps - bar, Math.round(share * steps / bar) * bar); },
+    /** Where the chosen piece is, in seconds. */
+    track() { if (!ctx || !listening || scoreId !== listening) return null; const { steps, of } = lengthOf(listening); return { id: listening, at: step / steps * of, of, waiting: soundtrack === 'new' && band.state(scoreId, score) === 'wait' }; },
+    length: (id) => lengthOf(id).of,
+    recorded: () => soundtrack === 'new' && !(scoreId && ctx && band.state(scoreId, score) === 'failed'),
+    /** Fills `out` with how loud each band of the music is, low to high, 0 to 1. */
+    levels(out) {
+      if (!ctx) return;
+      if (!ear) { ear = ctx.createAnalyser(); ear.fftSize = 2048; ear.smoothingTimeConstant = 0.6; wow.connect(ear); bins = new Uint8Array(ear.frequencyBinCount); }
+      ear.getByteFrequencyData(bins);
+      const hz = ctx.sampleRate / ear.fftSize;
+      for (let i = 0; i < out.length; i++) { const a = Math.max(1, Math.floor(55 * 2 ** (i * 7 / out.length) / hz)), b = Math.max(a + 1, Math.ceil(55 * 2 ** ((i + 1) * 7 / out.length) / hz)); let m = 0; for (let k = a; k < b; k++) m = Math.max(m, bins[k]); out[i] = Math.max(0, Math.min(1, (m / 255 - 0.3) * 1.5 + i * 0.012 * (m > 60))); }
+    },
+    /** 'new', the recorded band, or 'classic', the made one. The tune goes on from where it was. */
+    setSoundtrack(v) { if (v === soundtrack) return; soundtrack = v; if (ctx) prepareBand(); },
     setEffects(v) { effects = v; if (ctx) fx.gain.setTargetAtTime(0.9 * v ** 1.6, ctx.currentTime, 0.03); },
     setPaused(on) {
       paused = on;

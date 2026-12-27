@@ -71,7 +71,7 @@ export function createUI(root, handlers, { display } = {}) {
 
   const quilt = createQuilt({ store });
   const menu = createMenu({ store, touch, quilt, settings, onStart: (setup) => handlers.onStart(setup), onRoom: (view) => handlers.onRoom?.(view),
-    onPoint: (x, y) => handlers.onPoint?.(x, y), onSound: (name) => handlers.onSound?.(name), onQuit: display?.native ? () => display.quit() : null });
+    onPoint: (x, y) => handlers.onPoint?.(x, y), onSound: (name) => handlers.onSound?.(name), music: handlers.music, onQuit: display?.native ? () => display.quit() : null });
 
   // --------------------------------------------------------------------- hud
   const hearts = h('div', { class: 'sv-hearts' });

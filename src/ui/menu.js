@@ -7,6 +7,7 @@ import { DOLL_STORIES, STORIES, memoriesOf } from '../story.js';
 import { createGallery, flatten } from './art.js';
 import { h, icons, wordmark } from './dom.js';
 import { dollPool } from './overlays.js';
+import { createPlayer } from './player.js';
 import { buttonLines, kitOf, kitWords, toolsOf } from './kits.js';
 
 const DIFFICULTIES = [['gentle', 'Gentle'], ['normal', 'Normal']];
@@ -15,12 +16,12 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const lockOf = (kind, id) => UNLOCKS.find((u) => u.kind === kind && u.id === id);
 const pace = (speed) => (speed < 0.97 ? 'Slow' : speed > 1.05 ? 'Quick' : speed > 1 ? 'A little quick' : 'Even');
 
-export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onPoint, onSound, onQuit }) {
+export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onPoint, onSound, music, onQuit }) {
   const setup = { story: 'night', difficulty: 'normal', doll: 'cloth', needle: 'darner', knots: 0, ...store.get('setup', {}) };
   setup.tools = { ...setup.tools }; // the last tool used by each kit
   if (NEEDLES[setup.needle]) setup.tools[NEEDLES[setup.needle].kit ?? 'sew'] ??= setup.needle;
   let meta = null;
-  let view = 'title'; // title | menu | story | pick | leave
+  let view = 'title'; // title | menu | story | pick | music | leave
   let looking = setup.doll; // the doll being looked at, which may still be asleep
   const everyone = Object.keys(DOLLS), castOf = (story) => everyone.filter((id) => DOLLS[id].story === story);
   const tales = Object.keys(STORIES), told = (story) => castOf(story).length > 0; // a story with nobody in it is still being written
@@ -53,11 +54,15 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
 
   // -------------------------------------------------------------------- menu
   const item = (name, line, onclick) => h('button', { type: 'button', class: 'sv-item', onclick, onpointerenter: (e) => { if (!opened) e.currentTarget.focus({ preventScroll: true }); } }, h('b', {}, name), line);
-  const playLine = h('small'), quiltLine = h('small'), boxLine = h('small');
+  const playLine = h('small'), quiltLine = h('small'), boxLine = h('small'), musicLine = h('small');
+  const player = createPlayer({ soundtrack: settings.soundtrack, loud: settings.loud, music, sound, onBack: () => back() });
+  const hum = () => { musicLine.textContent = player.name ?? 'Every record in the house'; };
+  player.onChange = hum; hum();
   const items = [
     item('Play', playLine, () => { sound('pick'); go('story'); }),
     item('Memories', quiltLine, () => { open(null); sound('page'); quilt.open(meta, setup.story); paintNews(); }),
     item('Toy box', boxLine, () => toggle('collection')),
+    item('Music', musicLine, () => { sound('page'); go('music'); }),
     item('Settings', h('small', {}, 'Screen, sound and keys'), () => toggle('settings')),
     onQuit ? item('Quit', h('small', {}, 'Let the house sleep'), onQuit) : null,
   ].filter(Boolean);
@@ -157,7 +162,7 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
     opened = id;
     panel.hidden = !id;
     poolLink.setAttribute('aria-expanded', String(id === 'pool'));
-    const at = { collection: 2, settings: 3 }[id];
+    const at = { collection: 2, settings: 4 }[id];
     items.forEach((b, i) => b.classList.toggle('open', i === at));
     items[at]?.focus({ preventScroll: true });
     if (id === 'settings') { panelTitle.textContent = 'Settings'; panelBody.replaceChildren(settings.el); }
@@ -188,8 +193,8 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
   // -------------------------------------------------------------- everything
   const tag = h('div', { class: 'sv-toy-tag', hidden: true, 'aria-hidden': 'true' });
   const gallery = createGallery();
-  const el = h('section', { class: 'sv-screen sv-menu', 'aria-label': 'Selvage' }, gallery.el, title, main, story, pick, panel, tag);
-  const pages = { title, menu: main, story, pick };
+  const el = h('section', { class: 'sv-screen sv-menu', 'aria-label': 'Selvage' }, gallery.el, title, main, story, pick, player.el, panel, tag);
+  const pages = { title, menu: main, story, pick, music: player.el };
 
   // The toys themselves can be pointed at and picked up.
   let toy = null;
@@ -219,13 +224,15 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
   let cut = true; // only the shelf fades into a painting
   function go(next) {
     cut = view !== 'pick' && next !== 'pick' && next !== 'leave';
-    view = next;
+    if (view === 'music') player.close();
+    const from = view; view = next;
     el.dataset.view = next;
     for (const [name, page] of Object.entries(pages)) page.hidden = name !== next && !(next === 'leave' && name === 'pick');
     open(null);
     tag.hidden = true;
     paint();
-    if (next === 'menu') items[0].focus({ preventScroll: true });
+    if (next === 'menu') items[from === 'music' ? 3 : 0].focus({ preventScroll: true });
+    if (next === 'music') player.open(setup.story);
     if (next === 'story') { leaf = setup.story; hangCards(); paint(); pictures[tales.indexOf(leaf)].focus({ preventScroll: true }); }
     if (next === 'pick') begin.focus({ preventScroll: true });
   }
@@ -243,7 +250,7 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
     if (!isOpen('doll', setup.doll) || !ids.includes(setup.doll)) setup.doll = firstOf(setup.story);
     if (!ids.includes(looking)) looking = setup.doll;
     const page = STORIES[leaf], ready = told(leaf), n0 = castOf(leaf).filter((id) => isOpen('doll', id)).length;
-    gallery.show(view === 'title' || view === 'menu' ? setup.story : view === 'story' ? leaf : null, cut);
+    gallery.show(view === 'title' || view === 'menu' || view === 'music' ? setup.story : view === 'story' ? leaf : null, cut);
     el.dataset.story = view === 'story' ? leaf : setup.story;
     premise.textContent = tale().premise; who.textContent = tale().who;
     taleName.textContent = page.name; taleText.textContent = page.blurb;
@@ -291,6 +298,7 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
   }
 
   function start(change = {}, tutorial = false) {
+    player.rest(); hum();
     Object.assign(setup, change);
     if (!isOpen('doll', setup.doll)) setup.doll = firstOf(setup.story);
     if (DOLLS[setup.doll].story !== setup.story) { setup.story = DOLLS[setup.doll].story; ids = castOf(setup.story); }
@@ -313,7 +321,8 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
     if (view === 'leave') return true;
     if (view === 'title') { if (e.key === 'Tab') return false; wake(); return true; }
     if (opened) { if (e.key !== 'Escape') return false; open(null); return true; }
-    if (e.key === 'Escape') { if (view === 'pick' || view === 'story') back(); return true; }
+    if (e.key === 'Escape') { if (view === 'pick' || view === 'story' || view === 'music') back(); return true; }
+    if (view === 'music') return player.key(e, onControl);
     const [x, y] = WAYS[e.code] ?? [0, 0];
     if (view === 'menu') {
       if (y) { const at = items.indexOf(document.activeElement); items[(at < 0 ? (y > 0 ? 0 : items.length - 1) : at + y + items.length) % items.length].focus(); sound('move'); return true; }

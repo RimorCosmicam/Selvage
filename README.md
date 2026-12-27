@@ -66,6 +66,12 @@ The apps are not signed with a paid certificate, so the first time you open one 
 
 Keys can be changed in Settings, where you will also find auto attack, aim help, window size and full screen. On Windows, F11 toggles full screen.
 
+## Music
+
+There are two soundtracks with the same tunes, and you can switch between them at any time in Settings, Sound. **New** is played live by recordings of real instruments. **Classic** is the original, made entirely by code. The music player in the menu has every piece in the game: each story is a playlist, and each place is a record with its own sleeve.
+
+The recordings are all in the public domain (CC0), from [VCSL](https://github.com/sgossner/VCSL), [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), [FreePats](https://github.com/freepats) and [the sfzinstruments collections](https://github.com/sfzinstruments). Thank you to everyone who played and recorded them.
+
 ## Build it yourself
 
 You need [Node](https://nodejs.org).
@@ -80,6 +86,6 @@ That opens the game in a browser. To make the apps:
 - **Mac:** `npm run mac`, on a Mac with Apple's command line tools.
 - **Windows:** run the Windows workflow under Actions, which also tests the result, or do it by hand with Node 22.12 or newer: `npm ci`, then `npm ci` inside `windows`, then `node windows/build.mjs`.
 
-Everything you see and hear is made by code: the models, the textures, the paintings and the music. The rules live in `src/sim`, the picture in `src/render`, and the menus and sound in `src/ui`. [DESIGN.md](DESIGN.md) explains how it all fits together.
+Everything you see is made by code: the models, the textures and the paintings. So are the sound effects and the Classic soundtrack. The rules live in `src/sim`, the picture in `src/render`, and the menus and sound in `src/ui`. [DESIGN.md](DESIGN.md) explains how it all fits together.
 
 Made with [three.js](https://threejs.org), [Vite](https://vite.dev) and [Electron](https://www.electronjs.org).

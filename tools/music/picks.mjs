@@ -1,0 +1,46 @@
+// instrument -> [repo, regex on path]. Every repo here is CC0.
+import fs from 'node:fs';
+const V='sgossner/VSCO-2-CE', C='sgossner/VCSL', D='sfzinstruments/virtuosity_drums', F='freepats/', S='sfzinstruments/';
+export const PICKS = {
+  piano:   [[F+'upright-piano-KW', /^samples\/(A|C|D#|F#)[1-7]v[HL]\.flac$/]],
+  nylon:   [[F+'spanish-classical-guitar', /^samples\/.*\.flac$/]],
+  accordion:[[F+'button-accordion-HN', /^Button Accordion HN [^/]*\.flac$/]],
+  banjo:   [[S+'ganjo', /^Common\/.*\.wav$/]],
+  guitar:  [[F+'electric-guitar-FSBS-jazz', /^samples\/bridge\/[^/]*_0[12]\.flac$/]],
+  chop:    [[S+'karoryfer.black-and-green-guitars', /green\/stac\/staccato_(a|c|eb|gb)[3-6]_rr[1-3]\.wav$/]],
+  upright: [[S+'karoryfer.meatbass', /pizz\/[a-g]b?[0-3]_vl[24]_rr[12]\.wav$/]],
+  ebass:   [[S+'karoryfer.growlybass', /sustain\/[a-g]b?[1-4]_(f|p)_rr[12]\.wav$/],[S+'karoryfer.growlybass', /staccato\/.*_rr[12]\.wav$/]],
+  violin:  [[V, /^Strings\/Solo Violin\/Arco Vib\/.*_f\.wav$/],[V, /^Strings\/Solo Violin\/spic\/.*\.wav$/]],
+  pizz:    [[V, /^Strings\/Solo Violin\/Pizz\/.*_f_RR[12]\.wav$/],[V, /^Strings\/Cello Section\/pizzT\/.*_v2_RR[12]\.wav$/]],
+  strings: [[V, /^Strings\/Violin Section\/susVib\/.*_v1\.wav$/],[V, /^Strings\/Viola Section\/susvib\/.*_v1_1\.wav$/],[V, /^Strings\/Cello Section\/susvib\/.*_v1_1\.wav$/]],
+  clarinet:[[V, /^Woodwinds\/Clarinet\/susLong\/.*_v2_.*\.wav$/]],
+  flute:   [[V, /^Woodwinds\/Flute\/susvib\/.*_1\.wav$/]],
+  bassoon: [[V, /^Woodwinds\/Bassoon\/vib\/.*_v2_1\.wav$/]],
+  oboe:    [[V, /^Woodwinds\/Oboe\/Vib\/.*_v3_.*\.wav$/]],
+  brass:   [[V, /^Brass\/Trumpet\/stac\/.*_v[23]_rr[12]\.wav$/],[V, /^Brass\/Trumpet\/sus\/.*_v3_.*\.wav$/],[V, /^Brass\/Tenor Trombone\/stac\/.*_v[34]_rr[12]\.wav$/],[V, /^Brass\/Tenor Trombone\/sus\/.*_v3_1\.wav$/]],
+  mute:    [[V, /^Brass\/Trumpet\/harmonM-sus\/.*_v3_.*\.wav$/]],
+  recorder:[[C, /Baroque Tenor Recorder\/SusVib\/.*\.wav$/],[C, /Baroque Soprano Recorder\/Sustain\/.*\.wav$/]],
+  ocarina: [[C, /Ocarina, Typical\/Sustains\/SusVib\/.*\.wav$/]],
+  organ:   [[C, /Renaissance Organ\/8'\/.*_(A#|D|F#)\d_.*\.wav$/]],
+  harmonica:[[C, /Super64\/Sustains\/Vib\/.*\.wav$/]],
+  sax:     [[C, /Tenor Saxophone\/(Vibrato|Staccato)\/.*\.wav$/]],
+  harp:    [[C, /Concert Harp\/KSHarp_.*_(mf|mp)\d\.wav$/]],
+  zither:  [[C, /Dan Tranh\/Vibrato\/.*_mf_1\.wav$/]],
+  harpsi:  [[C, /Harpsichord, English\/Sustains\/Lute\/.*_rr1\.wav$/]],
+  glass:   [[C, /Wine Glasses\/Sustains\/Slow\/.*\.wav$/],[C, /Vibraphone\/Bowed\/.*\.wav$/]],
+  kalimba: [[C, /Kalimba, Tanzania\/.*\.wav$/]],
+  vibes:   [[C, /Vibraphone\/Soft Mallets\/.*\.wav$/]],
+  marimba: [[C, /Struck Idiophones\/Marimba\/.*(med|loud)_01\.wav$/]],
+  glock:   [[C, /Struck Idiophones\/Glockenspiel\/.*(soft|medium).*\.wav$/]],
+  bells:   [[C, /Tubular Bells 1\/.*_p{1,2}_.*\.wav$/]],
+  chimes:  [[C, /Hand Chimes\/.*\.wav$/]],
+  voice:   [[S+'legato_vocal_tutorial', /^Samples\/vowel_sustain\/a\/.*\.wav$/]],
+  didge:   [[C, /Didgeridoo\/.*(Sus|Phrase)\d.*\.wav$/]],
+  kit:     [[D, /^Samples\/(mid|kickmic)\/kick\/.*snoff.*_vl[1-4]_rr[12]\.flac$/],[D, /^Samples\/mid\/snare\/mid_snare_(center|crossstick|rimshot)_vl.*\.flac$/],[D, /^Samples\/mid\/hh\/mid_hh_(closed|open|half|pedal)_.*_rr[1-3]\.flac$/],[D, /^Samples\/mid\/(ltom|htom)\/.*_center_.*\.flac$/],[D, /^Samples\/mid\/ride\/.*\.flac$/],[D, /^Samples\/mid\/crash\/mid_crash_crash.*_rr[12]\.flac$/]],
+  brushes: [[S+'karoryfer.swirly-drums', /^Samples\/(snare_main\/snare_hit_vl([2468]|1[02])_rr[12]_top|snare_stir\/stir_dl[123]_rr[12])\.wav$/]],
+  hands:   [[C, /Struck Membranophones\/(Conga|Bongos|Frame Drum|Darbuka|Bass Drum 1)\/(?!.*Roll).*\.wav$/],[C, /Struck Idiophones\/(Shaker, Small|Claves|Cabasa|Claps|Cajon|Woodblock|Tambourine 1)\/(?!.*(Roll|Legacy)).*\.wav$/]],
+  big:     [[C, /Timpani 1\/Hit\/.*_v[34]_rr[12].*\.wav$/],[C, /Suspended Cymbal 1\/susCymb1_cresc_.*\.wav$/],[C, /Gong 1\/.*\.wav$/]],
+};
+export function files(){const out=[];for(const [inst,list] of Object.entries(PICKS))for(const [repo,re] of list)for(const l of fs.readFileSync(new URL(`lists/${repo.split('/')[1]}.txt`,import.meta.url),'utf8').split('\n')){const [s,p]=l.split('\t');if(re.test(p))out.push({inst,repo,path:p,size:+s});}return out;}
+if(process.argv[2]==='sum'){const f=files(),by={},rp={};for(const x of f){(by[x.inst]??=[0,0]);by[x.inst][0]++;by[x.inst][1]+=x.size;(rp[x.repo]??=[0,0]);rp[x.repo][0]++;rp[x.repo][1]+=x.size}
+for(const o of [by,rp]){for(const [k,[n,s]] of Object.entries(o))console.log(k.padEnd(48),n,(s/1e6).toFixed(1));console.log()}console.log(f.length,(f.reduce((a,x)=>a+x.size,0)/1e6).toFixed(0)+'MB')}

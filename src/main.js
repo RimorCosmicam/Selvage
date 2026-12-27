@@ -65,6 +65,7 @@ const ui = createUI(document.getElementById('ui'), {
   onRoom: (view) => renderer.setRoom(view),
   onPoint: (x, y) => renderer.toyAt(x, y),
   onSound(name) { audio.unlock(); audio.menu(name); },
+  music: { listen(id) { audio.unlock(); audio.listen(id); }, hold: audio.hold, seek: audio.seek, track: audio.track, length: audio.length, recorded: audio.recorded, levels: audio.levels },
   onChoose(i) { chooseCharm(state, i); },
   onRoute(i) { chooseRoute(state, i); },
   onBuy(i) { buyItem(state, i); },
@@ -99,6 +100,7 @@ function applySetting(key, value) {
   else if (key === 'size') { if (!settling) display.setSize(value); }
   else if (key === 'screen') { if (!settling || (value === 'full' && display.native)) display.setFull(value === 'full'); }
   else if (key === 'music') audio.setMusic(value);
+  else if (key === 'soundtrack') audio.setSoundtrack(value);
   else if (key === 'quality') renderer.setQuality(value);
   else if (key === 'trip') renderer.setTrip(value);
   else if (key === 'shake') { prefs.hitStop = Number(value); renderer.setShake(value); }

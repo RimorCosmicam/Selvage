@@ -1,4 +1,4 @@
-// Native macOS shell: serves the bundled single-file game to a WKWebView from a private
+// Native macOS shell: serves the bundled game and its music to a WKWebView from a private
 // URL scheme, which gives it a stable origin so saved progress persists.
 import Cocoa
 import WebKit
@@ -7,13 +7,16 @@ let scheme = "selvage"
 
 final class GameFiles: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url, url.path == "/" || url.path == "/index.html",
-              let file = Bundle.main.url(forResource: "index", withExtension: "html"),
-              let data = try? Data(contentsOf: file) else {
+        // The page itself, or one of the recordings beside it.
+        guard let url = task.request.url, let root = Bundle.main.resourceURL else { return }
+        let name = url.path == "/" ? "index.html" : String(url.path.dropFirst())
+        let isMusic = name.hasPrefix("music/") && name.hasSuffix(".mp3") && !name.contains("..")
+        guard name == "index.html" || isMusic, let data = try? Data(contentsOf: root.appendingPathComponent(name)) else {
             task.didFailWithError(URLError(.fileDoesNotExist))
             return
         }
-        task.didReceive(URLResponse(url: url, mimeType: "text/html", expectedContentLength: data.count, textEncodingName: "utf-8"))
+        let headers = ["Content-Type": isMusic ? "audio/mpeg" : "text/html; charset=utf-8", "Content-Length": String(data.count)]
+        task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!)
         task.didReceive(data)
         task.didFinish()
     }

@@ -16,6 +16,7 @@ for job in "${jobs[@]}"; do wait "$job"; done
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$tmp/icon.iconset"
 cp "$tmp/web/index.html" "$app/Contents/Resources/index.html"
+cp -R "$tmp/web/music" "$app/Contents/Resources/music"
 lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/Selvage"
 
 for s in 16 32 128 256 512; do

@@ -518,3 +518,12 @@ The game is one HTML file. Each app is a thin window around it, and the page tal
 - **Mac**: `macos/`, Swift and WebKit. `npm run mac` makes `build/mac`.
 - **Windows**: `windows/`, Electron, 64-bit Windows 10 and 11, nothing to install. `windows/build.mjs` makes `build/windows/Selvage-Windows.zip`; the GitHub workflow `.github/workflows/windows.yml` runs it on Windows, then `test/shipped.mjs` (the finished zip, used as a player would) and `test/tour.mjs` (every hero, place, guardian and ending, through DirectX). F11 toggles full screen; Escape stays with the game. `windows/icon.sh` redraws `icon.ico` from the Mac icon.
 - Shaders must compile in DirectX as well as Metal: the tour fails on any shader error.
+
+## THE TWO SOUNDTRACKS
+- `soundtrack: 'new' | 'classic'` (Settings, Sound, and on the Music page). One set of tunes, `scores.js`, and one clock, `updateMusic` in `audio.js`. Classic is the band made of tones in `audio.js` and stays as it was. New is `band.js`: recordings of real instruments.
+- Recordings: `public/music/<instrument>.mp3`, one file each, every note in a row. `samples.js` says where each note starts, its true pitch, and how hard it was played. Both are made by `tools/music` (`fetch.mjs`, `prep.mjs`, `pack.mjs`); all sources are CC0. Each file opens with a click at 0.1 s, so that the delay a decoder adds can be measured.
+- `PLAYERS` in `band.js`: range, level, place and hall for each player. `LEADS`, `CHORDS` and `CAST` say who takes the part of each made-up instrument, and `SECOND` who joins when the tune comes back. A new track needs nothing here unless it names a new instrument.
+- A dream loads its three pieces at once. Until its players have arrived the music waits; if a recording cannot be read, Classic plays.
+- The music player (`player.js`, menu page `music`): stories are playlists, places are records with three pieces, `covers.js` draws a sleeve for each in a style of its own. A new place needs a sleeve in `ART`, or it gets the cassette. Through `music` in the handlers it uses `audio.listen(id | null)`, `hold`, `seek`, `track`, `length` and `levels`. A piece in the player lasts whole rounds, about two minutes, then the next one starts. It plays on in the rest of the menu; starting a game ends it.
+- The apps serve `music/*.mp3` beside the page. The game opened as a plain file has no recordings, so it plays Classic.
+

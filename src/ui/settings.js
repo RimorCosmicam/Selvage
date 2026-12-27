@@ -5,7 +5,7 @@ const KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', throw: 'Ke
 const KEY_LABELS = { up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', throw: 'First button', pull: 'Second button', dash: 'Dash', pause: 'Pause' };
 const DEFAULTS = {
   screen: 'window', size: null, quality: 'high', sharpness: 'auto', fps: false,
-  volume: 0.8, music: 0.7, effects: 1, mute: true,
+  volume: 0.8, music: 0.7, soundtrack: 'new', effects: 1, mute: true,
   assist: 'on', auto: false, shake: 1, trip: 1, cursor: 'medium', autopause: true, keys: KEYS,
 };
 const OFF_ON = [[false, 'Off'], [true, 'On']];
@@ -13,6 +13,7 @@ const CHOICES = {
   screen: [['window', 'Window'], ['full', 'Full screen']],
   quality: [['low', 'Low'], ['high', 'High']],
   sharpness: [['auto', 'Auto'], [0.75, 'Soft'], [1, 'Full']],
+  soundtrack: [['classic', 'Classic'], ['new', 'New']],
   fps: OFF_ON, mute: OFF_ON, auto: OFF_ON, autopause: OFF_ON,
   assist: [['off', 'Off'], ['on', 'On']],
   shake: [[0, 'Off'], [0.5, 'Half'], [1, 'Full']],
@@ -50,12 +51,13 @@ export function createSettings({ store, touch, display = NO_DISPLAY, onSetting, 
   }
 
   // -------------------------------------------------------------------- rows
-  function slider(key, label) {
-    const input = h('input', { type: 'range', min: 0, max: 100, id: `sv-${key}` });
+  function slider(key, label, id = `sv-${key}`) {
+    const input = h('input', { type: 'range', min: 0, max: 100, id });
     input.value = Math.round(values[key] * 100);
     const fill = () => input.style.setProperty('--fill', `${input.value}%`);
     input.addEventListener('input', () => { fill(); change(key, input.value / 100); });
     fill();
+    painters.push(() => { if (+input.value !== Math.round(values[key] * 100)) { input.value = Math.round(values[key] * 100); fill(); } }); // there may be two of them
     return h('div', { class: 'sv-row' }, h('label', { for: input.id }, label), input);
   }
   function choice(key, label, options = CHOICES[key], now = () => values[key]) {
@@ -124,7 +126,7 @@ export function createSettings({ store, touch, display = NO_DISPLAY, onSetting, 
   // ------------------------------------------------------------------ groups
   const groups = [
     ['Screen', screenRow, sizeRow, choice('quality', 'Detail'), choice('sharpness', 'Sharpness'), choice('fps', 'Frame counter')],
-    ['Sound', slider('volume', 'Volume'), slider('music', 'Music'), slider('effects', 'Effects'), choice('mute', 'Quiet when away')],
+    ['Sound', slider('volume', 'Volume'), slider('music', 'Music'), choice('soundtrack', 'Soundtrack'), slider('effects', 'Effects'), choice('mute', 'Quiet when away')],
     ['Play', choice('auto', 'Auto attack'), choice('assist', 'Aim help'), choice('shake', 'Camera shake'), choice('trip', 'Trip effects'), touch ? null : choice('cursor', 'Cursor'), choice('autopause', 'Pause when away')],
     touch ? null : ['Keys', h('div', { class: 'sv-keys' }, ...Object.entries(keyButtons).map(([action, b]) => h('div', {}, h('span', {}, KEY_LABELS[action]), b))),
       keyNote, h('button', { type: 'button', class: 'sv-link', onclick: () => { stop(); setKeys({ ...KEYS }); keyNote.textContent = REST; } }, 'Reset keys')],
@@ -143,6 +145,7 @@ export function createSettings({ store, touch, display = NO_DISPLAY, onSetting, 
     return tabs[i];
   }
   open(0);
+  const soundtrack = choice('soundtrack', 'Soundtrack'), loud = slider('music', 'Music volume', 'sv-loud'); // a second pair, for the music player
   paint();
 
   // ----------------------------------------------------------- frame counter
@@ -165,7 +168,7 @@ export function createSettings({ store, touch, display = NO_DISPLAY, onSetting, 
 
   return {
     el: h('div', { class: 'sv-settings' }, h('div', { class: 'sv-tabs', role: 'tablist', 'aria-label': 'Settings' }, ...tabs), h('div', { class: 'sv-groups' }, ...pages)),
-    fps, stop,
+    fps, stop, soundtrack, loud,
     get capturing() { return !!capturing; },
     key: (action) => codeName(values.keys[action]),
     // Tells the game everything once. No size was ever chosen until the player picks one.
