@@ -53,6 +53,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do running || break; sleep 0.5; done
 if running; then echo "Selvage is still open. Quit it (Command-Q), then build again." >&2; exit 1; fi
 rm -rf "$out/Selvage.app" "$out/Selvage.zip"
 ditto "$app" "$out/Selvage.app"
-ditto -c -k --keepParent "$app" "$out/Selvage.zip"
+# Without the extra attributes: unzip tools other than Finder leave them inside the app as files, which breaks its signature.
+ditto -c -k --norsrc --noextattr --noqtn --noacl --keepParent "$app" "$out/Selvage.zip"
 [ -n "${ICON_PREVIEW:-}" ] && cp "$tmp/icon.png" "$ICON_PREVIEW"
 echo "Built $out/Selvage.app ($version)"
