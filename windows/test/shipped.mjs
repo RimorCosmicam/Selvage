@@ -9,7 +9,7 @@ const results = [];
 const check = (what, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail === '' ? '' : `  (${detail})`}`); };
 const ps = (script) => execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }).trim();
 // Real key presses from Windows itself, not from the page.
-const press = async (keys) => { ps(`$w = New-Object -ComObject WScript.Shell; [void]$w.AppActivate('Selvage'); Start-Sleep -Milliseconds 400; $w.SendKeys('${keys}')`); await wait(1800); };
+const press = async (keys, after = 1800) => { ps(`$w = New-Object -ComObject WScript.Shell; [void]$w.AppActivate('Selvage'); Start-Sleep -Milliseconds 400; $w.SendKeys('${keys}')`); await wait(after); };
 const desktop = (name) => ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save('${path.join(shots, name)}.png')`);
 const size = (g) => g.js('return [innerWidth,innerHeight,screen.width,screen.height].join()');
 const full = async (g) => { const [w, h, sw, sh] = (await size(g)).split(',').map(Number); return w === sw && h === sh; };
@@ -22,12 +22,19 @@ check('the game loads from its own address', info.origin === 'selvage://game' &&
 check('it opens at 1280 x 800 of game', (await size(g)).startsWith('1280,800,'), await size(g));
 await g.shot('menu'); desktop('desktop');
 
-await press('{F11}'); check('F11 fills the screen', await full(g), await size(g));
-await press('{ESC}'); check('Escape does not leave full screen', await full(g));
-desktop('fullscreen');
-await press('{F11}'); check('F11 goes back to a window', (await size(g)).startsWith('1280,800,'), await size(g));
-await press('%{ENTER}'); check('Alt+Enter fills the screen', await full(g));
-await press('%{ENTER}');
+// One press each, never a second try; only the wait is generous, as this machine draws without a graphics card.
+const windowed = async () => (await size(g)).startsWith('1280,800,');
+const turns = async (keys, there) => {
+  const from = Date.now();
+  await press(keys, 300);
+  while (Date.now() - from < 12000) { if (await (there ? full(g) : windowed())) return `${Date.now() - from} ms`; await wait(150); }
+  return '';
+};
+for (const [name, keys] of [['F11', '{F11}'], ['Alt+Enter', '%{ENTER}']]) {
+  const times = [];
+  for (let i = 0; i < 5; i++) { times.push(await turns(keys, true)); if (!i && name === 'F11') { desktop('fullscreen'); await press('{ESC}'); check('Escape does not leave full screen', await full(g)); } times.push(await turns(keys, false)); }
+  check(`${name} fills the screen and goes back, five times`, times.every(Boolean), times.map((x) => x || 'never').join(', '));
+}
 await g.js('window.__same=1'); await press('^r'); await press('{F5}'); await press('^w'); await press('%'); check('browser shortcuts do nothing', await g.js('return window.__same===1'));
 
 await g.js('selvageApp.postMessage({full:true})'); await wait(1500); check('the full screen setting works', await full(g));

@@ -1,6 +1,9 @@
 # Builds the Windows zip on Windows, then tests it there. Run it by hand: Actions, Windows, Run workflow.
 name: Windows
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      tour: { type: boolean, default: true, description: 'Also play every hero, place and ending' }
 permissions:
   contents: read
 jobs:
@@ -37,6 +40,7 @@ jobs:
         if: always()
         with: { name: shots-shipped, path: shots }
   tour:
+    if: inputs.tour
     needs: build
     runs-on: windows-latest
     timeout-minutes: 25
