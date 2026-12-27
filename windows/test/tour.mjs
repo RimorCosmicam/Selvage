@@ -24,19 +24,23 @@ async function begin(doll, learned) {
   await g.js(`document.querySelector('.sv-wake')?.click()`); await wait(700);
   await g.js(`document.querySelector('.sv-item').click()`); await wait(1200); await g.enter(); await wait(1200); await g.enter();
   await g.until(`__game.mode==='game'`, 60, `${doll} to begin`); await wait(2500);
-  await g.js(`document.querySelector('.sv-card')?.click();const B=await import('/bot.js');window.J=await import('/sim/journey.js');
-    window.play=(s=__game.state)=>{const bot=window.bot=B.createBot('good',s.seed);window.__drive=(q)=>{if(q!==s||s.phase!=='playing')return null;s.player.hp=s.player.maxHp;return bot.act(s)}};
+  // Title cards would hide the pictures. A new seed for every visit, so the stage is built afresh.
+  await g.js(`document.head.insertAdjacentHTML('beforeend','<style>.sv-title-card,.sv-toast{display:none!important}</style>');const B=await import('/bot.js');window.J=await import('/sim/journey.js');
+    window.play=(s=__game.state)=>{const bot=window.bot=B.createBot('good',s.seed);window.__drive=(q)=>{if(q!==s||s.phase==='won'||s.phase==='lost')return null;if(s.phase!=='playing'){bot.choose(s);return null}s.player.hp=s.player.maxHp;return bot.act(s)}};
     window.go=(until,max=90000)=>{const s=__game.state;let n=0;while(n++<max&&!until(s)&&s.phase!=='won'&&s.phase!=='lost'){if(s.phase!=='playing')bot.choose(s);else{__game.step(s,bot.act(s),1/60);s.player.hp=s.player.maxHp}if(s.events.length>60)s.events.splice(0,20)}return s.phase};play()`);
 }
 
 if (part === 'heroes') {
   await begin(dolls[0][0], false); await wait(4000); await g.shot('lesson'); say('lesson');
-  for (const [doll] of dolls) { await begin(doll, true); await wait(9000); await g.shot(`hero-${doll}`); say(`${doll} fights`); }
+  for (const [doll] of dolls) { await begin(doll, true);
+    await g.until(`__game.state.phase==='playing'&&__game.state.fighting&&__game.state.enemies.length`, 40, `${doll} to meet somebody`);
+    for (const n of [1, 2]) { await wait(9000); await g.shot(`hero-${doll}-${n}`); }
+    const hit = await g.js(`return __game.state.stats?.kills??-1`); say(`${doll} fights (${hit} beaten)`); }
 } else await begin(dolls[0][0], true);
 for (const { id, chapter, last } of part === 'places' ? places.filter((_, i) => i % of === mine) : []) {
-  await g.js(`const s=__game.state;s.phase='playing';if(s.dream!=='${id}')J.loadChapter(s,${chapter},'${id}');play()`);
+  await g.js(`const s=__game.state;s.phase='playing';s.seed++;J.loadChapter(s,${chapter},'${id}');play()`);
   await wait(8000); await g.shot(`place-${id}`); say(`${id}`);
-  const boss = await g.js(`const s=__game.state;s.phase='playing';for(let i=0;i<3;i++)s.layout.arenas[i].cleared=true;for(const b of s.layout.bridges)b.open=1;s.arena=2;J.enterAt(s,3);go(q=>q.boss&&q.enemies.some(e=>e._def?.boss&&e.spawnT<=0),1500);return s.boss?.type??'none'`);
+  const boss = await g.js(`const s=__game.state;s.phase='playing';s.seed++;J.loadChapter(s,${chapter},'${id}');for(let i=0;i<3;i++)s.layout.arenas[i].cleared=true;for(const b of s.layout.bridges)b.open=1;s.arena=2;J.enterAt(s,3);go(q=>q.boss&&q.enemies.some(e=>e._def?.boss&&e.spawnT<=0),1500);return s.boss?.type??'none'`);
   await wait(8000); await g.shot(`boss-${id}`); if (boss === 'none') bad = true; say(`${id} guardian: ${boss}`);
   if (!last) continue;
   const end = await g.js(`return go(q=>q.phase==='won')`);
