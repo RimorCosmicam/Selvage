@@ -68,9 +68,9 @@ function open() {
   win.on('closed', () => { win = null; });
   page.on('did-finish-load', tellPage);
 
-  // F11 and Alt+Enter are what Windows players reach for. Escape stays with the game, where it pauses.
+  // F11 is what Windows players reach for. Escape stays with the game, where it pauses.
   page.on('before-input-event', (event, key) => {
-    if (key.type !== 'keyDown' || !(key.key === 'F11' || (key.key === 'Enter' && key.alt))) return;
+    if (key.type !== 'keyDown' || key.key !== 'F11') return;
     event.preventDefault();
     if (!key.isAutoRepeat) win.setFullScreen(!win.isFullScreen());
   });

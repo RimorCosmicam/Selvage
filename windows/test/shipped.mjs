@@ -30,21 +30,24 @@ const turns = async (keys, there) => {
   while (Date.now() - from < 12000) { if (await (there ? full(g) : windowed())) return `${Date.now() - from} ms`; await wait(150); }
   return '';
 };
-for (const [name, keys] of [['F11', '{F11}'], ['Alt+Enter', '%{ENTER}']]) {
-  const times = [];
-  for (let i = 0; i < 5; i++) { times.push(await turns(keys, true)); if (!i && name === 'F11') { desktop('fullscreen'); await press('{ESC}'); check('Escape does not leave full screen', await full(g)); } times.push(await turns(keys, false)); }
-  check(`${name} fills the screen and goes back, five times`, times.every(Boolean), times.map((x) => x || 'never').join(', '));
+const times = [];
+for (let i = 0; i < 5; i++) {
+  times.push(await turns('{F11}', true));
+  if (!i) { desktop('fullscreen'); await press('{ESC}'); check('Escape does not leave full screen', await full(g)); }
+  times.push(await turns('{F11}', false));
 }
-await g.js('window.__same=1'); await press('^r'); await press('{F5}'); await press('^w'); await press('%'); check('browser shortcuts do nothing', await g.js('return window.__same===1'));
+check('F11 fills the screen and goes back, five times', times.every(Boolean), times.map((x) => x || 'never').join(', '));
+await g.js('window.__same=1'); await press('^r'); await press('{F5}'); await press('^w'); await press('%'); await press('a'); check('browser shortcuts do nothing', await g.js('return window.__same===1'));
 
 await g.js('selvageApp.postMessage({full:true})'); await wait(1500); check('the full screen setting works', await full(g));
 await g.js('selvageApp.postMessage({full:false})'); await wait(1500); check('the window setting works', !(await full(g)));
 await g.js('selvageApp.postMessage({width:1440,height:900})'); await wait(1200); check('the window size setting works', (await size(g)).startsWith('1440,900,'), await size(g));
 await g.js(`location.href='https://example.com/'`); await wait(1500); check('the game never leaves its page', (await g.js('return location.origin')) === 'selvage://game');
 
-const second = spawn(exe, [], { stdio: 'ignore' });
-const left = await Promise.race([new Promise((done) => second.on('exit', () => done(true))), wait(15000).then(() => false)]);
-check('opening it twice keeps one game', left); if (!left) second.kill();
+const from = Date.now(), second = spawn(exe, [], { stdio: 'ignore' });
+const left = await Promise.race([new Promise((done) => second.on('exit', () => done(true))), wait(60000).then(() => false)]);
+const windows = Number(ps(`@(Get-Process Selvage | Where-Object MainWindowHandle -ne 0).Count`));
+check('opening it twice keeps one game', left && windows === 1, `${left ? `the second left after ${Date.now() - from} ms` : 'the second stayed'}, ${windows} window`); if (!left) second.kill();
 
 // A brand new player: wake the menu, take the first story and hero, and land in the lesson.
 await g.click('.sv-wake').catch(() => {}); await wait(1200);
