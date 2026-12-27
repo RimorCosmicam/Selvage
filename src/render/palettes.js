@@ -1,0 +1,131 @@
+// One palette per dream. Backdrop and mist share top/mid/bot so everything dissolves into the same air.
+export const PALETTES = {
+  theatre: {
+    top: 0x4a62ac, mid: 0x26356f, bot: 0x0b0f2c, glow: 0x5e3414, key: 0xffd29a, keyI: 3.5, sky: 0x9aa6e2, ground: 0x6a3c40, hemi: .85, env: .5,
+    trim: 0xe2b45e, side: [0xa82c3a, 0xe2b45e, 0x8c2434, 0x6a3a2c], sideKind: 'cloth', stitch: 0xf0cc80, ribbon: [0xa42a38, 0xe2b45e, 0xf8e4b0], mote: ['dust', 0xffd694],
+  },
+  quilt: {
+    top: 0xc9a4a0, mid: 0x7d7196, bot: 0x37304f, glow: 0x5a3a22, key: 0xffdcb0, keyI: 3.1, sky: 0xb9b4dc, ground: 0x6b5668, hemi: .95, env: .42,
+    trim: 0xd9b27c, side: [0xc9a98a, 0xe6dac0, 0x7f86a6, 0xe6dac0, 0x7c6484], sideKind: 'felt', stitch: 0xf4e7cd, ribbon: [0x9d7f96, 0xd8c39c, 0xf4e7cd], mote: ['fluff', 0xf6ead6],
+  },
+  papersea: {
+    top: 0xd2dccd, mid: 0x5f929f, bot: 0x173648, glow: 0x4c4026, key: 0xfff0d2, keyI: 2.9, sky: 0xbfe0e6, ground: 0x4a6a78, hemi: .95, env: .4,
+    trim: 0xe9e4d0, side: [0xe6e6d8, 0x9fbfc2, 0xdfe6dc, 0x7fa5b0, 0xd8e2da, 0x5f8a9a], sideKind: 'paper', stitch: 0x3f6d80, ribbon: [0xcfdcd4, 0x5c8c9c, 0x38657a], mote: ['paper', 0xf0f2e6],
+  },
+  musicbox: {
+    top: 0xd49a70, mid: 0x7d4a50, bot: 0x2a1626, glow: 0x6a3a16, key: 0xffd09a, keyI: 3.2, sky: 0xd8a8a0, ground: 0x5a3038, hemi: .8, env: .5,
+    trim: 0xd2a45c, side: [0x7a4638, 0xc99b56, 0x6a3a34, 0x8a5a44, 0xc99b56, 0x54292e], sideKind: 'wood', stitch: 0xe6c07c, ribbon: [0x6e3a4a, 0xc99b56, 0xf0d29a], mote: ['dust', 0xffd9a0],
+  },
+  wardrobe: {
+    top: 0x8a8cb4, mid: 0x3f4574, bot: 0x12132c, glow: 0x3c3a5c, key: 0xe6e2ff, keyI: 3.2, sky: 0x9aa2dc, ground: 0x3a3a62, hemi: 1.05, env: .5,
+    trim: 0xc4a878, side: [0x5a5f88, 0x37395e, 0x8a86a8, 0x2f3054, 0x6a5a78], sideKind: 'cloth', stitch: 0xd9dcf2, ribbon: [0x4d4a78, 0xb7a27c, 0xe6e2d2], mote: ['snow', 0xe8ebff],
+  },
+  attic: {
+    top: 0xbd8450, mid: 0x5f3f2e, bot: 0x1b1114, glow: 0x7a4414, key: 0xffcb8a, keyI: 3.1, sky: 0xb09a98, ground: 0x4a3028, hemi: .8, env: .42,
+    trim: 0x8f6b4a, side: [0x7a5840, 0x4e362c, 0x8d6a4c, 0x5c4234, 0x6e503c], sideKind: 'wood', stitch: 0xd8bd8c, ribbon: [0x7c5f58, 0xb59a78, 0xe8d2a4], mote: ['dust', 0xffd28a],
+  },
+  letter: {
+    top: 0xe8dcc4, mid: 0x9c9490, bot: 0x3d3c54, glow: 0x4a3a22, key: 0xfff0d6, keyI: 2.7, sky: 0xd8d8e6, ground: 0x7a7070, hemi: .9, env: .38,
+    trim: 0x4a4e78, side: [0xe9dfc8, 0xcdbd9e, 0xe4d8be, 0x8f93ac, 0xe0d2b6, 0xc4b290], sideKind: 'paper', stitch: 0x3c4068, ribbon: [0xd8cbb0, 0x5a5e88, 0x34385e], mote: ['paper', 0xf6eedc],
+  },
+  garden: {
+    top: 0xccd0b8, mid: 0x7e8f84, bot: 0x28343c, glow: 0x48442a, key: 0xfff0d2, keyI: 3.0, sky: 0xd6e0c2, ground: 0x5e6a50, hemi: .9, env: .38,
+    trim: 0xb9808a, side: [0x84505a, 0xece2c4, 0xd4c8a2, 0xe6dab8, 0xcfc29a, 0x6e424c], sideKind: 'paper', stitch: 0x8e5663, ribbon: [0x94616e, 0xe2d5a8, 0xf4ead0], mote: ['paper', 0xe6b0ac],
+  },
+  globe: {
+    top: 0xc8d2ec, mid: 0x6d84b6, bot: 0x1b2546, glow: 0x6a5038, key: 0xfff0da, keyI: 2.9, sky: 0xc2d4f4, ground: 0x4e5e8a, hemi: .95, env: .5,
+    trim: 0xf2f5fa, side: [0xe2ecf4, 0xb2cbe0, 0x8caed0, 0x9a6248, 0x7a4a3c, 0x5e362e], sideKind: 'gloss', stitch: 0x4f7c70, ribbon: [0x4f7c70, 0xe6ecf2, 0xffffff], mote: ['snow', 0xffffff],
+  },
+  piano: {
+    top: 0x7aa89c, mid: 0x2f5c66, bot: 0x0b1a28, glow: 0x565a1e, key: 0xffd9a0, keyI: 3.3, sky: 0xa2d4ce, ground: 0x2c4c54, hemi: .95, env: .5,
+    trim: 0xc9a45a, side: [0x272c38, 0x343a48, 0xc9a45a, 0x272c38, 0x343a48], sideKind: 'gloss', stitch: 0xe4c680, ribbon: [0x7c3e48, 0xc9a45a, 0xf2dea8], mote: ['fluff', 0xc8f2e6],
+  },
+  station: {
+    top: 0x8e98b4, mid: 0x4e5876, bot: 0x181d30, glow: 0x9a5c22, key: 0xffdca6, keyI: 3.1, sky: 0xc6cec0, ground: 0x4c5048, hemi: .85, env: .48,
+    trim: 0xd8b45c, side: [0x4d6c5e, 0xdccfa6, 0x4d6c5e, 0x394a44, 0x7c5a44], sideKind: 'gloss', stitch: 0xeee2ba, ribbon: [0x566a5c, 0xd8b45c, 0xf4e8c2], mote: ['fluff', 0xeeeadc],
+  },
+  eyelid: {
+    top: 0xe0a08e, mid: 0x7c4a6c, bot: 0x20102e, glow: 0x6a3420, key: 0xffd0b4, keyI: 3.0, sky: 0xd2a6cc, ground: 0x543258, hemi: .9, env: .45,
+    trim: 0xe2b780, side: [0x96667f, 0xc99aa0, 0x6d4a6c, 0xb98592, 0x4a2f52], sideKind: 'felt', stitch: 0xf0cf9e, ribbon: [0x7a4c6c, 0xd9ab8c, 0xf6dcae], mote: ['fluff', 0xffdcc8],
+  },
+};
+// ---- The Long Way Home: from a warm evening, through every weather there is, to one lit door.
+Object.assign(PALETTES, {
+  yard: {
+    top: 0xf6d8a0, mid: 0x8fae8c, bot: 0x2c4a48, glow: 0x6a5420, key: 0xffe8b8, keyI: 3.3, sky: 0xd8ecc8, ground: 0x5a7048, hemi: .95, env: .42,
+    trim: 0xf4e8c8, side: [0x6a9a50, 0x8a6244, 0x74503a, 0x8a6244, 0x5c4032], sideKind: 'felt', stitch: 0xfff4d4, ribbon: [0xc8a878, 0xf4e8c8, 0x8a6244], mote: ['fluff', 0xfff6d8],
+  },
+  layby: {
+    top: 0xf09a6c, mid: 0x7a5480, bot: 0x221a38, glow: 0x7a3c1c, key: 0xffc08c, keyI: 3.3, sky: 0xc0a4d4, ground: 0x4a4458, hemi: .95, env: .48,
+    trim: 0xf0e8dc, side: [0x7a9a58, 0x6c5a54, 0x54484c, 0x6c5a54, 0x40363e], sideKind: 'felt', stitch: 0xf8dca8, ribbon: [0x4c4858, 0xf0e4d0, 0xf4d068], mote: ['dust', 0xffd0a0],
+  },
+  corn: {
+    top: 0xffd888, mid: 0xc88a4c, bot: 0x4a2c2c, glow: 0x7a4c14, key: 0xffe0a0, keyI: 3.3, sky: 0xf4d8a4, ground: 0x7a5430, hemi: .9, env: .44,
+    trim: 0xe8c060, side: [0x9a7a3c, 0x7a4c34, 0x8c5c3c, 0x643c30, 0x7a4c34], sideKind: 'cloth', stitch: 0xffe8a8, ribbon: [0xa8743c, 0xf0d080, 0xfff0c0], mote: ['fluff', 0xffe8a0],
+  },
+  storm: {
+    top: 0x7888b4, mid: 0x3c4a6c, bot: 0x10182c, glow: 0x3a4a5c, key: 0xd4e0ff, keyI: 3.1, sky: 0x98b0dc, ground: 0x34503c, hemi: 1.05, env: .5,
+    trim: 0xc8d4e4, side: [0x4c7850, 0x5c4c44, 0x443a3c, 0x5c4c44, 0x342e34], sideKind: 'felt', stitch: 0xdce8f4, ribbon: [0x4c6070, 0xb8c8d8, 0xeef4fa], mote: ['snow', 0xb8d4f4],
+  },
+  river: {
+    top: 0xc4ecd0, mid: 0x4c9c98, bot: 0x123c48, glow: 0x4c6428, key: 0xfff2cc, keyI: 3.2, sky: 0xb8ecdc, ground: 0x3c6c5c, hemi: 1, env: .5,
+    trim: 0xe8dcb8, side: [0x74984c, 0xb09a78, 0x8c7a64, 0xb09a78, 0x64584c], sideKind: 'felt', stitch: 0xf4ecc8, ribbon: [0x8c6c4c, 0xe0cc98, 0xf8ecc8], mote: ['fluff', 0xe8ffd8],
+  },
+  snowwood: {
+    top: 0xb8b4e0, mid: 0x5c6498, bot: 0x181c3c, glow: 0x54406c, key: 0xf0e8ff, keyI: 3.1, sky: 0xb4c4f0, ground: 0x586090, hemi: 1.05, env: .5,
+    trim: 0xffffff, side: [0xeef2fc, 0xc4d0ea, 0x6c5a5c, 0x54484e, 0x443a44], sideKind: 'felt', stitch: 0x9aa8d4, ribbon: [0x6c5464, 0xe4e8f4, 0xffffff], mote: ['snow', 0xffffff],
+  },
+  market: {
+    top: 0x8c4c78, mid: 0x3c2450, bot: 0x120c24, glow: 0x8c3c14, key: 0xffc890, keyI: 3.4, sky: 0xc48cb4, ground: 0x4c2c48, hemi: .9, env: .54,
+    trim: 0xf0c060, side: [0xb03448, 0xf0c060, 0x8c2840, 0x5c2440, 0x3c1c34], sideKind: 'cloth', stitch: 0xffdc90, ribbon: [0xb03448, 0xf0c060, 0xfff0c8], mote: ['dust', 0xffc070],
+  },
+  roofs: {
+    top: 0x6c8cc8, mid: 0x3a4a8c, bot: 0x141838, glow: 0x7a4c28, key: 0xe8ecff, keyI: 3.2, sky: 0xa4b4ec, ground: 0x6c4448, hemi: 1, env: .5,
+    trim: 0xf0e4d0, side: [0xc4704c, 0xe4d4bc, 0xc8b8a4, 0xe4d4bc, 0xa8988c], sideKind: 'gloss', stitch: 0xfce4bc, ribbon: [0x54607c, 0xe4d4bc, 0xfcf4e0], mote: ['snow', 0xdce8ff],
+  },
+  street: {
+    top: 0x5464a4, mid: 0x2c3468, bot: 0x0c1028, glow: 0x9c5c1c, key: 0xffd8a0, keyI: 3.3, sky: 0x94a4dc, ground: 0x4c4460, hemi: .95, env: .5,
+    trim: 0xe8c488, side: [0x7c7c94, 0x9c5c4c, 0x7c4840, 0x9c5c4c, 0x583438], sideKind: 'gloss', stitch: 0xfce0a8, ribbon: [0x4c5478, 0xe8c488, 0xfff0c8], mote: ['dust', 0xffe0a8],
+  },
+});
+
+// The way in: purple and green all the way down. It begins as a forest at dusk, and gets stranger, and darker, and then it is only light.
+Object.assign(PALETTES, {
+  ember: {
+    top: 0x4c3c74, mid: 0x2a2450, bot: 0x0e0c22, glow: 0x7a3c14, key: 0xffc890, keyI: 3.1, sky: 0x9a8cd0, ground: 0x3c4a40, hemi: .85, env: .42,
+    trim: 0xe8a860, side: [0x5c4438, 0x3c6048, 0x4a3450, 0x3c6048, 0x32243c], sideKind: 'felt', stitch: 0xfcd8a0, ribbon: [0x4c3a64, 0xe8a860, 0xfce4bc], mote: ['dust', 0xffb868],
+  },
+  mushroom: {
+    top: 0x6c4ca0, mid: 0x2c5c5c, bot: 0x0c1c28, glow: 0x3c6c34, key: 0xf0e8c8, keyI: 2.9, sky: 0xb8a0ec, ground: 0x2c5c4c, hemi: 1, env: .45,
+    trim: 0x9ce0a0, side: [0x5c3c84, 0x3c7c5c, 0x4c3070, 0x2c5c4c, 0x3c2458], sideKind: 'felt', stitch: 0xd0f8b0, ribbon: [0x4c3474, 0x7cd090, 0xe0fcc0], mote: ['dust', 0xb0ff9c],
+  },
+  breath: {
+    top: 0xa060c8, mid: 0x3c4c94, bot: 0x141438, glow: 0x5c8c3c, key: 0xffe8f0, keyI: 2.9, sky: 0xd8acf4, ground: 0x346c5c, hemi: 1, env: .45,
+    trim: 0xf0b0e8, side: [0x8c4cac, 0x54b080, 0x6c3890, 0x3c8c6c, 0x4c2870], sideKind: 'cloth', stitch: 0xfce0ff, ribbon: [0x7c3c9c, 0x84e0a4, 0xfce8ff], mote: ['fluff', 0xf4c8ff],
+  },
+  eyes: {
+    top: 0x2c7c74, mid: 0x3c2c74, bot: 0x100c2c, glow: 0x6c2c84, key: 0xe8ffe0, keyI: 2.9, sky: 0x94d8c4, ground: 0x4c2c74, hemi: .98, env: .48,
+    trim: 0xb0f09c, side: [0x2c6c64, 0x7c44a8, 0x245054, 0x5c3488, 0x1c3444], sideKind: 'gloss', stitch: 0xe4ffc4, ribbon: [0x2c5c64, 0xb880e8, 0xe4ffd0], mote: ['dust', 0xa0ffd8],
+  },
+  mirrors: {
+    top: 0x9484d8, mid: 0x444488, bot: 0x14142c, glow: 0x348c7c, key: 0xf4f0ff, keyI: 3.1, sky: 0xc8bcf8, ground: 0x347474, hemi: 1, env: .8,
+    trim: 0xd8e8ec, side: [0x7c6cb8, 0xb0e4d8, 0x544890, 0x64a8a0, 0x382c68], sideKind: 'gloss', stitch: 0xf4fcff, ribbon: [0x5c5098, 0xa8ecd8, 0xffffff], mote: ['snow', 0xe4d8ff],
+  },
+  small: {
+    top: 0x54348c, mid: 0x2c2c5c, bot: 0x0c0a20, glow: 0x5c7c24, key: 0xffecc0, keyI: 3.1, sky: 0xa48cdc, ground: 0x3c5c3c, hemi: .85, env: .42,
+    trim: 0xc8dc7c, side: [0x744c94, 0x7cac5c, 0x543474, 0x4c7c4c, 0x38204c], sideKind: 'wood', stitch: 0xf0f8b0, ribbon: [0x5c3c80, 0xb0d468, 0xfcfcd0], mote: ['dust', 0xd8f08c],
+  },
+  melt: {
+    top: 0x7c2c9c, mid: 0x2c1c5c, bot: 0x080818, glow: 0x2c9c54, key: 0xdcffd8, keyI: 2.8, sky: 0xb470e8, ground: 0x1c6c44, hemi: .95, env: .6,
+    trim: 0x6cf08c, side: [0x4c1c74, 0x34c06c, 0x34145c, 0x1c8054, 0x200c3c], sideKind: 'gloss', stitch: 0xa8ffb4, ribbon: [0x3c1c64, 0x54e484, 0xc8ffc8], mote: ['dust', 0x7cffa0],
+  },
+  stairs: {
+    top: 0x3c2464, mid: 0x1c1c3c, bot: 0x050510, glow: 0x3c5c34, key: 0xe0d8ff, keyI: 2.9, sky: 0x8c78c8, ground: 0x24443c, hemi: .85, env: .4,
+    trim: 0x9c88d8, side: [0x4c3c78, 0x34584c, 0x342858, 0x24403c, 0x181430], sideKind: 'paper', stitch: 0xc4f0c4, ribbon: [0x342858, 0x7cb890, 0xe0d8ff], mote: ['paper', 0xc8b8f0],
+  },
+  matrix: {
+    top: 0x1c5c44, mid: 0x1c1444, bot: 0x04040c, glow: 0x6c24a4, key: 0xd8ffe8, keyI: 2.7, sky: 0x74d8a8, ground: 0x3c1c6c, hemi: .95, env: .55,
+    trim: 0x5cffa4, side: [0x14143c, 0x3cf08c, 0x1c0c44, 0xa04cf0, 0x0c0820], sideKind: 'gloss', stitch: 0x9cffc4, ribbon: [0x180c34, 0x44f094, 0xd4ffe4], mote: ['dust', 0x74ffb0],
+  },
+});
+export const paletteOf = (id) => PALETTES[id] || PALETTES.papersea;

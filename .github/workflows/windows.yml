@@ -1,0 +1,52 @@
+# Builds the Windows zip on Windows, then tests it there. Run it by hand: Actions, Windows, Run workflow.
+name: Windows
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm ci
+        working-directory: windows
+      - run: node windows/build.mjs
+      - run: node windows/build.mjs --test
+      - uses: actions/upload-artifact@v7
+        with: { name: Selvage-Windows, path: build/windows/Selvage-Windows.zip, compression-level: 0 }
+      - uses: actions/upload-artifact@v7
+        with: { name: test-build, path: build/windows-test, retention-days: 1 }
+  shipped:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: Selvage-Windows, path: zip }
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: Expand-Archive zip/Selvage-Windows.zip "with a space"
+      - run: node windows/test/shipped.mjs "with a space/Selvage/Selvage.exe" shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots-shipped, path: shots }
+  tour:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { story: [night, home, inward] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: test-build, path: app }
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - run: node windows/test/tour.mjs app/Selvage/Selvage.exe shots ${{ matrix.story }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "shots-${{ matrix.story }}", path: shots }

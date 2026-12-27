@@ -1,0 +1,8 @@
+{
+  "name": "selvage-windows",
+  "private": true,
+  "description": "Tools that wrap the built game as a Windows program. The game itself needs none of this.",
+  "electron": "45.8.2",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "@electron/packager": "20.3.1" }
+}

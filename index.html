@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Selvage</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0a18; overscroll-behavior: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  /* The painting behind the menu, shown before any script runs and kept until the live one hangs over it. */
+  #still { position: fixed; inset: 0; background: #0c0a18 url('./src/backdrop.jpg') center / max(106vw, 188.5vh) auto no-repeat; }
+  #loading { position: absolute; z-index: 1; left: 0; right: 0; bottom: 11%; text-align: center; color: #efe4cc; font: italic 19px/1.4 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; animation: breathe 2.4s ease-in-out infinite alternate; }
+  @keyframes breathe { from { opacity: .45; } to { opacity: 1; } }
+  #game { opacity: 0; transition: opacity .8s; }
+  .ready #game { opacity: 1; }
+  .ready #loading { display: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #stick { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+    border: 2px solid #ffc87855; background: #14123066; display: none; }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #ffc878aa; }
+  #dash { position: absolute; right: calc(24px + env(safe-area-inset-right)); bottom: calc(32px + env(safe-area-inset-bottom));
+    width: 84px; height: 84px; border-radius: 50%; border: 2px solid #ffc87888; background: #141230aa; color: #ffdca8;
+    font: 600 15px system-ui; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #pull { position: absolute; right: calc(120px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+  #throw { position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(118px + env(safe-area-inset-bottom)); }
+  #pull, #throw { width: 84px; height: 84px; border-radius: 50%; border: 2px solid #ffc87888; background: #2a2030aa; color: #ffdca8;
+    font: 600 15px system-ui; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+</style>
+</head>
+<body>
+<div id="still"><div id="loading">Opening the book</div></div>
+<canvas id="game"></canvas>
+<div id="touch"><div id="stick"><div id="knob"></div></div><button id="throw" type="button">Stitch</button><button id="pull" type="button">Pull</button><button id="dash" type="button">Dash</button></div>
+<div id="ui"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
