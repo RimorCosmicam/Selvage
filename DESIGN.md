@@ -326,7 +326,7 @@ shop raise item, soft sounds for each. One plain tip the first time: they fight 
 
 # AIM, SHOOTING FEEL AND SETTINGS (added last; overrides everything above that conflicts)
 ## Lead owns
-`src/cursor.js` (themed mouse cursor, drawn by the system so it never lags), `src/display.js` (window and full screen, Mac app and browser), key bindings in `src/input.js`, hit-stop in `src/main.js`
+`src/cursor.js` (themed mouse cursor, drawn by the system so it never lags), `src/display.js` (window and full screen, Mac app, Windows app and browser), key bindings in `src/input.js`, hit-stop in `src/main.js`
 (a few frozen frames on slams and first stitches; the renderer still gets update calls with `dt` 0 during it, so shake and flashes must not depend on dt being above 0).
 ## Sim: a throw that feels good
 - Throws and pulls pressed up to 0.15 s early are remembered. Holding throw never drops a throw. The needle leaves on the same step as the press.
@@ -472,7 +472,7 @@ played harder (`hard`). `SCORES` are only the quiet rooms: menu, encounters, the
 ## From launch to the first dream (overrides every earlier note on the main menu)
 The menu is a place: the shelf under the window in the old house. `src/render/room.js` is its own scene, lights and camera; the renderer draws it instead of the dream while `setMenu(true)`, and keeps preparing the first dream behind it.
 - **Title**: the room by moonlight, everyone asleep. Any key or a click lights the lamp.
-- **Menu**: the toys sit together, the last one played stands in front. Play, Memories, Toy box, Settings, and Quit in the Mac app. Pointing at a toy names it; clicking it goes to the shelf with it.
+- **Menu**: the toys sit together, the last one played stands in front. Play, Memories, Toy box, Settings, and Quit in the Mac and Windows apps. Pointing at a toy names it; clicking it goes to the shelf with it.
 - **Shelf (`pick`)**: the camera walks along the row, the chosen toy steps into the light and shows how it fights every few seconds (`perform`). Left and right change the toy, up and down its tool, a digit jumps, Enter begins, Escape goes back. Toys not earned yet are dark shapes that can be looked at, with what wakes them.
 - **Leave**: the toy jumps off the shelf, the lamp goes out, and the dream begins. Every other change of place goes through `through()` in `main.js`, behind the dark cloth (`ui.veil`).
 - The quilt runner on the shelf dyes one square for each memory found, and a night train passes outside now and then.
@@ -513,3 +513,8 @@ A pet finds its way home. `STORIES` in `src/story.js` holds both stories; `state
 - ENDING: `render/daybreak.js`, same interface as `doorstep.js`; `begin(p, arena)`.
 - SOUND: tracks in `scores.js`; in `audio.js` the band drifts out of tune and echoes with depth (`wow`, `echo`), and is steady again at the end.
 
+## THE APPS
+The game is one HTML file. Each app is a thin window around it, and the page talks to either one through `src/display.js`: `{ quit }`, `{ full }`, `{ width, height }`; the app answers by calling `window.__selvageDisplay({ full })`. Both serve it from `selvage://game/`, so saves persist. Whatever one app learns to do, the other should too.
+- **Mac**: `macos/`, Swift and WebKit. `npm run mac` makes `build/mac`.
+- **Windows**: `windows/`, Electron, 64-bit Windows 10 and 11, nothing to install. `windows/build.mjs` makes `build/windows/Selvage-Windows.zip`; the GitHub workflow `.github/workflows/windows.yml` runs it on Windows, then `test/shipped.mjs` (the finished zip, used as a player would) and `test/tour.mjs` (every hero, place, guardian and ending, through DirectX). F11 and Alt+Enter toggle full screen; Escape stays with the game. `windows/icon.sh` redraws `icon.ico` from the Mac icon.
+- Shaders must compile in DirectX as well as Metal: the tour fails on any shader error.

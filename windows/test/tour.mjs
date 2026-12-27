@@ -1,9 +1,10 @@
-// Plays every hero, place, guardian and the ending of one story through DirectX, on a build made with `build.mjs --test`,
-// and fails on any page or shader error. Usage: node tour.mjs <Selvage.exe> <folder for pictures> <night|home|inward>
+// Plays every hero, or every place, guardian and the ending, of one story through DirectX, on a build made with `build.mjs --test`,
+// and fails on any page or shader error. Usage: node tour.mjs <Selvage.exe> <folder for pictures> <night|home|inward> <heroes|places>
+// Places can be shared out between machines: places 0/3, 1/3, 2/3.
 import path from 'node:path';
 import { launch, wait } from './drive.mjs';
 
-const [exe, shots] = process.argv.slice(2, 4).map((p) => path.resolve(p)), story = process.argv[4];
+const [exe, shots] = process.argv.slice(2, 4).map((p) => path.resolve(p)), [story, part, share = '0/1'] = process.argv.slice(4), [mine, of] = share.split('/').map(Number);
 // The build machine has no graphics card, so DirectX runs in software: slow, but it compiles the same shaders.
 const g = await launch(exe, shots, ['--use-angle=d3d11-warp']);
 await g.ready();
@@ -28,12 +29,12 @@ async function begin(doll, learned) {
     window.go=(until,max=90000)=>{const s=__game.state;let n=0;while(n++<max&&!until(s)&&s.phase!=='won'&&s.phase!=='lost'){if(s.phase!=='playing')bot.choose(s);else{__game.step(s,bot.act(s),1/60);s.player.hp=s.player.maxHp}if(s.events.length>60)s.events.splice(0,20)}return s.phase};play()`);
 }
 
-await begin(dolls[0][0], false); await wait(4000); await g.shot('lesson'); say('lesson');
-for (const [doll] of dolls) { await begin(doll, true); await wait(9000); await g.shot(`hero-${doll}`); say(`${doll} fights`); }
-
-await begin(dolls[0][0], true);
-for (const { id, chapter, last } of places) {
-  await g.js(`const s=__game.state;s.phase='playing';J.loadChapter(s,${chapter},'${id}');play()`);
+if (part === 'heroes') {
+  await begin(dolls[0][0], false); await wait(4000); await g.shot('lesson'); say('lesson');
+  for (const [doll] of dolls) { await begin(doll, true); await wait(9000); await g.shot(`hero-${doll}`); say(`${doll} fights`); }
+} else await begin(dolls[0][0], true);
+for (const { id, chapter, last } of part === 'places' ? places.filter((_, i) => i % of === mine) : []) {
+  await g.js(`const s=__game.state;s.phase='playing';if(s.dream!=='${id}')J.loadChapter(s,${chapter},'${id}');play()`);
   await wait(8000); await g.shot(`place-${id}`); say(`${id}`);
   const boss = await g.js(`const s=__game.state;s.phase='playing';for(let i=0;i<3;i++)s.layout.arenas[i].cleared=true;for(const b of s.layout.bridges)b.open=1;s.arena=2;J.enterAt(s,3);go(q=>q.boss&&q.enemies.some(e=>e._def?.boss&&e.spawnT<=0),1500);return s.boss?.type??'none'`);
   await wait(8000); await g.shot(`boss-${id}`); if (boss === 'none') bad = true; say(`${id} guardian: ${boss}`);
