@@ -9,10 +9,10 @@ const [exe, shots] = process.argv.slice(2, 4).map((p) => path.resolve(p)), [stor
 const g = await launch(exe, shots, ['--use-angle=d3d11-warp']);
 await g.ready();
 const { dolls, places } = await g.js(`const D=await import('/sim/defs.js'),acts=D.actsOf('${story}');return {
-  dolls:Object.values(D.DOLLS).filter(d=>d.story==='${story}').map(d=>[d.id,d.kit]),
+  dolls:Object.values(D.DOLLS).filter(d=>d.story==='${story}').map(d=>[d.id,d.kit,d.subs]),
   places:Object.values(D.DREAMS).filter(d=>d.story==='${story}'&&!d.lesson).map(d=>({id:d.id,chapter:acts.indexOf(d.act),last:!!d.last})).sort((a,b)=>a.last-b.last)}`);
 console.log(await g.js(`const gl=document.createElement('canvas').getContext('webgl2');return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)`));
-console.log(dolls.join(' | '), '-', places.map((p) => `${p.id}@${p.chapter}`).join(' '));
+console.log(dolls.map((d) => d[0]).join(' | '), '-', places.map((p) => `${p.id}@${p.chapter}`).join(' '));
 
 let told = 0, bad = false;
 const say = (what) => { const fresh = [...new Set(g.errors.slice(told))]; told = g.errors.length; if (fresh.length) bad = true; console.log(`${fresh.length ? 'FAIL' : 'ok  '} ${what}${fresh.map((e) => `\n     ${e.slice(0, 1200)}`).join('')}`); };
@@ -32,10 +32,17 @@ async function begin(doll, learned) {
 
 if (part === 'heroes') {
   await begin(dolls[0][0], false); await wait(4000); await g.shot('lesson'); say('lesson');
-  for (const [doll] of dolls) { await begin(doll, true);
+  for (const [doll, , subs] of dolls) { await begin(doll, true);
     await g.until(`__game.state.phase==='playing'&&__game.state.fighting&&__game.state.enemies.length`, 40, `${doll} to meet somebody`);
     for (const n of [1, 2]) { await wait(9000); await g.shot(`hero-${doll}-${n}`); }
-    const hit = await g.js(`return __game.state.stats?.kills??-1`); say(`${doll} fights (${hit} beaten)`); }
+    const hit = await g.js(`return __game.state.stats?.kills??-1`); say(`${doll} fights (${hit} beaten)`);
+    // Every second weapon, new and fully grown, carried through at least a second of play and five drawn frames.
+    for (const id of subs) {
+      const drawn = await g.js(`const K=await import('/sim/keepsakes.js'),out=[];for(const L of [1,5]){const s=__game.state;s.keepsakes.length=0;for(let i=0;i<L;i++)K.giveKeepsake(s,'${id}');
+        const from=s.time,end=Date.now()+20000;let n=0;while(Date.now()<end&&(n<5||__game.state.time-from<1)){await new Promise(requestAnimationFrame);n++}out.push(n>=5&&__game.state.time-from>=1&&__game.state.keepsakes.some((k)=>k.id==='${id}'))}return out`);
+      await g.shot(`weapon-${id}`); if (!drawn.every(Boolean)) { bad = true; console.log(`FAIL ${id} was not carried: ${drawn}`); }
+      say(`${doll} with ${id}`);
+    } }
 } else await begin(dolls[0][0], true);
 for (const { id, chapter, last } of part === 'places' ? places.filter((_, i) => i % of === mine) : []) {
   await g.js(`const s=__game.state;s.phase='playing';s.seed++;J.loadChapter(s,${chapter},'${id}');play()`);

@@ -74,6 +74,22 @@ const more = {
   seal(p) { p.add(lathe([[0, 0], [1, 0], [1.02, .06], [.95, .13], [.74, .14], [.7, .09], [0, .09]], 30), { m: 'wax', c: 0xe8923c, c2: 0xb8642c, w: .05 }); p.add(ext(shape(Array.from({ length: 12 }, (_, i) => { const a = i * PI / 6, r = i & 1 ? .2 : .5; return [sin(a) * r, cos(a) * r]; })), .03, .015), { m: 'wax', c: 0xffc070, p: [0, .1, 0], r: [-PI / 2, 0, 0] }); for (const [a, r] of [[.6, .2], [2.4, .26], [4.3, .22]]) p.add(sph(r, 10, 6), { m: 'wax', c: 0xe08834, p: [cos(a) * 1, .02, sin(a) * 1], s: [1, .3, 1] }); },
   waxDrop(p) { p.add(lathe([[0, -.2], [.16, -.1], [.18, .02], [.1, .2], [0, .42]], 14), { m: 'wax', c: 0xf0a044, c2: 0xd87a30 }); },
   cannon(p) { p.add(lathe([[0, -.4], [.16, -.38], [.2, -.24], [.16, .1], [.15, .42], [.19, .46], [.19, .54], [.12, .55], [.1, .3], [0, .3]], 20), { m: 'brass', c: 0xf0c070, c2: 0xc08c48, p: [0, .34, .05], r: [PI / 2 - .22, 0, 0] }); for (const s of [1, -1]) { p.add(tor(.2, .045, 18, 6), { m: 'wood', c: 0xb0503c, p: [s * .24, .2, 0], r: [0, PI / 2, 0] }); p.add(cyl(.05, .05, .07, 10), { m: 'brass', c: BRASS, p: [s * .25, .2, 0], r: [0, 0, PI / 2] }); for (let i = 0; i < 3; i++) p.add(box(.03, .36, .035, .01, 1), { m: 'wood', c: 0xb0503c, p: [s * .24, .2, 0], r: [i * PI / 3, 0, 0] }); } p.add(box(.2, .1, .6, .03), { m: 'wood', c: 0x5f7fa4, p: [0, .2, -.22], r: [.2, 0, 0] }); },
+  // three that wait at the shoulder: a spider with a button for a back, a honey pot, and a stamp with a stick of wax
+  spider(p) {
+    p.add(sph(.2, 16, 12), { m: 'felt', c: 0x6a5a86, c2: 0x443a60, s: [1, .8, 1.1], p: [0, 0, -.1] }); p.add(sph(.12, 12, 10), { m: 'felt', c: 0x7c6a9a, p: [0, .01, .17] }); p.button(.17, { p: [0, .15, -.1], c: 0xb49cdc, seg: 16 });
+    for (const s of [1, -1]) { p.add(sph(.035, 8, 6), { m: 'eye', c: 0x241c26, p: [s * .05, .05, .27] });
+      for (let i = 0; i < 4; i++) { const a = (i - 1.5) * .5, x = s * cos(a), z = sin(a); p.add(taper([[x * .13, .02, z * .13], [x * .3, .17, z * .32], [x * .44, .02, z * .48], [x * .48, -.17, z * .54]], (t) => .024 - t * .011, 9, 5), { m: 'thread', c: 0x5a4a78 }); } }
+  },
+  honeyPot(p) {
+    p.add(lathe([[0, -.28], [.2, -.28], [.32, -.14], [.33, .02], [.24, .16], [.22, .2], [.27, .25], [.27, .3], [.2, .3], [0, .27]], 24), { m: 'gloss', c: 0xe8a858, c2: 0xb87038 });
+    p.add(sph(.2, 16, 8), { m: 'gloss', c: 0xffb428, s: [1, .3, 1], p: [0, .29, 0] });
+    for (const [a, l] of [[.5, .24], [2.3, .15], [4.3, .2]]) p.add(taper([[sin(a) * .2, .32, cos(a) * .2], [sin(a) * .29, .28, cos(a) * .29], [sin(a) * .31, .26 - l, cos(a) * .31]], (t) => .034 + t * .02, 8, 7), { m: 'gloss', c: 0xffb428 });
+    p.add(cyl(.018, .018, .46, 7), { m: 'wood', c: 0xc89060, p: [.1, .48, 0], r: [0, 0, -.35] }); p.add(sph(.05, 9, 7), { m: 'wood', c: 0xd8a46c, p: [.18, .7, 0] });
+  },
+  sealStick(p) {
+    p.add(lathe([[0, .46], [.07, .44], [.1, .36], [.07, .24], [.05, .1], [.08, -.02], [.17, -.08], [.17, -.1], [0, -.1]], 18), { m: 'wood', c: 0x9a5c48, c2: 0x74402f }); p.add(cyl(.18, .18, .09, 20), { m: 'brass', c: BRASS, p: [0, -.14, 0] });
+    p.add(sph(.2, 16, 8), { m: 'wax', c: 0xe8923c, c2: 0xb8642c, s: [1.1, .3, 1.1], p: [0, -.21, 0] }); p.add(cyl(.05, .05, .5, 10), { m: 'wax', c: 0xf0a044, p: [.27, .06, 0], r: [0, 0, -.22] }); p.add(sph(.055, 9, 7), { m: 'glow', c: 0xffc24e, p: [.325, .33, 0], s: [1, 1.5, 1], ao: 0 });
+  },
   ball(p) { p.add(sph(.24, 16, 12), { m: 'steel', c: 0x6a7488, c2: 0x343a4c }); p.add(tor(.242, .018, 22, 5), { m: 'brass', c: BRASS, r: [.5, .3, 0] }); },
 };
 function mothWing(p, s) { p.add(ext(shape([[0, .05], [s * .38, .34], [s * .5, .12], [s * .3, -.02], [s * .34, -.26], [s * .1, -.24], [0, -.06]]), .012, .005), { m: 'paper', c: 0xffc868, r: [PI / 2, 0, 0] }); p.add(sph(.06, 8, 6), { m: 'glow', c: 0xffc050, p: [s * .3, .012, .14], s: [1, .25, 1], ao: 0 }); }
@@ -99,7 +115,7 @@ const TONES = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>
 export function createHelpers(scene) {
   const kits = {}, root = new THREE.Group(); root.name = 'helpers'; scene.add(root);
   for (const k in MAKE) { const p = new Part(k); MAKE[k](p); p.bake(); const n = COUNT[k] || 2; kits[k] = { n: 0, max: n, ms: p.meshes.map(({ kind, geo }) => { const m = new THREE.InstancedMesh(geo, material(kind), n); m.count = 0; m.frustumCulled = false; m.visible = false; m.castShadow = kind !== 'glow'; m.setColorAt(0, WHITE); root.add(m); return m; }) }; }
-  const put = (k, m, c = WHITE) => { const q = kits[k]; if (q.n >= q.max) return; for (const o of q.ms) { o.setMatrixAt(q.n, m); o.setColorAt(q.n, c); } q.n++; };
+  const put = (k, m, c = WHITE) => { const q = kits[k]; if (!q || q.n >= q.max) return; for (const o of q.ms) { o.setMatrixAt(q.n, m); o.setColorAt(q.n, c); } q.n++; };
 
   // Floor marks sit under every telegraph (those draw at 6) and stay thin and warm.
   const decal = (n, frag, uniforms = {}) => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, ...uniforms }, vertexShader: 'varying vec2 v; varying float k; varying float ph; void main(){ v=position.xz; k=instanceMatrix[1].y; ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; varying float k; varying float ph; uniform float uTime; ${frag} ${TONES} }` }), n); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 4; root.add(m); return m; };
