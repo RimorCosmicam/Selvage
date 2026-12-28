@@ -9,7 +9,7 @@ const CLOTH = {
   globe: [0xb02c40, 'flake', 0xffffff], piano: [0x1c4850, 'keys', 0xe8dfc4], station: [0x2c6450, 'clock', 0xe8d49c], eyelid: [0x8c4070, 'lash', 0xf4c8a8],
   yard: [0x4c8c48, 'daisy', 0xfff8e4], layby: [0xc0583c, 'dash', 0xf8e4b0], corn: [0xb07020, 'wheat', 0xffe09c], storm: [0x34507c, 'rain', 0xc4dcf8], river: [0x208078, 'wave', 0xccf4e4], snowwood: [0x685c9c, 'flake', 0xffffff], market: [0xb82840, 'stripe', 0xf6d890], roofs: [0x34488c, 'scale', 0xe08c5c], street: [0x7c3440, 'brick', 0xe8b878],
   allotment: [0x5c7c3c, 'sprig', 0xf0e4a8], scrapyard: [0xa8602c, 'nut', 0xf4d890], harbour: [0x24587c, 'anchor', 0xf4ecd8], roots: [0x3c5444, 'root', 0xd8c490], glowing: [0x123c5c, 'jelly', 0x8cfff0], papersky: [0x7c84cc, 'cloud', 0xffffff],
-  masks: [0x4c1c64, 'mask', 0xf0c060], kaleido: [0x4c2c94, 'gem', 0xffe8a0], beyond: [0x8c2ca4, 'knowing', 0x8cffe8], statics: [0x3c4464, 'noise', 0xdce8f8],
+  masks: [0x4c1c64, 'mask', 0xf0c060], kaleido: [0x4c2c94, 'gem', 0xffe8a0], beyond: [0x1c2068, 'orbit', 0xffe09c], statics: [0x3c4464, 'noise', 0xdce8f8],
   ember: [0x6c3428, 'flame', 0xf8a850], mushroom: [0x5c3484, 'cap', 0xa8e0a4], breath: [0x9040a0, 'petal', 0xf8c4f0], eyes: [0x1c6c60, 'eye', 0xd4f8b8], mirrors: [0x5450a0, 'shard', 0xb8f0e0], small: [0x64388c, 'scribble', 0xd8ec7c], melt: [0x7024a0, 'drop', 0x68f090], stairs: [0x40387c, 'cube', 0xb8a8ec], matrix: [0x180c48, 'net', 0x54f8a0],
 };
 const rgb = (c, k = 1, to = 0) => { const f = (s) => Math.round(Math.min(255, ((c >> s) & 255) * k + to)); return `rgb(${f(16)},${f(8)},${f(0)})`; };
@@ -44,7 +44,7 @@ const WEAVE = {
   cloud: (g) => { g.beginPath(); g.arc(-16, 6, 13, PI * .5, PI * 1.5); g.arc(-4, -10, 15, PI * 1.05, PI * 1.85); g.arc(17, 2, 15, PI * 1.4, PI * .5); g.closePath(); g.fill(); },
   mask: (g) => { g.beginPath(); g.moveTo(-32, -12); g.quadraticCurveTo(-14, -20, 0, -10); g.quadraticCurveTo(14, -20, 32, -12); g.quadraticCurveTo(28, 16, 10, 13); g.quadraticCurveTo(0, 4, -10, 13); g.quadraticCurveTo(-28, 16, -32, -12); g.fill(); g.globalCompositeOperation = 'destination-out'; for (const q of [1, -1]) { g.beginPath(); g.ellipse(q * 14, -2, 7, 4, q * -.2, 0, TAU); g.fill(); } g.globalCompositeOperation = 'source-over'; },
   gem: (g) => { for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * PI / 3); path(g, [[0, 0], [9, -16], [0, -31], [-9, -16]]); if (i & 1) g.fill(); else g.stroke(); g.restore(); } },
-  knowing: (g) => { petals(g, 12, 34, 4.5); g.globalCompositeOperation = 'destination-out'; dot(g, 0, 0, 14); g.globalCompositeOperation = 'source-over'; g.beginPath(); g.moveTo(-13, 0); g.quadraticCurveTo(0, -12, 13, 0); g.quadraticCurveTo(0, 12, -13, 0); g.stroke(); dot(g, 0, 0, 4.5); },
+  orbit: (g) => { dot(g, 0, 0, 8); for (const t of [.5, -.6]) { g.beginPath(); g.ellipse(0, 0, 31, 11, t, 0, Math.PI * 2); g.stroke(); dot(g, Math.cos(t) * 31, Math.sin(t) * 31, 4.5); } for (const [x, y] of [[-24, -27], [25, 27]]) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i & 1 ? 2.4 : 9; g.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r); } g.closePath(); g.fill(); } },
   noise: (g) => { for (let i = 0; i < 26; i++) { const q = (S(i * 91.7) * 9301) % 1, z = (S(i * 47.3) * 7717) % 1; g.globalAlpha = .4 + Math.abs(q) * .6; g.fillRect(q * 34, z * 34, 5 + Math.abs(z) * 14, 4); } g.globalAlpha = 1; },
   net: (g) => { for (const r of [30, 15]) { path(g, [[0, -r], [r, 0], [0, r], [-r, 0]]); g.stroke(); } dot(g, 0, 0, 3); },
 };

@@ -12,7 +12,7 @@ export const GAP = 3.4; // from one post to the next
 const FENCE = {
   theatre: 'velvet', musicbox: 'velvet', piano: 'velvet', wardrobe: 'velvet', quilt: 'bobbin', eyelid: 'bobbin', attic: 'candle', papersea: 'pencil', letter: 'pencil', garden: 'stake', globe: 'snow', station: 'lantern',
   yard: 'stake', layby: 'stake', corn: 'stake', storm: 'stake', river: 'stake', snowwood: 'snow', market: 'lantern', roofs: 'lantern', street: 'lantern',
-  allotment: 'stake', scrapyard: 'lantern', harbour: 'velvet', roots: 'fern', glowing: 'fern', papersky: 'pencil', masks: 'velvet', kaleido: 'shard', beyond: 'fern', statics: 'shard', ember: 'lantern', mushroom: 'fern', breath: 'fern', eyes: 'fern', mirrors: 'shard', stairs: 'shard', matrix: 'shard', small: 'crayon', melt: 'candle',
+  allotment: 'stake', scrapyard: 'lantern', harbour: 'velvet', roots: 'fern', glowing: 'fern', papersky: 'pencil', masks: 'velvet', kaleido: 'shard', beyond: 'shard', statics: 'shard', ember: 'lantern', mushroom: 'fern', breath: 'fern', eyes: 'fern', mirrors: 'shard', stairs: 'shard', matrix: 'shard', small: 'crayon', melt: 'candle',
 };
 const foot = (p, c, m = 'wood', r = .2) => p.add(lathe([[0, -.3], [r, -.3], [r * 1.08, .03], [r * .8, .1], [0, .1]], 14), { m, c });
 const POST = { // each stands on the hem, about as tall as the doll's shoulder; +z looks out of the ring
@@ -47,7 +47,7 @@ const GRASS = { corn: 0xc8a048, layby: 0x8cac54, storm: 0x5c9460, river: 0x88b45
 /** The posts and ropes of one place. max: how many posts there is room for. */
 export function createFence(dream, pal, max = 48) {
   const style = FENCE[dream] || 'thread', group = new THREE.Group(), made = [];
-  const L = { ...pal, grass: GRASS[dream] ?? 0x84b05c, wax: dream === 'melt' ? 0x8c50cc : 0xf4e6c8, wax2: dream === 'melt' ? 0x44c47c : 0xd8b890, stem: dream === 'breath' ? 0x74c894 : dream === 'eyes' ? 0x5ca89c : dream === 'glowing' ? 0x4c94b4 : dream === 'beyond' ? 0xe068c0 : 0x7cc07c, stem2: 0x34546c };
+  const L = { ...pal, grass: GRASS[dream] ?? 0x84b05c, wax: dream === 'melt' ? 0x8c50cc : 0xf4e6c8, wax2: dream === 'melt' ? 0x44c47c : 0xd8b890, stem: dream === 'breath' ? 0x74c894 : dream === 'eyes' ? 0x5ca89c : dream === 'glowing' ? 0x4c94b4 : dream === 'beyond' ? 0x7c98f0 : 0x7cc07c, stem2: 0x34546c };
   const some = (n, build) => { const p = new Part(); build(p); p.bake(); return p.meshes.map(({ kind, geo }) => { const m = new THREE.InstancedMesh(geo, material(kind), n); m.count = 0; m.castShadow = kind !== 'glow'; m.receiveShadow = kind !== 'glow'; m.frustumCulled = false; group.add(m); made.push(m); return m; }); };
   const kinds = style === 'crayon' ? 3 : 1, posts = Array.from({ length: kinds }, (_, i) => some(Math.ceil(max / kinds), (p) => (POST[style] || POST.stake)(p, L, i))), ropes = some(max, (p) => ROPE[dream === 'garden' ? 'flags' : BETWEEN[style] || 'thread'](p, L));
   return { group, posts, ropes, dispose() { for (const m of made) { m.geometry.dispose(); m.dispose(); } } };

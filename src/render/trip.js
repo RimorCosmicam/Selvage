@@ -22,7 +22,7 @@ export const TRIPS = {
   masks: { lens: .35, bend: .45, split: .6, drip: .15, turn: .3, trail: .5, tint: .16, sky: .8, fold: 5 },
   // the last two before the bottom have skies of their own: see tripSky
   kaleido: { lens: .3, bend: .2, split: .8, drip: 0, turn: .7, trail: .5, tint: 0, sky: 1.18, fold: 6, own: 1 },
-  beyond: { lens: 1.05, bend: 1, split: 1.15, drip: .3, turn: 1.15, trail: .74, tint: 0, sky: 1.2, fold: 8, own: 2 },
+  beyond: { lens: 1.05, bend: .7, split: .75, drip: 0, turn: 1.2, trail: .66, tint: 0, sky: 1.25, fold: 8, own: 2 },
   statics: { lens: .2, bend: .15, split: 1.2, drip: 0, turn: .05, trail: .75, tint: .1, sky: .5, fold: 0 },
   matrix: { lens: .75, bend: .8, split: 1, drip: .55, turn: .8, trail: .8, tint: .62, sky: 1, fold: 12 },
 };

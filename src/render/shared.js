@@ -30,12 +30,21 @@ vec3 tripGlass(vec2 p, float T){ // the end of the tube: six mirrors, and colour
   for(int i=0;i<4;i++){ float g=float(i)*1.9+.4+T*.035*(mod(float(i),2.)*2.-1.); vec2 n=vec2(cos(g),sin(g)); float d=dot(q,n)*1.35, f=fract(d); id+=floor(d)*(.37+float(i)*.21); lead=min(lead,min(f,1.-f)); q=abs(q-.35)-.12; }
   vec3 k=tripHue(id*.31)*(.62+.38*sin(id*3.+T*.6)); k+=pow(max(0.,1.-lead*3.4),2.)*.10; k*=smoothstep(.012,.05,lead); return k*(.62+.5*exp(-r*r*.7));
 }
-vec3 tripBloom(vec2 p, float T){ // it opens, and inside it there is another one opening
-  float r=length(p)+1e-3, a=atan(p.y,p.x), s=3.14159/8.; a=abs(mod(a+sin(log(r)*1.8-T*.4)*.35,2.*s)-s); vec2 q=vec2(log(r)*1.5-T*.24,a*2.4/s*.42); float f=0., g=0.;
-  for(int i=0;i<4;i++){ q=abs(fract(q)-.5)*1.72; q=mat2(.76,.65,-.65,.76)*q; float d=length(q); f+=exp(-8.*abs(d-.5)); g+=d; }
-  vec3 k=tripHue(g*.32-T*.07+r*.12)*(.30+.36*f); k+=vec3(1.,.86,.5)*pow(clamp(f*.42,0.,1.),4.)*.5;
-  float ra=log(r)*2.2-T*.3, ri=floor(ra), an=(atan(p.y,p.x)/6.2832+.5+mod(ri,2.)*.05)*10.; vec2 e=vec2(fract(an)-.5,(fract(ra)-.5)*.9); float bl=smoothstep(.02,.12,abs(sin(T*.35+floor(an)*2.7+ri))); float lid=(.10-e.y*e.y*0.-e.x*e.x*.72)*bl-abs(e.y)*.62; float ey=smoothstep(0.,.012,lid); float d2=length(e*vec2(1.,.9)); // and every so often a ring of eyes
-  vec3 w=mix(vec3(.96,.93,.86),mix(vec3(.10,.72,.64),vec3(.95,.62,.16),mod(ri,2.)),smoothstep(.105,.095,d2)); w=mix(w,vec3(.03,.01,.07),smoothstep(.052,.045,d2)); return mix(k,w,ey*step(1.5,mod(ri,3.))*.85);
+float tripHash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float tripStar(vec2 p, float n, float k, float R, float w){ // a star drawn without lifting the hand: n points, joined k apart
+  float s=6.28318/n, a=mod(atan(p.y,p.x)+s*.5,s)-s*.5, r=length(p), d=R*cos(3.14159*k/n), l=0.;
+  for(int j=-3;j<=3;j++) l=max(l,smoothstep(w,w*.25,abs(cos(a+(float(j)+.5*mod(k,2.))*s)*r-d))); return l*smoothstep(R*1.01,R*.99,r);
+}
+vec3 tripBloom(vec2 p, float T){ // out past the edge: a galaxy turning, stars going by, and a spell opening round all of it
+  float r=length(p)+1e-3, a=atan(p.y,p.x), l=log(r); float w=l*1.3-T*.07; vec2 q=mat2(cos(w),sin(w),-sin(w),cos(w))*p;
+  vec2 u=q*1.15+vec2(3.,-1.7); float n=0., m=0., A=.5; for(int i=0;i<5;i++){ u=mat2(.8,.6,-.6,.8)*u*1.72+vec2(T*.03,1.3); float s=abs(sin(u.x+1.4*sin(u.y+T*.13))); n+=A*s; m+=A*(1.-s)*s*2.; A*=.54; }
+  vec3 k=mix(vec3(.012,.012,.06),vec3(.20,.08,.50),smoothstep(.40,.92,n)); k+=vec3(.03,.38,.60)*pow(clamp(m*1.5,0.,1.),2.4)*.9; k+=vec3(.95,.34,.62)*pow(clamp(n-.5,0.,1.)*2.,4.)*.42;
+  float arm=pow(.5+.5*cos(2.*a+l*4.6-T*.22),3.); k+=mix(vec3(.45,.60,1.),vec3(1.,.72,.86),smoothstep(.2,1.2,r))*arm*exp(-r*1.25)*.62*(.55+.6*n); k+=vec3(1.,.86,.60)*exp(-r*r*16.)*.8;
+  for(int i=0;i<4;i++){ float z=fract(float(i)*.25+T*.045), s=mix(10.,.8,z), f=smoothstep(0.,.25,z)*smoothstep(1.,.8,z); vec2 g=p*s+float(i)*17.3, id=floor(g), c=fract(g)-.5; float h=tripHash(id); vec2 o=(vec2(h,fract(h*57.31))-.5)*.62, e=(c-o)/s; float d=length(e), b=step(.52,h)*f*(.6+.4*sin(T*3.+h*40.)); float big=step(.93,h);
+    k+=mix(vec3(.75,.88,1.),vec3(1.,.86,.62),fract(h*9.7))*b*(exp(-d*d/(.00004+.00016*z))+big*.7*(exp(-abs(e.x)*260.-abs(e.y)*30.)+exp(-abs(e.y)*260.-abs(e.x)*30.))); }
+  float L=0.; for(int i=0;i<3;i++){ float z=fract(float(i)/3.+T*.035), R=mix(.12,2.6,z*z), f=smoothstep(0.,.2,z)*smoothstep(1.,.7,z), t=T*(.09+.03*float(i))*(mod(float(i),2.)*2.-1.), W=.006+.008*z; vec2 e=mat2(cos(t),sin(t),-sin(t),cos(t))*p;
+    float g=tripStar(e,i==1?7.:12.,i==1?3.:5.,R,W)*.7; g=max(g,smoothstep(W,W*.25,abs(r-R))); g=max(g,smoothstep(W,W*.25,abs(r-R*1.13))); float tick=step(.55,fract(atan(e.y,e.x)*5.7296)); g=max(g,tick*smoothstep(R*1.02,R*1.035,r)*smoothstep(R*1.11,R*1.095,r)*.55); L+=g*f; }
+  k=k*k*(1.1-.35*smoothstep(.5,2.,r))+k*.22; k=k/(1.+.9*max(k.r,max(k.g,k.b))); return k+mix(vec3(1.,.80,.42),vec3(.45,.90,1.),.5+.5*sin(r*3.-T*.5))*L*.42;
 }
 vec3 tripSky(vec2 uv, vec3 c){ // rings, petals and veins that open for ever; folded into so many mirrors
   vec2 p=(uv-vec2(.5,.62))*vec2(uRes.x/uRes.y,1.)*2.1+uCam.xz*.008; float T=uTrip.z; if(uTrip.w>.5) return mix(c,(uTrip.w<1.5?tripGlass(p,T):tripBloom(p,T))*(.5+.6*smoothstep(-.2,.9,uv.y)),min(1.,uTrip.x*.82)); float r=length(p)+1e-4, a=atan(p.y,p.x)+T*.05;

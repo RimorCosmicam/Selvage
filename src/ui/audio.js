@@ -2,7 +2,8 @@
 // the New one hands the same tunes to band.js, which plays them on recorded instruments.
 import { createBand } from './band.js';
 import { STORIES } from '../story.js';
-import { BASS, COMP, DRUMS, chops, LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
+import { breakBar } from './breaks.js';
+import { BASS, COMP, DRUMS, LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
 
 const FX_VOICES = 36;
 const MUSIC_VOICES = 120;
@@ -779,12 +780,16 @@ export function createAudio({ context, load = fetchMusic } = {}) {
   }
   const stepTime = () => 15 / tempo();
   // The break in ribbons: harder, shorter, and each piece spun at its own speed. The kick has been through something.
-  function hitChop({ d, v, up }, t, g) {
-    v *= g * rand(0.92, 1.05);
-    if (d === 'k') { tone(150 * up, { t, f2: 44 * up, glide: 0.07, d: 0.17, g: 0.34 * v, a: 0.001, dest: drums }); tone(150 * up, { t, f2: 52, glide: 0.05, d: 0.09, g: 0.07 * v, a: 0.001, type: 'square', filter: { f: 900 }, dest: drums }); noise({ t, d: 0.01, g: 0.07 * v, filter: { f: 2600 }, dest: drums }); }
-    else if (d === 's') { noise({ t, a: 0.001, d: 0.09 / up, g: 0.2 * v, filter: { type: 'bandpass', f: 2100 * up, f2: 1500 * up, q: 0.6 }, dest: drums }); tone(212 * up, { t, f2: 158 * up, d: 0.07 / up, g: 0.14 * v, type: 'triangle', a: 0.001, dest: drums }); tone(331 * up, { t, f2: 280 * up, d: 0.04 / up, g: 0.05 * v, a: 0.001, dest: drums }); }
-    else if (d === 'c') { noise({ t, a: 0.002, d: 1.1, g: 0.09 * v, filter: { type: 'highpass', f: 3600, f2: 6400 }, dest: drums }); tone(82, { t, f2: 36, d: 0.6, g: 0.22 * v, a: 0.002, dest: drums }); }
-    else noise({ t, a: 0.001, d: d === 'o' ? 0.13 : 0.028, g: 0.08 * v, filter: { type: 'highpass', f: 6800 * Math.min(1.3, up) }, dest: drums, place: 0.2 });
+  function hitChop({ d, v, up, rev }, t, g) {
+    v *= g * rand(0.94, 1.04);
+    const N = (o) => noise({ t, a: rev ? 0.11 : 0.001, dest: drums, ...o }), Q = (f, o) => tone(f * up, { t, a: rev ? 0.1 : 0.001, dest: drums, ...o });
+    if (d === 'k') { Q(155, { f2: 44 * up, glide: 0.07, d: 0.17, g: 0.38 * v }); Q(155, { f2: 52, glide: 0.05, d: 0.09, g: 0.09 * v, type: 'square', filter: { f: 1000 } }); N({ d: 0.01, g: 0.09 * v, filter: { f: 3000 } }); }
+    else if (d === 's') { N({ d: 0.1 / up, g: 0.25 * v, filter: { type: 'bandpass', f: 2100 * up, f2: 1500 * up, q: 0.6 } }); Q(212, { f2: 158 * up, d: 0.07 / up, g: 0.17 * v, type: 'triangle' }); Q(331, { f2: 280 * up, d: 0.04, g: 0.06 * v, type: 'square', filter: { f: 2600 } }); }
+    else if (d === 'g') { Q(290, { f2: 48, glide: 0.045, d: 0.2, g: 0.2 * v, type: 'square', filter: { f: 2400, f2: 260, q: 2 } }); Q(250, { f2: 46, glide: 0.05, d: 0.22, g: 0.34 * v }); N({ d: 0.02, g: 0.12 * v, filter: { f: 4200 } }); }
+    else if (d === 'z') Q(2600, { f2: 110, glide: 0.09, d: 0.15, g: 0.075 * v, type: 'sawtooth', filter: { type: 'bandpass', f: 2200, f2: 400, q: 1.5 } });
+    else if (d === 'q') { Q(pick([1720, 2580, 3440]), { d: 0.022, g: 0.05 * v, type: 'square', filter: { f: 6000 } }); N({ d: 0.015, g: 0.05 * v, filter: { type: 'highpass', f: 5000 } }); }
+    else if (d === 'c') { N({ a: 0.002, d: 1.1, g: 0.09 * v, filter: { type: 'highpass', f: 3600, f2: 6400 } }); tone(82, { t, f2: 36, d: 0.6, g: 0.22 * v, a: 0.002, dest: drums }); }
+    else N({ a: 0.001, d: d === 'o' ? 0.13 : 0.028, g: 0.09 * v, filter: { type: 'highpass', f: 6800 * Math.min(1.3, up) }, place: 0.2 });
   }
   function playBand(t) {
     const T = score, i = step % 16, barNo = Math.floor(step / 16), chordAt = (b) => T.chords[b % T.chords.length], chord = chordAt(barNo);
@@ -799,7 +804,7 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     if (step === 0 && !walk) { noise({ t, a: 0.002, d: 1.3, g: 0.075, filter: { type: 'highpass', f: 3800, f2: 6500 }, dest: drums }); tone(88, { t, f2: 38, d: 0.6, g: 0.2, a: 0.002, dest: drums }); }
     // The band drops out for a moment before the tune comes back.
     const breath = part === 2 && last && i >= 12;
-    if (T.chop) { if (!breath) for (const q of chops(barNo, T.chop)) if (Math.floor(q.at + 0.001) === i) hitChop(q, t + (q.at - i) * stepTime(), walk ? 0.62 : 0.95); } else if (!breath) hitDrums(D, i, t, walk ? 0.8 : 1, !walk && last && part % 2 === 1);
+    if (T.chop) { const B = breakBar(T.chop, barNo); for (const q of B.hits) if (Math.floor(q.at + 0.001) === i) hitChop(q, t + (q.at - i) * stepTime(), walk ? 0.62 : 0.98); if (B.bare) { if (++step % 256 === 0) solo = improvise(); return; } } else if (!breath) hitDrums(D, i, t, walk ? 0.8 : 1, !walk && last && part % 2 === 1);
     if (hard && !breath) noise({ t, a: 0.001, d: 0.025, g: i % 4 === 2 ? 0.034 : 0.016, filter: { type: 'highpass', f: 8200 }, dest: drums, place: -0.25 });
 
     // Bass: each note lasts until the next mark on its line.

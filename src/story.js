@@ -84,7 +84,7 @@ export const INWARD = {
     { id: 'faces', name: 'The Faces', when: 'You stopped counting', line: 'You have been a great many people. They are all in, and they are all looking.' },
     { id: 'turning', name: 'The Turning', when: 'Round and round', line: 'You have been here before. You were a different size, and there were more of you.' },
     { id: 'undoing', name: 'The Undoing', when: 'No time at all', line: 'What you were sure of runs down the walls. You would like to go back now.' },
-    { id: 'beyond', name: 'The Other Side', when: 'Before there was a when', line: 'Everything you know goes by, very fast. Something on the other side is pleased to see you.' },
+    { id: 'beyond', name: 'The Other Side', when: 'Before there was a when', line: 'Everything you know goes by, very fast, and then the stars do. Something out there has kept your place.' },
     { id: 'centre', name: 'The Centre', when: 'Always', line: 'There is nothing left to hold on to. Under the pattern, somebody is waiting.' },
   ],
   endings: {
@@ -136,7 +136,7 @@ export const MEMORIES = {
   papersky: { act: 'sinking', title: 'The tear', text: 'It came apart exactly where it had been folded, over and over, so as to fit. Behind it there was a great deal more sky.' },
   masks: { act: 'faces', title: 'The party', text: 'You had been the funny one, and the strong one, and the one who did not mind. They hung quite neatly side by side. The hook at the end was empty.' },
   kaleido: { act: 'turning', title: 'The bits of glass', text: 'It was only ever five bits of broken glass. It was the turning that made them beautiful, and nobody could have told you that beforehand.' },
-  beyond: { act: 'beyond', title: 'The welcome', text: 'They cheered. There is no other word for it. You had forgotten something enormous, and they were so glad to see your face when you remembered.' },
+  beyond: { act: 'beyond', title: 'The welcome', text: 'Every light there is had been looking for one thing, and it was you. You had forgotten something enormous. For as long as a breath, you knew it again.' },
   statics: { act: 'beyond', title: 'The gap', text: 'Between one picture and the next there was a gap, and it was quiet in there. All your life it had been there, between every two things.' },
   breath: { act: 'opening', title: 'The breath', text: 'It went in before you ever thought about it, and it will go out after. You were not doing it. It was doing you.' },
   eyes: { act: 'opening', title: 'The watcher', text: 'All your life you felt that somebody was watching. Here it was. It had been looking out through you, and it thought you were wonderful.' },

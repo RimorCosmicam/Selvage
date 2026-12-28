@@ -214,7 +214,7 @@ const TRICKS = {
       const a = s.layout.arenas[s.arena], p = s.player, far = Math.min(dist(p, a), dist(b, a)) > 2.2, off = Math.abs(angleDiff(Math.atan2(p.x - a.x, p.z - a.z) + Math.PI, Math.atan2(b.x - a.x, b.z - a.z))), on = far && off < 0.42;
       T.k = clamp(T.k + (on ? dt / 1.5 : -dt * 0.18), 0, 1); T.line = far && off < 1.2 ? { x: p.x, z: p.z, x2: b.x, z2: b.z, on } : null; return T.k >= 1;
     } },
-  greeter: { hint: 'It wants to show you the flowers: be close to it when the floor blooms, twice',
+  greeter: { hint: 'It wants to show you the stars: be close to it when the circles open, twice',
     tick(s, b, T) { const near = s.rule.id === 'bloom' && s.rule.warn ? clamp(1 - (dist(s.player, b) - 5) / 6, 0, 1) : 0; T.k = clamp(((T._saw ?? 0) + near * 0.9) / 2, 0, 1); return false; } },
   television: { hint: 'When the picture freezes, get round behind it and pull out the plug',
     tick(s, b, T) { T.marks = []; T.k = 0; return false; } },

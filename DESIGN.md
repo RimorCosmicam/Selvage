@@ -540,4 +540,5 @@ The game is one HTML file. Each app is a thin window around it, and the page tal
 - New maps: allotment (`spray`), scrapyard (`magnet`), harbour (`ebb`), roots (`sprout`), glowing (`glow`), papersky (`tear`), masks (`masks`), kaleido (`facets`), beyond (`bloom`), statics (`skip`). Rules live in `sim/newrules.js`; looks in `render/newfoes.js`, `newguardians.js`, `newhazards.js`, `newfloors.js`, `newdecor.js`.
 - The Breakthrough's floor sends out the event `inbloom`; `bloom` belongs to the monk's flowers.
 - The Kaleidoscope's false copies never have a shadow and never turn red.
-- Every map has three pieces in `ui/scores.js` that must work in both soundtracks. `chops(bar, how)` writes the cut-up breaks of The Breakthrough; `band.js` plays them on recorded drums, `audio.js` on made ones.
+- Every map has three pieces in `ui/scores.js` that must work in both soundtracks. The drums of The Breakthrough are written bar by bar in `ui/breaks.js`, a small pattern language (sliced breaks, `~rev`, `~stut4`, ratchets); `T.chop` names the form. `band.js` plays them on the recorded kit, `audio.js` on made drums.
+- The Breakthrough is space and magic: star charts, moons, planets, rune stones, a guardian with an eclipse for a head. No clowns, no faces watching.

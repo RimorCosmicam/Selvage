@@ -102,7 +102,7 @@ export function createFx(scene, enemies) {
         case 'lampLit': ring(x, z, 4.1, 0xc8fff4, .8, .1, 1); spray('spark', 14, x, 1.4, z, 4, 5, .8, .14, [0xc8fff4, 0xffffff, 0xffe4a0]); break;
         case 'fellThrough': spray('paper', 12, x, .3, z, 2, 6, 1.3, .3, [0xffffff, 0xf4e8d0]); break;
         case 'masks': spray('paper', 34, x, 3.4, z, 9, 4, 1.8, .26, [0xffc868, 0xb8dcff, 0xc890f0]); break;
-        case 'inbloom': ring(x, z, 9, 0xc8fff0, .9, .08, 1); ring(x, z, 5.4, 0xffc8f4, .7, .09, 1); spray('spark', 22, x, .6, z, 12, 4, .8, .16, [0x7cffe4, 0xffd05c, 0xff9cdc]); break;
+        case 'inbloom': ring(x, z, 9, 0xc4ecff, .9, .08, 1); ring(x, z, 5.4, 0xffe4a0, .7, .09, 1); spray('spark', 26, x, .6, z, 12, 5, .9, .15, [0xa4f0ff, 0xffe4a0, 0xffffff]); break;
         case 'trick': ring(x, z, 2.2, THREAD, .6, .1, 1); spray('spark', 14, x, .8, z, 4, 6, .6, .15, GOLD); break;
         case 'stagger': ring(x, z, 5, THREAD, .8, .1, 1); ring(x, z, 8, 0xffffff, .6); spray('stuff', 16, x, 2.5, z, 7, 6, 1.2, .4, CREAM); spray('spark', 26, x, 2.6, z, 8, 7, .7, .22, GOLD); shake = Math.max(shake, .4); break;
         case 'bossKill': { const d = MODELS[e.enemy] || MODELS.hare; for (let i = 0; i < 3; i++) { byKind(d.scrap, x, 1 + i * 1.4, z, 34, d.col); spray('stuff', 16, x, 1 + i * 1.3, z, 7, 7, 2.2, .5, CREAM); } spray('paper', 40, x, 3, z, 8, 9, 3.2, .34, SCRAPS); ring(x, z, 11, 0xfff0d8, 1.4); ring(x, z, 7.5, THREAD, 1.1, .1, 1); shake = .9; zoom = 1; break; }
