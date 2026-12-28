@@ -1,6 +1,6 @@
 // Plays every hero, or every place, guardian and the ending, of one story through DirectX, on a build made with `build.mjs --test`,
 // and fails on any page or shader error. Usage: node tour.mjs <Selvage.exe> <folder for pictures> <night|home|inward> <heroes|places>
-// Places can be shared out between machines: places 0/3, 1/3, 2/3.
+// Both can be shared out between machines: places 0/3, 1/3, 2/3.
 import path from 'node:path';
 import { launch, wait } from './drive.mjs';
 
@@ -32,7 +32,7 @@ async function begin(doll, learned) {
 
 if (part === 'heroes') {
   await begin(dolls[0][0], false); await wait(4000); await g.shot('lesson'); say('lesson');
-  for (const [doll, , subs] of dolls) { await begin(doll, true);
+  for (const [doll, , subs] of dolls.filter((_, i) => i % of === mine)) { await begin(doll, true);
     await g.until(`__game.state.phase==='playing'&&__game.state.fighting&&__game.state.enemies.length`, 40, `${doll} to meet somebody`);
     for (const n of [1, 2]) { await wait(9000); await g.shot(`hero-${doll}-${n}`); }
     const hit = await g.js(`return __game.state.stats?.kills??-1`); say(`${doll} fights (${hit} beaten)`);
