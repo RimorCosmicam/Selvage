@@ -527,3 +527,17 @@ The game is one HTML file. Each app is a thin window around it, and the page tal
 - The music player (`player.js`, menu page `music`): stories are playlists, places are records with three pieces, `covers.js` draws a sleeve for each in a style of its own. A new place needs a sleeve in `ART`, or it gets the cassette. Through `music` in the handlers it uses `audio.listen(id | null)`, `hold`, `seek`, `track`, `length` and `levels`. A piece in the player lasts whole rounds, about two minutes, then the next one starts. It plays on in the rest of the menu; starting a game ends it.
 - The apps serve `music/*.mp3` beside the page. The game opened as a plain file has no recordings, so it plays Classic.
 
+
+## Staging (after 1.1)
+- Every level is a stage: a fence, footlights along the front, land far below (`render/setting.js`). No curtains stand on the stage.
+- **The curtain** (`ui/curtain.js`) hangs between two maps only. It closes on the map that is over in that map's own cloth, the next is chosen in front of it, every fold turns over into the next map's cloth, and it opens. `main.js`: `drawCurtain`, `choose`, `onward`. A new map needs an entry in `CLOTH`.
+- **What is built into a floor stays put**: `arena.lay = { id, ang, off }` for `train`, `cars`, `flow` and `glass`, laid for all arenas when a map loads and drawn in all of them. Only the Stationmaster moves his: the track is on a turntable and swings round.
+- **Mirror floor** (`render/mirror.js`): in `mirrors` the scene is drawn once more from under the floor. High detail only; low falls back to plain shine.
+
+# LONGER STORIES AND TEN MORE MAPS (2026-12-28; overrides everything above that conflicts)
+- Runs are 5 maps (The Last Night), 6 (The Long Way Home) and 8 (The Way In). `state._acts` is the length and `state._depth` runs 0 to 4 over it; always read curves with `depth(s, key)`, never by chapter number.
+- `LONG` in `defs.js` is how much extra health enemies and guardians have by the last place of a longer story. `might(s)` is the player's own growth and must not follow `LONG`, or the extra cancels itself out.
+- New maps: allotment (`spray`), scrapyard (`magnet`), harbour (`ebb`), roots (`sprout`), glowing (`glow`), papersky (`tear`), masks (`masks`), kaleido (`facets`), beyond (`bloom`), statics (`skip`). Rules live in `sim/newrules.js`; looks in `render/newfoes.js`, `newguardians.js`, `newhazards.js`, `newfloors.js`, `newdecor.js`.
+- The Breakthrough's floor sends out the event `inbloom`; `bloom` belongs to the monk's flowers.
+- The Kaleidoscope's false copies never have a shadow and never turn red.
+- Every map has three pieces in `ui/scores.js` that must work in both soundtracks. `chops(bar, how)` writes the cut-up breaks of The Breakthrough; `band.js` plays them on recorded drums, `audio.js` on made ones.

@@ -57,8 +57,42 @@ export const DRUMS = {
   circle:  { k: 'x.....x...x.....', t: '..x.x..x..x.x.xx', c: 'xoxoxoxoxoxoxoxo', r: '....x.......x...' },
   acid:    { k: 'x...x...x...x...', h: 'oxoxoxoxoxoxoxox', o: '..x...x...x...x.', r: '...x..x....x..x.', s: '....o.......x...' },
   jungle:  { k: 'x.x.......x..x..', s: '....x..x.x..x..x', h: 'xoxxxoxxxoxxxoxx', t: '..............x.' },
+  // A drum break to be cut to pieces: see chops below.
+  amen:    { k: 'x.x.......xx....', s: '....x..o.o..x..o', h: 'x.x.x.x.x.x.x.x.', o: '..........x.....' },
   gallop:  { k: 'x..ox..ox..ox.oo', s: '....x.......x...', h: 'x...x...x...x...', o: '..o...o...o...o.' },
 };
+
+/**
+ * One bar of the break, cut up and put back wrong. The cuts are written down, not thrown: bar 5 is always bar 5, so it can be learned.
+ * how: 0 as it was played, 1 in ribbons. Gives [{ at, d, v, up }]: when in sixteenths, k s h o or c, how hard, and how much faster it is spun.
+ */
+const cut = new Map();
+export function chops(barNo, how) {
+  const bar = barNo % 32, key = `${bar}|${how}`;
+  if (cut.has(key)) return cut.get(key);
+  let seed = 91 + bar * 37; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) r();
+  const D = DRUMS.amen, out = [], loud = { x: 1, o: 0.42 }, last = bar % 4 === 3;
+  const slice = (from, to, n, up = 1) => { for (let i = 0; i < n; i++) for (const d of ['k', 's', 'h', 'o']) { const v = loud[D[d][(from + i) % 16]]; if (v) out.push({ at: to + i, d, v, up }); } };
+  for (let q = 0; q < 8; q++) {
+    const to = q * 2, anchor = q === 0 || q === 2 || q === 6, c = r(), wild = how * (last ? 1.35 : 0.8);
+    if (last && q >= 4 && how > 0.5) { // the end of every fourth bar falls down the stairs, a different flight each time
+      if (q > 4) continue;
+      const kind = (bar >> 2) % 4;
+      if (kind === 0) for (let i = 0; i < 16; i++) out.push({ at: 8 + i / 2, d: 's', v: 0.35 + i * 0.045, up: 0.8 + i * 0.075 }); // a roll, winding up
+      else if (kind === 1) for (let i = 0, t = 0; t < 8; i++) { out.push({ at: 8 + t, d: i % 3 ? 's' : 'k', v: 0.9 - (i % 3) * 0.2, up: 1.5 - t * 0.09 }); t += Math.max(0.25, 1.5 - i * 0.12); } // a dropped ball
+      else if (kind === 2) for (let i = 0; i < 12; i++) out.push({ at: 8 + i * 2 / 3, d: 'ksh'[i % 3], v: 0.95 - (i % 3) * 0.22, up: 1 + (i % 6) * 0.06 }); // threes against four
+      else { slice(4, 8, 2); slice(4, 10, 2, 1.25); slice(4, 12, 1, 1.5); out.push({ at: 14, d: 'k', v: 1, up: 0.8 }); } // one hit, higher and higher, then nothing at all
+      continue;
+    }
+    if (!anchor && c < wild * 0.34) { const n = [4, 6, 8][(r() * 3) | 0], d = r() < 0.7 ? 's' : 'h', way = r() < 0.5 ? 0.07 : -0.05; for (let i = 0; i < n; i++) out.push({ at: to + i * 2 / n, d, v: 0.4 + (i / n) * 0.5, up: 1.05 + i * way }); }
+    else if (!anchor && c < wild * 0.6) { const from = [0, 4, 10][(r() * 3) | 0]; for (let i = 0; i < 4; i++) for (const d of ['k', 's']) { const v = loud[D[d][from]]; if (v) out.push({ at: to + i / 2, d, v: v * (1 - i * 0.16), up: 1 - i * 0.09 }); } }
+    else if (!anchor && c < wild * 0.95) slice([0, 2, 4, 10, 12][(r() * 5) | 0], to, 2, r() < 0.3 ? 1.3 : 1);
+    else slice(to, to, 2);
+  }
+  if (bar % 8 === 0) out.push({ at: 0, d: 'c', v: 1, up: 1 });
+  out.sort((a, b) => a.at - b.at); cut.set(key, out);
+  return out;
+}
 
 // R root, O the root above, 5 fifth, 7 seventh, 3 third, a: a half step below where the next bar begins. Capitals and
 // digits ring until the next note; a comma cuts them short.
@@ -195,6 +229,48 @@ const DREAM = {
     walk: w(66, 0.08, PHRYGIAN, [0, 0, 1, 0], 'heart', 'deep', 'held', 'choir', 'bowl', [[0, 7], [6, 6], [12, 4], [20, 1], [28, 0]], { pad: 1, dark: 360, air: [120, 700, 0.045] }),
     fight: w(130, 0.04, HIJAZ, [0, 0, 1, 6], 'jungle', 'chug', 'wah', 'synth', 'acid', [[0, 7], [2, 8], [3, 7], [6, 5], [8, 4], [10, 7], [12, 8], [14, 10], [16, 11], [19, 10], [22, 8], [24, 7], [27, 5], [30, 4]], { octave: 0, dark: 440 }),
     boss: w(120, 0.08, AEOLIAN, [0, 5, 3, 4, 0, 5, 2, 6], 'circle', 'gallop', 'pump', 'choir', 'flute', [[0, 7], [3, 6], [6, 4], [8, 5], [14, 4], [16, 4], [18, 5], [20, 7], [22, 8], [24, 9], [28, 7]], { octave: 0, dark: 560 }) },
+  // ---- ten further places
+  allotment: { root: 53, // wet earth, and a shed with a radio in it
+    walk: w(86, 0.24, IONIAN, [0, 3, 1, 4], 'stroll', 'amble', 'off', 'banjo', 'clarinet', [[0, 0], [2, 1], [3, 2], [6, 4], [11, 5], [12, 4], [18, 2], [20, 3], [22, 1], [28, 0]], { air: [500, 1500, 0.01] }),
+    fight: w(116, 0.2, MIXOLYDIAN, [0, 0, 3, 6], 'stomp', 'slap', 'chop', 'banjo', 'accordion', [[0, 4], [2, 4], [3, 5], [6, 7], [8, 5], [11, 4], [12, 2], [16, 0], [18, 1], [19, 2], [22, 4], [26, 2], [28, 1]]),
+    boss: w(104, 0.22, DORIAN, [0, 0, 5, 4], 'heavy', 'march', 'stab', 'brass', 'reed', [[0, 0], [3, 0], [4, 1], [6, 2], [10, 4], [12, 3], [16, 0], [19, 2], [22, 4], [24, 5], [27, 4], [30, 1]], { octave: 0 }) },
+  scrapyard: { root: 49, // everything in it can be hit with a spanner
+    walk: w(90, 0.22, DORIAN, [0, 0, 3, 0], 'funk', 'lazy', 'wah', 'clav', 'far', [[0, 0], [2, 1], [3, 2], [6, 4], [11, 5], [12, 4], [19, 6], [22, 4], [27, 2], [28, 0]], { dark: 480 }),
+    fight: w(114, 0.18, DORIAN, [0, 0, 6, 3], 'funk', 'funk', 'wah', 'clav', 'brass', [[0, 0], [2, 0], [3, 2], [6, 0], [8, 4], [11, 3], [14, 2], [16, 0], [18, 0], [19, 2], [22, 6], [24, 4], [27, 2], [30, 0]], { octave: 0, dark: 480 }),
+    boss: w(128, 0.08, PHRYGIAN, [0, 0, 1, 6], 'stomp', 'chug', 'hit', 'brass', 'synth', [[0, 0], [2, 1], [3, 2], [6, 4], [8, 3], [10, 1], [12, 0], [16, 7], [18, 7], [19, 6], [22, 4], [24, 3], [28, 1]], { octave: 0, dark: 420 }) },
+  harbour: { root: 56, // a shanty that has forgotten its words
+    walk: w(82, 0.16, MIXOLYDIAN, [0, 6, 3, 0], 'dub', 'dub', 'skank', 'accordion', 'whistle', [[0, 0], [2, 1], [3, 2], [6, 4], [12, 5], [14, 4], [20, 6], [22, 5], [24, 4], [30, 1]], { air: [400, 1200, 0.03] }),
+    fight: w(122, 0.14, DORIAN, [0, 0, 6, 0, 3, 0, 6, 4], 'gallop', 'steps', 'chop', 'accordion', 'fiddle', [[0, 0], [2, 2], [3, 4], [4, 5], [6, 4], [8, 7], [11, 6], [12, 4], [16, 5], [18, 4], [19, 2], [20, 3], [22, 1], [24, 2], [28, 0]], { octave: 0, air: [400, 1200, 0.02] }),
+    boss: w(130, 0.1, AEOLIAN, [0, 5, 6, 4], 'gallop', 'gallop', 'stab', 'accordion', 'far', [[0, 0], [3, 2], [4, 4], [8, 7], [11, 8], [12, 7], [16, 5], [19, 4], [20, 5], [24, 4], [27, 2], [28, 1]], { dark: 460, air: [300, 1000, 0.035] }) },
+  roots: { root: 48, // somebody is practising, a long way under the church
+    walk: w(68, 0.08, DORIAN, [0, 3, 0, 6], 'heart', 'deep', 'held', 'organ', 'flute', [[0, 7], [3, 6], [6, 4], [12, 5], [14, 4], [18, 3], [22, 2], [28, 0]], { octave: 0, pad: 0.9, dark: 480, air: [160, 500, 0.03] }),
+    fight: w(110, 0.1, HARMONIC, [0, 0, 3, 4], 'break', 'soul', 'stab', 'organ', 'violin', [[0, 7], [2, 6], [3, 7], [6, 4], [8, 5], [10, 4], [11, 3], [14, 1], [16, 2], [18, 3], [19, 4], [22, 7], [24, 6], [28, 4]], { octave: 0, dark: 480 }),
+    boss: w(118, 0.04, HARMONIC, [0, 5, 3, 4, 0, 3, 1, 4], 'heavy', 'gallop', 'hit', 'organ', 'organ', [[0, 7], [1, 6], [2, 7], [6, 6], [7, 5], [8, 4], [10, 3], [12, 2], [14, 1], [16, 0], [18, 2], [20, 4], [22, 6], [24, 7], [28, 6]], { octave: 0, dark: 420 }) },
+  glowing: { root: 51, // the pressure, and something singing in it
+    walk: w(70, 0.14, LYDIAN, [0, 5, 1, 0], 'trip', 'deep', 'held', 'rhodes', 'glass', [[0, 7], [4, 6], [6, 4], [12, 5], [16, 4], [22, 3], [28, 1]], { pad: 1, dark: 460, air: [140, 420, 0.05] }),
+    fight: w(106, 0.12, DORIAN, [0, 0, 5, 3], 'house', 'offbeat', 'push', 'vibes', 'kalimba', [[0, 7], [3, 6], [6, 4], [8, 5], [11, 4], [14, 2], [16, 3], [19, 4], [22, 6], [24, 8], [27, 7], [30, 4]], { dark: 520, air: [140, 420, 0.035] }),
+    boss: w(100, 0.1, AEOLIAN, [0, 0, 5, 6], 'steppers', 'dub', 'pump', 'organ', 'far', [[0, 7], [4, 7], [6, 6], [10, 4], [14, 5], [16, 4], [22, 2], [24, 3], [26, 1], [28, 0]], { octave: 0, dark: 380, air: [100, 360, 0.05] }) },
+  papersky: { root: 58, // nothing here weighs anything
+    walk: w(94, 0.2, LYDIAN, [0, 1, 5, 4], 'brush', 'walkin', 'charleston', 'piano', 'flute', [[0, 7], [3, 6], [6, 4], [8, 5], [14, 4], [16, 9], [19, 8], [22, 7], [28, 4]], { octave: 0, dark: 820 }),
+    fight: w(124, 0.05, LYDIAN, [0, 1, 0, 4], 'samba', 'samba', 'bossa', 'pluck', 'flute', [[0, 7], [2, 8], [3, 9], [6, 7], [8, 6], [11, 4], [12, 5], [16, 7], [18, 8], [19, 9], [22, 11], [24, 9], [27, 8], [30, 6]], { octave: 0, dark: 800 }),
+    boss: w(132, 0.08, MIXOLYDIAN, [0, 0, 6, 3], 'disco', 'octaves', 'stab', 'brass', 'whistle', [[0, 7], [2, 7], [3, 9], [6, 8], [8, 7], [10, 6], [12, 4], [16, 5], [18, 5], [19, 7], [22, 6], [24, 4], [27, 5], [28, 7]], { octave: 0, dark: 720 }) },
+  masks: { root: 52, // the band is in costume, and so is the tune
+    walk: w(96, 0.06, HARMONIC, [0, 3, 4, 0], 'bossa', 'bossa', 'bossa', 'accordion', 'clarinet', [[0, 7], [3, 6], [6, 4], [10, 5], [12, 4], [16, 3], [18, 4], [19, 3], [22, 2], [28, 0]], { octave: 0, dark: 520 }),
+    fight: w(126, 0.04, HIJAZ, [0, 1, 0, 6], 'samba', 'samba', 'chop', 'accordion', 'clarinet', [[0, 7], [1, 8], [2, 7], [3, 5], [6, 4], [8, 5], [10, 4], [11, 2], [14, 1], [16, 0], [18, 2], [19, 4], [22, 5], [24, 7], [26, 8], [28, 7]], { octave: 0, dark: 520 }),
+    boss: w(142, 0.05, HARMONIC, [0, 0, 3, 4, 5, 3, 1, 4], 'gallop', 'gallop', 'hit', 'accordion', 'violin', [[0, 7], [2, 6], [3, 7], [4, 9], [6, 7], [8, 4], [10, 5], [11, 4], [12, 2], [16, 3], [18, 4], [19, 5], [20, 7], [22, 6], [24, 4], [26, 3], [28, 1]], { octave: 0, dark: 460 }) },
+  kaleido: { root: 57, // every bar is the bar before it, seen in the glass
+    walk: w(84, 0.08, LYDIAN, [0, 1, 5, 1], 'house', 'offbeat', 'sit', 'vibes', 'ice', [[0, 7], [3, 6], [6, 4], [10, 5], [14, 4], [18, 4], [22, 5], [26, 4], [29, 6]], { octave: 0, pad: 0.8, dark: 860, air: [1400, 3000, 0.01] }),
+    fight: w(126, 0.04, LYDIAN, [0, 1, 0, 4], 'disco', 'octaves', 'pump', 'clav', 'vibes', [[0, 7], [2, 9], [4, 11], [6, 9], [8, 6], [10, 8], [12, 4], [14, 8], [16, 6], [18, 9], [20, 11], [22, 9], [24, 7], [26, 4], [28, 5], [30, 4]], { octave: 0, dark: 860 }),
+    boss: w(134, 0.03, WHOLE, [0, 2, 4, 2], 'drive', 'octaves', 'stab', 'organ', 'ice', [[0, 6], [2, 4], [4, 6], [6, 8], [8, 10], [10, 8], [12, 6], [14, 4], [16, 5], [18, 3], [20, 5], [22, 7], [24, 9], [26, 7], [28, 5], [30, 3]], { octave: 0, dark: 700 }) },
+  // The top of the hill, and over it. A music box and a string section, and a drum break that somebody has got at with scissors.
+  beyond: { root: 50,
+    walk: w(88, 0.02, AEOLIAN, [0, 5, 2, 6], 'amen', 'deep', 'held', 'rhodes', 'box', [[0, 7], [3, 6], [6, 4], [8, 5], [14, 4], [16, 9], [19, 8], [22, 7], [28, 4]], { pad: 1, dark: 620, chop: 0.34, air: [500, 2600, 0.02] }),
+    fight: w(172, 0, AEOLIAN, [0, 0, 5, 5, 2, 2, 6, 4], 'amen', 'deep', 'charleston', 'clav', 'box', [[0, 7], [4, 6], [8, 4], [12, 5], [14, 4], [16, 7], [20, 9], [22, 8], [24, 7], [28, 11]], { pad: 1, dark: 760, chop: 0.8, air: [500, 2600, 0.02] }),
+    boss: w(184, 0, HARMONIC, [0, 0, 5, 5, 3, 3, 4, 4], 'amen', 'dub', 'hit', 'clav', 'violin', [[0, 7], [3, 6], [6, 7], [8, 9], [12, 7], [14, 4], [16, 8], [19, 7], [22, 8], [24, 11], [28, 9]], { pad: 1, dark: 640, chop: 1, air: [300, 2600, 0.03] }) },
+  statics: { root: 54, // half of it is missing, and the other half is adverts
+    walk: w(78, 0.2, WHOLE, [0, 1, 0, 3], 'lofi', 'lazy', 'push', 'rhodes', 'synth', [[0, 6], [3, 5], [6, 3], [11, 4], [14, 3], [20, 2], [21, 2], [22, 2], [28, 0]], { octave: 0, dark: 440, air: [1800, 4200, 0.02] }),
+    fight: w(118, 0.03, DORIAN, [0, 0, 6, 0], 'acid', 'disco', 'pump', 'synth', 'box', [[0, 7], [1, 7], [2, 7], [6, 6], [8, 4], [9, 4], [12, 5], [14, 4], [16, 7], [17, 7], [18, 7], [22, 9], [24, 8], [25, 8], [28, 4]], { octave: 0, dark: 460, air: [1800, 4200, 0.016] }),
+    boss: w(124, 0.04, PHRYGIAN, [0, 1, 0, 6], 'drive', 'chug', 'stab', 'brass', 'synth', [[0, 7], [1, 7], [3, 8], [6, 7], [8, 4], [9, 4], [11, 5], [14, 4], [16, 0], [17, 0], [19, 1], [22, 4], [24, 7], [26, 6], [28, 1]], { octave: 0, dark: 420, air: [1800, 4200, 0.02] }) },
   street: { root: 55, // the same tune, and this time it knows the way
     walk: w(80, 0.18, IONIAN, [0, 5, 3, 4], 'lofi', 'lazy', 'push', 'piano', 'whistle', [[0, 0], [2, 1], [3, 2], [6, 4], [11, 5], [12, 4], [16, 7], [22, 5], [24, 4], [28, 2]], { pad: 0.9, dark: 620 }),
     fight: w(120, 0.1, DORIAN, [0, 5, 3, 6], 'drive', 'funk', 'wah', 'banjo', 'fiddle', [[0, 0], [2, 1], [3, 2], [6, 4], [10, 5], [12, 4], [16, 7], [19, 6], [22, 4], [24, 5], [28, 2]], { dark: 560 }),

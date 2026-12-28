@@ -49,8 +49,17 @@ export function createBot(skillName, seed, opts = {}) {
   let ruleFor = 0, ruleKey = '';
   const LEAD = { page: 1.8, keys: 1.3, train: 1.7, cars: 1.6, bolt: 1.5 };
   
+  const NEWLEAD = { sprout: 1.5, bloom: 1.6, tear: 1.6 };
   function ruleMarks(s) {
     const r = s.rule, lead = LEAD[r.id];
+    if (r.id === 'magnet' && r.active) return r.lanes.map((l) => ({ uid: `drop${Math.floor(clock / 9)}`, kind: 'ring', t: 0.7, duration: 1.85, x: l.x, z: l.z, radius: l.radius, rule: true }));
+    if (NEWLEAD[r.id]) {
+      const on = r.warn || (r.id === 'tear' && r.active); if (!on) { ruleKey = ''; return []; }
+      if (!ruleKey) { ruleKey = `rule${clock.toFixed(2)}`; ruleFor = clock; }
+      const h = { uid: ruleKey, t: Math.min(clock - ruleFor, NEWLEAD[r.id] + 0.4), duration: NEWLEAD[r.id] + (r.id === 'tear' ? 0.9 : 0), rule: true };
+      if (r.id === 'tear') return [{ ...h, kind: 'line', x: r.x - r.dx * r.radius, z: r.z - r.dz * r.radius, x2: r.x + r.dx * r.radius, z2: r.z + r.dz * r.radius, width: 3.6 }];
+      return r.lanes.map((l, i) => ({ ...h, uid: `${ruleKey}.${i}`, kind: r.id === 'bloom' ? 'ring' : 'line', ...l }));
+    }
     if (r.id === 'whirl') return r.active ? [{ uid: `whirl${Math.floor(clock / 4)}`, kind: 'ring', t: 1, duration: 1.6, x: r.x, z: r.z, radius: r.radius + 0.6, rule: true }] : [];
     if (r.id === 'feet') {
       if (!r.active) return [];
@@ -87,6 +96,15 @@ export function createBot(skillName, seed, opts = {}) {
     if (b.type === 'watcher') return s.rule.id === 'gaze' && s.rule.warn ? { x: b.x, z: b.z, hot: 1.4 } : null;
     if (b.type === 'runclock') { const l = s.rule.id === 'drip' && s.rule.active ? [...s.rule.lanes].sort((x, y) => dist(x, b) - dist(y, b))[0] : null; return l ? far.call(null, l, 0.6) : null; }
     if (b.type === 'counter' || b.type === 'self') return null;
+    const opposite = (o, d) => { const x = o.x - b.x, z = o.z - b.z, l = Math.hypot(x, z) || 1; return { x: o.x + (x / l) * d, z: o.z + (z / l) * d }; };
+    if (b.type === 'marrow') return opposite(s.rule.id === 'spray' ? s.rule : a, 2.2);
+    if (b.type === 'yarddog') return s.rule.id === 'magnet' && !s.rule.active && s.rule.t > 0.4 && dist(p, b) > 4 ? { x: b.x, z: b.z, hot: 0.7 } : null;
+    if (b.type === 'hermit') { const L = a.lay; return L && s.rule.t > 0.35 && s.rule.t < 0.86 ? { x: a.x + Math.cos(L.ang) * a.radius * 0.66, z: a.z + Math.sin(L.ang) * a.radius * 0.66 } : null; }
+    if (b.type === 'rootorgan') { if (!s.rule.lanes?.length) return null; const l = s.rule.lanes[0], dx = l.x2 - l.x, dz = l.z2 - l.z, u = Math.max(0, Math.min(1, ((b.x - l.x) * dx + (b.z - l.z) * dz) / (dx * dx + dz * dz))); return opposite({ x: l.x + dx * u, z: l.z + dz * u }, 2); }
+    if (b.type === 'papersun') { const r = s.rule; if (!(r.warn || r.active)) return null; const o = (b.x - r.x) * r.dz - (b.z - r.z) * r.dx, k = o > 0 ? -3.6 : 3.6, al = (b.x - r.x) * r.dx + (b.z - r.z) * r.dz; return { x: r.x + r.dx * al + r.dz * k, z: r.z + r.dz * al - r.dx * k }; }
+    if (b.type === 'ringmaster') return T.marks[s.rule.face ?? 0] ?? null;
+    if (b.type === 'glasswing') return opposite(a, Math.max(4.5, Math.min(7, dist(a, b))));
+    if (b.type === 'greeter') return s.rule.warn && dist(p, b) > 4 ? { x: b.x, z: b.z, hot: 0.8 } : null;
     if (b.type === 'boar') { const g = (clock / 3.6) * Math.PI * 2, c = T._mid ??= { x: p.x, z: p.z }; if (dist(c, p) > 6) T._mid = null; return { x: c.x + Math.sin(g) * 2.9, z: c.z + Math.cos(g) * 2.9, hot: 1.6 }; }
     if (b.type === 'toad' || b.type === 'toller') return null;
     const m = T.marks.filter((q) => !q.on).sort((x, y) => (x.n ? x.n - y.n : dist(x, p) - dist(y, p)))[0];
@@ -430,7 +448,7 @@ export function createBot(skillName, seed, opts = {}) {
         else sim.chooseCharm(s, v.indexOf(top));
       } else if (s.phase === 'route') {
         const i = s.routeChoices.findIndex((d) => d.danger), brave = i >= 0 && r() < (s.player.winks > 1 ? 0.55 : 0.35);
-        sim.chooseRoute(s, i < 0 ? Math.floor(r() * 2) : brave ? i : 1 - i);
+        sim.chooseRoute(s, i < 0 ? Math.floor(r() * s.routeChoices.length) : brave ? i : 1 - i);
       } else if (s.phase === 'shop') {
         const want = (q) => (q.kind === 'wink' ? 5 : q.kind === 'heal' ? (s.player.hp <= s.player.maxHp - 3 ? 4 : 0) : q.kind === 'keepsake' ? 2.6 : q.kind === 'charm' ? (q.cost ? 1 : q.rare ? 3 : 2) : 0.5) + r();
         const order = s.shop.items.map((q, i) => [want(q), i]).sort((a, b) => b[0] - a[0]);
@@ -478,7 +496,7 @@ function auditChoices(s) {
   if (s.phase === 'shop' && s.keepsakes.some((k) => k.level < 5) && s.shop.items.filter((q) => q.kind === 'keepsake').length !== 1) bad('no raise in the shop');
 }
 
-export function playRun({ seed, skill = 'average', difficulty = 'normal', meta = null, needle = 'darner', knots = 0, doll = 'cloth', tutorial = false, limit = 30 * 60, opts = {}, prepare, story = null, watch }) {
+export function playRun({ seed, skill = 'average', difficulty = 'normal', meta = null, needle = 'darner', knots = 0, doll = 'cloth', tutorial = false, limit = 45 * 60, opts = {}, prepare, story = null, watch }) {
   const s = sim.createGame({ seed, difficulty, meta, needle, knots, doll, tutorial, story }), bot = createBot(skill, seed, opts);
   prepare?.(s);
   const log = { chapters: [], arenas: [], boss: 0, choices: 0, stops: 0, elites: 0, danger: 0, hits: {}, stepMax: 0, stepSum: 0, steps: 0, snaps: 0, winkIn: [], events: new Set() };
@@ -522,7 +540,7 @@ export function playRun({ seed, skill = 'average', difficulty = 'normal', meta =
 
 export function metaFor(name) {
   const m = sim.newMeta();
-  if (name === 'full') return { ...m, runs: 30, wins: 10, knots: 8, unlocked: sim.UNLOCKS.map((u) => u.id), seen: Object.keys(sim.DREAMS), memories: Object.keys(MEMORIES), bestPull: 9, farthest: 4 };
+  if (name === 'full') return { ...m, runs: 30, wins: 10, knots: 8, unlocked: sim.UNLOCKS.map((u) => u.id), seen: Object.keys(sim.DREAMS), memories: Object.keys(MEMORIES), bestPull: 9, farthest: 7 };
   if (name === 'mid') return { ...m, runs: 5, wins: 1, unlocked: sim.UNLOCKS.slice(0, 11).map((u) => u.id), seen: Object.keys(sim.DREAMS), bestPull: 8, farthest: 4 };
   return m;
 }
@@ -701,10 +719,10 @@ function main() {
   const won = res.filter((q) => q.s.phase === 'won'), lost = res.filter((q) => q.s.phase === 'lost'), time = (l, f) => (l.length ? `${T(mean(l.map(f)))} / ${T(median(l.map(f)))}` : '-');
   console.log(`\n${base.skill} ${base.difficulty} knots ${base.knots} needle ${base.needle} doll ${base.doll}: ${runs} runs, finished ${((won.length / runs) * 100).toFixed(0)}%`);
   console.log(`  mean/median  finished play ${time(won, (q) => q.s.time)}  real ${time(won, (q) => q.log.real)}   lost play ${time(lost, (q) => q.s.time)}   all play ${time(res, (q) => q.s.time)}  real ${time(res, (q) => q.log.real)}`);
-  console.log(`  ended in chapter ${[0, 1, 2, 3, 4].map((c) => `${c}:${lost.filter((q) => q.s.chapter === c).length}`).join(' ')}   winks lost ${mean(res.map((q) => q.s.stats.winksLost)).toFixed(2)}   best pull ${mean(res.map((q) => q.s.stats.bestPull)).toFixed(1)}   snaps ${mean(res.map((q) => q.log.snaps)).toFixed(0)}   choices ${mean(won.map((q) => q.log.choices)).toFixed(1)}`);
+  console.log(`  ended in chapter ${[0, 1, 2, 3, 4, 5, 6, 7].map((c) => `${c}:${lost.filter((q) => q.s.chapter === c).length}`).join(' ')}   winks lost ${mean(res.map((q) => q.s.stats.winksLost)).toFixed(2)}   best pull ${mean(res.map((q) => q.s.stats.bestPull)).toFixed(1)}   snaps ${mean(res.map((q) => q.log.snaps)).toFixed(0)}   choices ${mean(won.map((q) => q.log.choices)).toFixed(1)}`);
   const all = res.flatMap((q) => q.log.arenas), row = (l) => (l.length ? `${mean(l.map((q) => q.t)).toFixed(0)}s` : '-');
-  console.log(`  arena seconds by chapter: ${[0, 1, 2, 3, 4].map((c) => `${c}: ${[0, 1, 2, 4, 3].map((a) => row(all.filter((q) => q.c === c && q.a === a))).join(' ')}`).join(' | ')}  (three fights, side, guardian)`);
-  console.log(`  hearts lost by chapter (fights+guardian): ${[0, 1, 2, 3, 4].map((c) => { const l = res.filter((q) => q.s.chapter >= c), h = (k) => mean(l.map((q) => q.log.hits[c + k] || 0)).toFixed(1); return `${c}: ${h('F')}+${h('B')}`; }).join('  ')}   beads left ${mean(res.map((q) => q.s.beads)).toFixed(0)}  winks at end ${mean(won.map((q) => q.s.player.winks)).toFixed(1)}`);
+  console.log(`  arena seconds by chapter: ${[0, 1, 2, 3, 4, 5, 6, 7].map((c) => `${c}: ${[0, 1, 2, 4, 3].map((a) => row(all.filter((q) => q.c === c && q.a === a))).join(' ')}`).join(' | ')}  (three fights, side, guardian)`);
+  console.log(`  hearts lost by chapter (fights+guardian): ${[0, 1, 2, 3, 4, 5, 6, 7].map((c) => { const l = res.filter((q) => q.s.chapter >= c), h = (k) => mean(l.map((q) => q.log.hits[c + k] || 0)).toFixed(1); return `${c}: ${h('F')}+${h('B')}`; }).join('  ')}   beads left ${mean(res.map((q) => q.s.beads)).toFixed(0)}  winks at end ${mean(won.map((q) => q.s.player.winks)).toFixed(1)}`);
   if (won.length) console.log(`  final guardian ${mean(won.map((q) => q.log.boss)).toFixed(0)}s (${Math.min(...won.map((q) => q.log.boss)).toFixed(0)}-${Math.max(...won.map((q) => q.log.boss)).toFixed(0)})`);
   if (arg('dreams')) for (const [id, d] of Object.entries(sim.DREAMS)) { const l = all.filter((q) => q.dream === id && q.a === 3); if (l.length) console.log(`    ${id.padEnd(9)} ${d.boss.padEnd(10)} ${row(l)}  caught out ${(res.reduce((x, q) => x + (q.log.opened?.[d.boss] || 0), 0) / l.length).toFixed(1)} times`); }
   if (arg('dreams')) for (const id of Object.keys(sim.DREAMS)) {

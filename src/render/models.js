@@ -6,12 +6,14 @@ import { GUARDIANS } from './guardians.js';
 import { HOMEFOES } from './homefoes.js';
 import { HOMEGUARDIANS } from './homeguardians.js';
 import { MINDFOES } from './mindfoes.js';
+import { NEWFOES } from './newfoes.js';
+import { NEWGUARDIANS } from './newguardians.js';
 import { MINDGUARDIANS } from './mindguardians.js';
 import { FOES, INK, arc, body, eye, ring } from './foes.js';
 
 const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos;
 export const MODELS = {
-  ...GUARDIANS, ...FOES, ...HOMEFOES, ...HOMEGUARDIANS, ...MINDFOES, ...MINDGUARDIANS,
+  ...GUARDIANS, ...FOES, ...HOMEFOES, ...HOMEGUARDIANS, ...MINDFOES, ...MINDGUARDIANS, ...NEWFOES, ...NEWGUARDIANS,
   button: { R: .5, H: 1.25, scrap: 'stuff', col: 0x5b8f9c,
     make(k) {
       const b = k.part('body', [0, .52, 0]);

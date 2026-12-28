@@ -1,5 +1,5 @@
 // The doll: walking, dashing, the needle, the thread and the pull.
-import { DEPTH, DOLLS, NEEDLES, PLAYER, THREAD } from './defs.js';
+import { DEPTH, depth, DOLLS, might, NEEDLES, PLAYER, THREAD } from './defs.js';
 import { angleDiff, charm, dist, emit, segDist, setTier } from './util.js';
 import { addPincushion, clampArena, clampDoll } from './layout.js';
 import { addStagger, burst, clearThread, findThing, flat, heal, hurt, knock, pinRing, snapThread } from './combat.js';
@@ -16,7 +16,7 @@ export function updateDoll(s, input, dt) {
   } else p.dashCd = 0;
   s._mendCd = Math.max(0, s._mendCd - dt);
   s._spool = Math.max(0, s._spool - dt);
-  s.thread.max = THREAD.max + (s.chapter >= 2 ? 1 : 0) + charm(s, 'stitch') + 2 * charm(s, 'greedy') + (setTier(s, 'brass') > 1 ? 1 : 0) + (s._spool > 0 ? 2 : 0);
+  s.thread.max = THREAD.max + (s._depth >= 2 ? 1 : 0) + charm(s, 'stitch') + 2 * charm(s, 'greedy') + (setTier(s, 'brass') > 1 ? 1 : 0) + (s._spool > 0 ? 2 : 0);
   s.thread.duration = (THREAD.duration + 2 * charm(s, 'long')) * (charm(s, 'greedy') ? 0.5 : 1);
 
   let mx = +input.mx || 0, mz = +input.mz || 0;
@@ -153,7 +153,7 @@ function throwNeedle(s) {
   const bend = N.bend * s._bendSide;
   if (bend) { const c = Math.cos(bend), n = Math.sin(bend); [dx, dz] = [dx * c - dz * n, dx * n + dz * c]; s._bendSide *= -1; }
   s.needle = { active: true, x: p.x + dx * 0.5, y: 0.9, z: p.z + dz * 0.5, dx, dz, returning: false, lane: N.lane };
-  const damage = N.damage * Math.pow(DEPTH.hp[s.chapter] / DEPTH.hp[0], 0.7) * (1 + 0.5 * charm(s, 'sharp') + 0.4 * charm(s, 'awl') + (setTier(s, 'paper') ? 0.3 : 0))
+  const damage = N.damage * might(s) * (1 + 0.5 * charm(s, 'sharp') + 0.4 * charm(s, 'awl') + (setTier(s, 'paper') ? 0.3 : 0))
     * (charm(s, 'glass') ? 3 : 1) * (s._folded ? 2 + charm(s, 'fold') : 1);
   s._folded = false;
   s._flight = { gone: 0.5, hit: new Set(), reach, speed, damage, width: N.width, lane: N.lane, turn: (-2 * bend * speed) / reach, back: !!N.bend || setTier(s, 'paper') > 1, home: setTier(s, 'paper') > 1 ? 75 : 55 };

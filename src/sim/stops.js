@@ -19,7 +19,7 @@ function openShop(s) {
   const raise = dealRaise(s);
   if (raise) items.push({ ...item('keepsake', raise.id, raise.name, raise.desc, raise.icon, 12 + 3 * raise.level), level: raise.level });
   items.push(item('heal', 'heal', 'A Handful of Wool', 'Heal 3 hearts.', 'lifesaver', 7));
-  if (s.player.winks < PLAYER.maxWinks && (s.chapter < 2 || rand(s) < 0.35)) items.push(item('wink', 'wink', 'A Spare Wink', 'If you fall, you get up once more.', 'wink', 50 + 30 * s._winksBought));
+  if (s.player.winks < PLAYER.maxWinks && (s._depth < 2 || rand(s) < 0.35)) items.push(item('wink', 'wink', 'A Spare Wink', 'If you fall, you get up once more.', 'wink', 50 + 30 * s._winksBought));
   items.push(item('reroll', 'reroll', 'A Loose Button', 'Look again at a charm choice, once.', 'reroll', 6));
   s.shop = { items };
   s.phase = 'shop';

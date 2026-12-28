@@ -10,7 +10,8 @@ const LAST = 10, JOIN = 0.75;
 export const create = (s) => ({ cd: 0, join: 0, joinMax: JOIN, side: 1, n: 0, petals: 0, blooms: 0, full: NEEDLES[s.needleId].full, slow: 1 });
 export function reset(s) { Object.assign(s.kit, { cd: 0, join: 0, petals: 0, blooms: 0 }); for (const e of s.enemies) e.flower = 0; fullProps(s); }
 
-const strength = (s) => NEEDLES[s.needleId].damage * might(s, 'pressure');
+// Slow to learn, and then it multiplies: so it starts a little stronger than the rest and ends a little weaker.
+const strength = (s) => NEEDLES[s.needleId].damage * might(s, 'pressure') * (1.18 - 0.12 * (s._depth ?? 0));
 export const reachOf = (s) => NEEDLES[s.needleId].far * (1 + 0.2 * charm(s, 'longsleeves'));
 function petal(s, e, n) {
   const full = s.kit.full, was = e.flower || 0;

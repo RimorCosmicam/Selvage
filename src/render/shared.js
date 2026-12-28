@@ -24,8 +24,21 @@ export const U = {
 
 export const BACKDROP_GLSL = /* glsl */`
 uniform vec2 uRes; uniform vec3 uTop, uMid, uBot, uGlow, uCam; uniform float uTime, uDark; uniform vec4 uTrip;
+vec3 tripHue(float t){ return vec3(.44,.34,.56)+vec3(.42,.32,.40)*cos(6.2832*(t+vec3(.0,.36,.62))); }
+vec3 tripGlass(vec2 p, float T){ // the end of the tube: six mirrors, and coloured glass that slides between them
+  float r=length(p), s=3.14159/6., a=atan(p.y,p.x)+T*.11; a=abs(mod(a,2.*s)-s); vec2 q=vec2(cos(a),sin(a))*r*1.5+vec2(T*.055,-T*.035); float id=0., lead=1.;
+  for(int i=0;i<4;i++){ float g=float(i)*1.9+.4+T*.035*(mod(float(i),2.)*2.-1.); vec2 n=vec2(cos(g),sin(g)); float d=dot(q,n)*1.35, f=fract(d); id+=floor(d)*(.37+float(i)*.21); lead=min(lead,min(f,1.-f)); q=abs(q-.35)-.12; }
+  vec3 k=tripHue(id*.31)*(.62+.38*sin(id*3.+T*.6)); k+=pow(max(0.,1.-lead*3.4),2.)*.10; k*=smoothstep(.012,.05,lead); return k*(.62+.5*exp(-r*r*.7));
+}
+vec3 tripBloom(vec2 p, float T){ // it opens, and inside it there is another one opening
+  float r=length(p)+1e-3, a=atan(p.y,p.x), s=3.14159/8.; a=abs(mod(a+sin(log(r)*1.8-T*.4)*.35,2.*s)-s); vec2 q=vec2(log(r)*1.5-T*.24,a*2.4/s*.42); float f=0., g=0.;
+  for(int i=0;i<4;i++){ q=abs(fract(q)-.5)*1.72; q=mat2(.76,.65,-.65,.76)*q; float d=length(q); f+=exp(-8.*abs(d-.5)); g+=d; }
+  vec3 k=tripHue(g*.32-T*.07+r*.12)*(.30+.36*f); k+=vec3(1.,.86,.5)*pow(clamp(f*.42,0.,1.),4.)*.5;
+  float ra=log(r)*2.2-T*.3, ri=floor(ra), an=(atan(p.y,p.x)/6.2832+.5+mod(ri,2.)*.05)*10.; vec2 e=vec2(fract(an)-.5,(fract(ra)-.5)*.9); float bl=smoothstep(.02,.12,abs(sin(T*.35+floor(an)*2.7+ri))); float lid=(.10-e.y*e.y*0.-e.x*e.x*.72)*bl-abs(e.y)*.62; float ey=smoothstep(0.,.012,lid); float d2=length(e*vec2(1.,.9)); // and every so often a ring of eyes
+  vec3 w=mix(vec3(.96,.93,.86),mix(vec3(.10,.72,.64),vec3(.95,.62,.16),mod(ri,2.)),smoothstep(.105,.095,d2)); w=mix(w,vec3(.03,.01,.07),smoothstep(.052,.045,d2)); return mix(k,w,ey*step(1.5,mod(ri,3.))*.85);
+}
 vec3 tripSky(vec2 uv, vec3 c){ // rings, petals and veins that open for ever; folded into so many mirrors
-  vec2 p=(uv-vec2(.5,.62))*vec2(uRes.x/uRes.y,1.)*2.1+uCam.xz*.008; float T=uTrip.z, r=length(p)+1e-4, a=atan(p.y,p.x)+T*.05;
+  vec2 p=(uv-vec2(.5,.62))*vec2(uRes.x/uRes.y,1.)*2.1+uCam.xz*.008; float T=uTrip.z; if(uTrip.w>.5) return mix(c,(uTrip.w<1.5?tripGlass(p,T):tripBloom(p,T))*(.5+.6*smoothstep(-.2,.9,uv.y)),min(1.,uTrip.x*.82)); float r=length(p)+1e-4, a=atan(p.y,p.x)+T*.05;
   if(uTrip.y>1.5){ float s=3.14159/uTrip.y; a=abs(mod(a+sin(r*2.-T*.3)*.22,2.*s)-s); }
   vec2 q=vec2(cos(a),sin(a))*r; float z=log(r)*3.2-T*.42;
   float n=sin(q.x*3.1+sin(q.y*2.7+T*.31)*1.7)+sin(q.y*3.7-sin(q.x*2.3-T*.23)*1.9);

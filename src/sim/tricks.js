@@ -6,6 +6,7 @@
 import { TAU, angleDiff, charm, clamp, dist, emit, rand, range, segDist } from './util.js';
 import { dropHazards, hurt, letIn } from './combat.js';
 import { inPool, inSpot, mirrored } from './rules.js';
+import { deepIn, offTear, wet } from './newrules.js';
 
 export const OPEN = 4; // seconds a guardian stays open
 const SHARE = 0.17; // of its health, lost at once
@@ -114,6 +115,13 @@ const TRICKS = {
       Object.assign(T.marks[0], inside(s, b.x - Math.sin(b.facing) * 3.9, b.z - Math.cos(b.facing) * 3.9, 0.5), { on: back });
       return T.k >= 1;
     } },
+  marrow: { hint: 'It cannot stop drinking: keep it close to the sprinkler until it bursts',
+    tick(s, b, T, dt) { T.k = clamp(T.k + (wet(s, b.x, b.z, b.radius * 0.5) && b.y < 0.5 ? dt / 1.5 : -dt * 0.06), 0, 1); return T.k >= 1; } },
+  // Set off by the places themselves: see newrules.js.
+  yarddog: { hint: 'The magnet comes down where you are: bring the dog under it',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'magnet' ? clamp(1 - (dist(r, b) - r.radius) / 8, 0, 1) * (r.warn ? 1 : 0.7) : 0; return false; } },
+  hermit: { hint: 'It is heavy when it is wet: have it stand in the sea as the tide goes out',
+    tick(s, b, T) { const d = deepIn(s, b.x, b.z); T.k = d > 0 ? clamp(0.4 + (s.rule.t - 0.6) * 1.8, 0.4, 0.95) : 0; return false; } },
   scarecrow: { hint: 'Hit it from every side, and the straw comes out',
     set(s, b, T) { T.marks = [0, 1, 2].map((i) => ({ kind: 'side', x: b.x, z: b.z, r: 1, on: false, _a: (i / 3) * TAU })); T._hp = b.hp; },
     tick(s, b, T) {
@@ -184,6 +192,32 @@ const TRICKS = {
       T.marks = near ? [Object.assign(T.marks[0] ?? { kind: 'cap', on: false }, { x: near.x, z: near.z, r: near.radius })] : [];
       T.k = s.rule.fly ? 1 : near ? clamp(1 - (dist(near, p) - 1) / 9, 0, 0.9) : 0; return false;
     } },
+  rootorgan: { hint: 'Lead it onto a root that is lit, and let that burst under it',
+    tick(s, b, T) { const L = s.rule.id === 'sprout' ? s.rule.lanes : []; T.k = L.length ? clamp(1 - (Math.min(...L.map((l) => segDist(b.x, b.z, l.x, l.z, l.x2, l.z2))) - 1) / 6, 0, 1) : 0; return false; } },
+  angler: { hint: 'Light three lamps at once: its own goes out',
+    tick(s, b, T) {
+      const L = s.rule.id === 'glow' ? s.rule.lanes : [], p = s.player, on = L.filter((l) => l.lit > 0), next = L.filter((l) => l.rest <= 0).sort((x, y) => dist(x, p) - dist(y, p))[0];
+      T.k = Math.min(1, on.length / 3); T.marks = next ? [Object.assign(T.marks[0] ?? { kind: 'lamp', on: false }, { x: next.x, z: next.z, r: 1.25 })] : [];
+      if (on.length < 3) return false; for (const l of on) l.lit = 0; return true;
+    } },
+  papersun: { hint: 'Stand across the tear from it as the floor opens: it falls in',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'tear' && (r.warn || r.active) ? clamp(1 - (Math.abs(offTear(s, b.x, b.z)) - 1.6) / 7, 0, 1) : 0; return false; } },
+  ringmaster: { hint: 'Three masks lie on the floor: tread on the one it is wearing',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T.marks = [0, 1, 2].map((i) => ({ kind: `face${i + 1}`, x: a.x + Math.sin(g + i * TAU / 3) * a.radius * 0.58, z: a.z + Math.cos(g + i * TAU / 3) * a.radius * 0.58, r: 1.4, on: false, n: i + 1 })); T._face = s.rule.face; },
+    tick(s, b, T, dt) {
+      const f = s.rule.id === 'masks' ? s.rule.face ?? 0 : 0, m = T.marks[f]; b.mask = f; T.want = f; T._wait = Math.max(0, (T._wait ?? 0) - dt);
+      if (T._face !== f) { T._face = f; T._wait = 0.5; } // it has just changed: standing there already does not count at once
+      T.k = m ? clamp(1 - (dist(s.player, m) - m.r) / 9, 0, 1) : 0; if (!m || T._wait > 0 || !touched(s, m)) return false; step(s, m, f); return true;
+    } },
+  glasswing: { hint: 'Everything here has an opposite: keep the middle of the stage between you and it',
+    tick(s, b, T, dt) {
+      const a = s.layout.arenas[s.arena], p = s.player, far = Math.min(dist(p, a), dist(b, a)) > 2.2, off = Math.abs(angleDiff(Math.atan2(p.x - a.x, p.z - a.z) + Math.PI, Math.atan2(b.x - a.x, b.z - a.z))), on = far && off < 0.42;
+      T.k = clamp(T.k + (on ? dt / 1.5 : -dt * 0.18), 0, 1); T.line = far && off < 1.2 ? { x: p.x, z: p.z, x2: b.x, z2: b.z, on } : null; return T.k >= 1;
+    } },
+  greeter: { hint: 'It wants to show you the flowers: be close to it when the floor blooms, twice',
+    tick(s, b, T) { const near = s.rule.id === 'bloom' && s.rule.warn ? clamp(1 - (dist(s.player, b) - 5) / 6, 0, 1) : 0; T.k = clamp(((T._saw ?? 0) + near * 0.9) / 2, 0, 1); return false; } },
+  television: { hint: 'When the picture freezes, get round behind it and pull out the plug',
+    tick(s, b, T) { T.marks = []; T.k = 0; return false; } },
   lotus: { hint: 'When its petals close, stay close to it until they open',
     tick(s, b, T, dt) {
       if (b.anim !== 'closed') { T.k = 0; T.marks = []; return false; }

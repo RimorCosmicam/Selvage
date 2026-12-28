@@ -16,6 +16,7 @@ const DEF = {
   steel:  { tile: 'brass', roughness: .3, metalness: .5, normal: .2 },
   wax:    { roughness: .42, fuzz: .5 },
   gloss:  { roughness: .22 },
+  mirror: { roughness: .07, metalness: .28 },
   thread: { tile: 'thread', roughness: .9, normal: .8, fuzz: .3 },
   eye:    { roughness: .18, eye: true },
   glow:   { basic: true, bright: true },

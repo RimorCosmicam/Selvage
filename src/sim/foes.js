@@ -1,5 +1,5 @@
 // Small enemies: one short state machine each. move -> wind (telegraph) -> act -> rest.
-import { DEPTH } from './defs.js';
+import { DEPTH, depth } from './defs.js';
 import { charm, clamp, dist, emit, range, segDist, turn } from './util.js';
 import { clampArena } from './layout.js';
 import { addHazard, addShot, diff, dropHazards, findThing, harm, hitDoll, hurt, restScale, snapThread, wind } from './combat.js';
@@ -11,7 +11,7 @@ export function updateEnemies(s, dt) {
   let busy = 0;
   for (const e of s.enemies) if (!e._def.boss && (e._st === 'wind' || e._st === 'act')) busy++;
   s._busy = busy;
-  s._maxBusy = Math.max(1, (s.boss ? [1, 1, 2, 3, 4][s.chapter] : DEPTH.attackers[s.chapter]) + diff(s).attackers + (s.knots >= 8 ? 3 : 0) + (s.kit?.dared > 0 ? 3 : 0)); // the soldier's dare brings more of them at once
+  s._maxBusy = Math.max(1, (s.boss ? [1, 1, 2, 3, 4][Math.round(s._depth)] : depth(s, 'attackers')) + diff(s).attackers + (s.knots >= 8 ? 3 : 0) + (s.kit?.dared > 0 ? 3 : 0)); // the soldier's dare brings more of them at once
   for (const e of [...s.enemies]) {
     if (e.hp <= 0) continue;
     e.hitFlash = Math.max(0, e.hitFlash - dt * 6);
@@ -88,7 +88,7 @@ const REST = { charge: 1.1, hop: 0.9, burst: 1.2, sweep: 0.9, spin: 0.2, button:
 function think(s, e, dt) {
   const p = s.decoy ?? s.player, t = e._as, rest = restScale(s);
   const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1e-3, ux = dx / d, uz = dz / d;
-  const speed = e._def.speed * diff(s).speed * DEPTH.speed[s.chapter] * (s.knots >= 2 ? 1.1 : 1) * (s.kit?.dared > 0 && t !== 'lamp' ? 1.5 : 1);
+  const speed = e._def.speed * diff(s).speed * depth(s, 'speed') * (s.knots >= 2 ? 1.1 : 1) * (s.kit?.dared > 0 && t !== 'lamp' ? 1.5 : 1);
   e._cd = Math.max(0, e._cd - dt);
 
   if (e._st === 'move') {
@@ -127,7 +127,7 @@ function think(s, e, dt) {
       if (h) { h.x = e.x; h.z = e.z; if (t === 'charge') { h.x2 = e.x + e._dx * LANE; h.z2 = e.z + e._dz * LANE; } }
     }
     else if (e._t < e._wind * (t === 'lamp' ? 0.5 : 0.7)) {
-      const ahead = (e._wind - e._t + (LUNGE[t] ? d / LUNGE[t] : d / 9)) * DEPTH.lead[s.chapter] * diff(s).lead;
+      const ahead = (e._wind - e._t + (LUNGE[t] ? d / LUNGE[t] : d / 9)) * depth(s, 'lead') * diff(s).lead;
       const lx = dx + clamp(p.vx, -6, 6) * ahead, lz = dz + clamp(p.vz, -6, 6) * ahead, l = Math.hypot(lx, lz) || 1;
       e._dx = lx / l; e._dz = lz / l; e.facing = turn(e.facing, Math.atan2(lx, lz), 6 * dt);
     }
@@ -177,7 +177,7 @@ function steer(s, e, t, d, ux, uz, speed, dt) {
 }
 
 function spit(s, e) {
-  const n = e.elite ? 3 : 1, base = Math.atan2(e._dx, e._dz), v = 6.4 * diff(s).speed * DEPTH.shot[s.chapter];
+  const n = e.elite ? 3 : 1, base = Math.atan2(e._dx, e._dz), v = 6.4 * diff(s).speed * depth(s, 'shot');
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * 0.4;
     addShot(s, 'spit', e.x + Math.sin(a) * 0.6, e.z + Math.cos(a) * 0.6, Math.sin(a) * v, Math.cos(a) * v);

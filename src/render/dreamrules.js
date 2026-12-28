@@ -56,16 +56,25 @@ export function createDreamRules(scene) {
   // the line: rails, sleepers, a lamp at each end, and what comes down it
   let line = null;
   function makeLine() {
-    const g = new THREE.Group(), rail = new Part(); for (const s of [1, -1]) { rail.add(box(.13, .12, 1, .03, 1), { m: 'steel', c: 0xd6d8d2, p: [s * .98, .12, 0] }); rail.add(box(.3, .05, 1, .02, 1), { m: 'steel', c: 0x5a5e5a, p: [s * .98, .05, 0] }); } rail.bake(); const rails = rail.spawn((k) => material(k)); g.add(rails);
-    const sl = new Part(); sl.add(box(3, .1, .42, .04, 1), { m: 'wood', c: 0x6a4a3a }); for (const s of [1, -1]) sl.add(sph(.07, 6, 5), { m: 'steel', c: 0xb8b8b0, p: [s * 1.25, .06, 0] }); sl.bake(); const sleepers = sl.meshes.map(({ kind, geo }) => { const m = new THREE.InstancedMesh(geo, material(kind), 48); m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; });
-    const post = new Part(); post.add(cyl(.07, .1, 2.6, 8), { m: 'gloss', c: 0xeee2ba, p: [0, 1.1, 0] }); post.add(cyl(.42, .42, .26, 20), { m: 'steel', c: 0x33403a, p: [0, 2.6, 0], r: [PI / 2, 0, 0] }); post.add(cyl(.52, .52, .06, 20), { m: 'steel', c: 0x33403a, p: [0, 2.6, -.05], r: [PI / 2, 0, 0] }); post.bake(); const posts = [], bulbM = new THREE.MeshBasicMaterial({ color: 0x3a1420 }); for (let i = 0; i < 4; i++) { const p = post.spawn((k) => material(k)), b = new THREE.Mesh(new THREE.SphereGeometry(.31, 14, 10), bulbM); b.position.set(0, 2.6, .12); b.scale.z = .5; p.add(b); posts.push(p); g.add(p); }
+    const rail = new Part(); for (const s of [1, -1]) { rail.add(box(.13, .12, 1, .03, 1), { m: 'steel', c: 0xd6d8d2, p: [s * .98, .12, 0] }); rail.add(box(.3, .05, 1, .02, 1), { m: 'steel', c: 0x5a5e5a, p: [s * .98, .05, 0] }); } rail.bake();
+    const sl = new Part(); sl.add(box(3, .1, .42, .04, 1), { m: 'wood', c: 0x6a4a3a }); for (const s of [1, -1]) sl.add(sph(.07, 6, 5), { m: 'steel', c: 0xb8b8b0, p: [s * 1.25, .06, 0] }); sl.bake();
+    const post = new Part(); post.add(cyl(.07, .1, 2.6, 8), { m: 'gloss', c: 0xeee2ba, p: [0, 1.1, 0] }); post.add(cyl(.42, .42, .26, 20), { m: 'steel', c: 0x33403a, p: [0, 2.6, 0], r: [PI / 2, 0, 0] }); post.add(cyl(.52, .52, .06, 20), { m: 'steel', c: 0x33403a, p: [0, 2.6, -.05], r: [PI / 2, 0, 0] }); post.bake();
+    // the Stationmaster's turntable: a wheel sunk in the floor, with rollers, that carries the whole track round
+    const tb = new Part(); for (const [R, w] of [[4.6, .1], [4.1, .05]]) tb.add(tor(R, w, 72, 8), { m: 'steel', c: 0x5a645e, p: [0, .04, 0], r: [PI / 2, 0, 0] }); for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * PI * 2; tb.add(cyl(.13, .13, .34, 12), { m: 'brass', c: 0xe0b860, p: [Math.cos(a) * 4.35, .08, Math.sin(a) * 4.35], r: [0, -a, PI / 2] }); } for (const s of [1, -1]) { tb.add(box(.22, .1, 7.9, .04, 1), { m: 'steel', c: 0x4c5a54, p: [s * 1.7, .06, 0] }); } tb.bake();
+    // one for every arena, so that the track is already there when it comes into sight
+    const tracks = Array.from({ length: 5 }, () => {
+      const g = new THREE.Group(), rails = rail.spawn((k) => material(k)), table = tb.spawn((k) => material(k)), bulbM = new THREE.MeshBasicMaterial({ color: 0x3a1420 }), posts = []; g.add(rails, table); g.visible = false; scene.add(g);
+      const sleepers = sl.meshes.map(({ kind, geo }) => { const m = new THREE.InstancedMesh(geo, material(kind), 48); m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; });
+      for (let i = 0; i < 4; i++) { const p = post.spawn((k) => material(k)), b = new THREE.Mesh(new THREE.SphereGeometry(.31, 14, 10), bulbM); b.position.set(0, 2.6, .12); b.scale.z = .5; p.add(b); posts.push(p); g.add(p); }
+      return { g, rails, table, sleepers, posts, bulbM, key: '', ry: 0, from: 0, to: 0, t: 1 };
+    });
     const eng = new Part(), car = new Part(), GR = 0x4d6c5e, CRM = 0xe6d8ae, BR = 0xe0b860;
     const wheels = (k, zs, R = .42) => { for (const z of zs) for (const s of [1, -1]) { k.add(cyl(R, R, .16, 18), { m: 'steel', c: 0x8c3a34, p: [s * .98, R + .16, z], r: [0, 0, PI / 2] }); k.add(cyl(R * .4, R * .4, .2, 12), { m: 'brass', c: BR, p: [s * 1, R + .16, z], r: [0, 0, PI / 2] }); } };
     wheels(eng, [1.1, 0, -1.1], .5); eng.add(box(1.7, .3, 3.6, .06), { m: 'steel', c: 0x33403a, p: [0, .75, 0] }); eng.add(cyl(.72, .72, 2.2, 26), { m: 'gloss', c: GR, p: [0, 1.52, .55], r: [PI / 2, 0, 0] }); for (const z of [-.3, .5, 1.3]) eng.add(tor(.74, .05, 26, 6), { m: 'brass', c: BR, p: [0, 1.52, z] }); eng.add(cyl(.66, .7, .12, 26), { m: 'steel', c: 0x33403a, p: [0, 1.52, 1.7], r: [PI / 2, 0, 0] }); eng.add(sph(.26, 14, 10), { m: 'glow', c: 0xffe6a8, p: [0, 1.7, 1.78], s: [1, 1, .6], ao: 0 }); eng.add(lathe([[0, 0], [.2, 0], [.2, .6], [.36, .85], [.3, .9], [0, .85]], 18), { m: 'steel', c: 0x33403a, p: [0, 2.15, 1.2] }); eng.add(sph(.28, 14, 10), { m: 'brass', c: BR, p: [0, 2.25, .3] }); eng.add(box(1.7, 1.6, 1.2, .08), { m: 'gloss', c: GR, p: [0, 1.75, -1.15] }); eng.add(box(1.95, .14, 1.5, .06), { m: 'gloss', c: 0x33403a, p: [0, 2.62, -1.15] }); for (const s of [1, -1]) eng.add(box(.06, .6, .6, .02), { m: 'glow', c: 0xffcf80, p: [s * .86, 2.05, -1.15], ao: 0 }); eng.add(ext(shape([[-.95, 0], [.95, 0], [.6, .55], [-.6, .55]]), .3, .04), { m: 'steel', c: 0x8c3a34, p: [0, .22, 1.95], r: [-.35, 0, 0] });
     { const key = eng; key.add(cyl(.06, .06, .7, 8), { m: 'brass', c: BR, p: [1.15, 1.5, -.1], r: [0, 0, PI / 2] }); for (const s of [1, -1]) key.add(tor(.24, .07, 16, 6), { m: 'brass', c: BR, p: [1.55, 1.5 + s * .24, -.1], r: [0, PI / 2, 0] }); }
     wheels(car, [.85, -.85]); car.add(box(1.75, 1.5, 2.75, .1), { m: 'gloss', c: CRM, p: [0, 1.65, 0] }); car.add(box(1.78, .55, 2.78, .06), { m: 'gloss', c: GR, p: [0, 1.05, 0] }); car.add(box(1.95, .2, 2.95, .1), { m: 'gloss', c: 0x33403a, p: [0, 2.48, 0] }); for (const s of [1, -1]) for (const z of [-.9, 0, .9]) car.add(box(.06, .55, .55, .02), { m: 'glow', c: 0xffcf80, p: [s * .88, 1.8, z], ao: 0 });
-    eng.bake(); car.bake(); const train = [eng, car, car].map((p) => { const o = p.spawn((k) => material(k)); o.visible = false; scene.add(o); return o; }); scene.add(g);
-    line = { g, rails, sleepers, posts, bulbM, train, key: '', k: 0 };
+    eng.bake(); car.bake(); const train = [eng, car, car].map((p) => { const o = p.spawn((k) => material(k)); o.visible = false; scene.add(o); return o; });
+    line = { tracks, train };
   }
   const RED = new THREE.Color(HOSTILE), DULL = new THREE.Color(0x4a2028);
   let st = { page: 0, fall: 0, lift: 9, ice: 0, drift: 0, warnT: 0, key: 9, shake: 0 };
@@ -73,8 +82,8 @@ export function createDreamRules(scene) {
     /** How hard the globe is being shaken, for the lens and the snow. */
     get shake() { return st.shake; },
     /** Make the moving pieces ahead of time so the first warning does not stutter. */
-    warm(id) { if (id === 'page' && !page) { makePage(); page.visible = false; } if (id === 'train' && !line) { makeLine(); line.g.visible = false; } },
-    clear() { half.visible = ice.visible = false; for (const l of lanes) l.visible = false; for (const k of keys) k.visible = false; if (page) page.visible = false; if (line) { line.g.visible = false; line.key = ''; for (const t of line.train) t.visible = false; } st = { page: 0, fall: 0, lift: 9, ice: 0, drift: 0, warnT: 0, key: 9, shake: 0 }; },
+    warm(id) { if (id === 'page' && !page) { makePage(); page.visible = false; } if (id === 'train' && !line) makeLine(); },
+    clear() { half.visible = ice.visible = false; for (const l of lanes) l.visible = false; for (const k of keys) k.visible = false; if (page) page.visible = false; if (line) { for (const T of line.tracks) { T.g.visible = false; T.key = ''; } for (const t of line.train) t.visible = false; } st = { page: 0, fall: 0, lift: 9, ice: 0, drift: 0, warnT: 0, key: 9, shake: 0 }; },
     update(state, dt, time) {
       const r = state.rule || {}, id = r.id, a = state.layout.arenas[state.arena] || state.layout.arenas[0], run = state.phase === 'playing' ? dt : 0;
       st.warnT = r.warn ? st.warnT + run : r.active ? st.warnT : 0; const t = clamp(st.warnT / (LEAD[id] || 1), 0, 1);
@@ -93,13 +102,25 @@ export function createDreamRules(scene) {
       const L = id === 'keys' && r.lanes ? r.lanes : []; if (L.length && (r.warn || r.active)) { st.lanes = L.map((l) => ({ ...l })); st.key = r.active ? Math.min(st.key, 0) : -1; } if (r.active && id === 'keys') { if (st.key < 0) st.key = 0; } if (st.key >= 0) st.key += dt;
       lanes.forEach((m, i) => { const l = st.lanes?.[i], live = l && (r.warn || r.active) && L.length, k = keys[i]; if (!l || (id !== 'train' && !live && st.key > .9)) { if (id !== 'train' || i) m.visible = false; k.visible = false; return; } const len = Math.hypot(l.x2 - l.x, l.z2 - l.z), ry = Math.atan2(l.x2 - l.x, l.z2 - l.z), x = (l.x + l.x2) / 2, z = (l.z + l.z2) / 2; show(m, x, z, ry, l.width, len, r.active ? 1 : t, live ? 1 : clamp(1 - st.key * 3, 0, 1)); const q = st.key < 0 ? 0 : smooth(0, .09, st.key) * (1 - smooth(.3, .85, st.key)), tremble = 0; k.visible = q > .01; if (k.visible) { k.position.set(x, q * .72 - .5, z); k.rotation.y = ry; k.scale.set(l.width * .93, 1, len * .985); } });
 
+      const arenas = state.layout.arenas; if (!line && arenas.some((q) => q.lay?.id === 'train')) makeLine();
+      if (line) line.tracks.forEach((T, i) => {
+        const q = arenas[i], L = q?.lay?.id === 'train' ? q.lay : null; T.g.visible = !!L; if (!L) { T.key = ''; return; }
+        const len = (q.radius + 5) * 2, want = Math.PI / 2 - L.ang, key = `${state.layoutId}.${i}`;
+        if (key !== T.key) {
+          T.key = key; T.ry = T.from = T.to = want; T.t = 1; T.rails.scale.z = len; T.table.visible = !L.off; const n = Math.min(48, Math.round(len / .95));
+          for (const m of T.sleepers) { m.count = n; for (let k = 0; k < n; k++) m.setMatrixAt(k, M.makeTranslation(0, .03, ((k + .5) / n - .5) * len)); m.instanceMatrix.needsUpdate = true; } T.posts.forEach((p, k) => p.position.set((k & 1 ? 1 : -1) * 2.1, 0, (k < 2 ? .5 : -.5) * (len - 5)));
+        }
+        // A track is the same both ways round, so it takes the short way. It lifts, swings over, runs a little too far and drops into place.
+        if (Math.abs(Math.sin(want - T.to)) > .002) { T.from = T.ry; T.to = T.ry + Math.atan(Math.tan(want - T.ry)); T.t = 0; }
+        T.t = Math.min(1, T.t + run / 1.05); const u = T.t, e = u >= 1 ? 1 : 1 - Math.pow(1 - smooth(0, .92, u), 2) + Math.sin(clamp((u - .6) / .4, 0, 1) * Math.PI) * .035; T.ry = T.from + (T.to - T.from) * e;
+        T.g.position.set(q.x - Math.sin(L.ang) * L.off, .02 + Math.sin(Math.min(1, u * 1.08) * Math.PI) * .32 * (u < 1 ? 1 : 0), q.z + Math.cos(L.ang) * L.off); T.g.rotation.y = T.ry; for (const p of T.posts) p.rotation.y = -T.ry;
+        const hot = i === state.arena && id === 'train' && (r.warn || r.active), bl = hot ? (Math.sin(time * 15) > -.2 ? 1 : .15) : 0; T.bulbM.color.copy(DULL).lerp(RED, bl).multiplyScalar(1 + bl * .5);
+      });
       if (id === 'train' && r.width) {
-        if (!line) makeLine(); const len = Math.hypot(r.x2 - r.x, r.z2 - r.z), ry = Math.atan2(r.x2 - r.x, r.z2 - r.z), key = `${r.x.toFixed(1)},${r.z.toFixed(1)},${ry.toFixed(2)}`, g = line.g; g.visible = true;
-        if (key !== line.key) { line.key = key; line.k = 0; g.position.set((r.x + r.x2) / 2, .02, (r.z + r.z2) / 2); g.rotation.y = ry; line.rails.scale.z = len; const n = Math.min(48, Math.round(len / .95)); for (const m of line.sleepers) { m.count = n; for (let i = 0; i < n; i++) m.setMatrixAt(i, M.makeTranslation(0, .03, ((i + .5) / n - .5) * len)); m.instanceMatrix.needsUpdate = true; } line.posts.forEach((p, i) => { p.position.set((i & 1 ? 1 : -1) * 2.1, 0, (i < 2 ? .5 : -.5) * (len - 5)); p.rotation.y = -ry; }); }
-        line.k = damp(line.k, 1, 9, dt); g.scale.set(line.k, lerp(.2, 1, line.k), 1); const hot = r.warn || r.active, bl = hot ? (Math.sin(time * 15) > -.2 ? 1 : .15) : 0; line.bulbM.color.copy(DULL).lerp(RED, bl).multiplyScalar(1 + bl * .5);
+        const len = Math.hypot(r.x2 - r.x, r.z2 - r.z), ry = Math.atan2(r.x2 - r.x, r.z2 - r.z), hot = r.warn || r.active;
         show(lanes[0], (a.x * 0 + r.x + r.x2) / 2, (r.z + r.z2) / 2, ry, r.width, len - 9.4, r.active ? 1 : t, damp(lanes[0].visible ? lanes[0].material.uniforms.uA.value : 0, hot ? 1 : 0, 9, dt));
         const front = (r.u || 0) * (len + 9), ux = (r.x2 - r.x) / len, uz = (r.z2 - r.z) / len; line.train.forEach((o, i) => { const at = front - 1.9 - i * 3.1, vis = r.active && at > -1 && at < len + 1; o.visible = vis; if (!vis) return; const e = smooth(-1, 2, at) * smooth(len + 1, len - 2, at); o.position.set(r.x + ux * at, .12 + Math.abs(Math.sin(time * 24 + i)) * .05, r.z + uz * at); o.rotation.set(0, ry, Math.sin(time * 31 + i * 2) * .02); o.scale.setScalar(Math.max(.02, e)); });
-      } else if (line) { line.g.visible = false; for (const o of line.train) o.visible = false; if (!st.lanes) lanes[0].visible = false; }
+      } else if (line) { for (const o of line.train) o.visible = false; if (!st.lanes) lanes[0].visible = false; }
     },
   };
 }

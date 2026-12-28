@@ -12,9 +12,9 @@ const WARN = { cars: 1.6, bolt: 1.5, toll: 1.2 };
 
 /** A disc that lies over the whole arena. `p` in the shader is metres from the middle, `R` its radius. */
 export function sheet(scene, frag, uniforms = {}, order = 2) {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: { uTime: U.uTime, uA: { value: 0 }, R: { value: 14 }, uDir: { value: new THREE.Vector2(0, 1) }, uW: { value: 1 }, ...uniforms },
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: { uTime: U.uTime, uA: { value: 0 }, R: { value: 14 }, uDir: { value: new THREE.Vector2(0, 1) }, uW: { value: 1 }, uOff: { value: 0 }, ...uniforms },
     vertexShader: 'varying vec2 v; void main(){ v=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec2 v; uniform float uTime,uA,R,uW; uniform vec2 uDir; ${NOISE} void main(){ vec2 p=v*R; float a=0.; vec3 c=vec3(1.); float al=dot(p,uDir), ac=dot(p,vec2(-uDir.y,uDir.x)), r=length(v); ${frag} if(a*uA<.004) discard; gl_FragColor=vec4(c,a*uA);${TONES}}` }));
+    fragmentShader: `varying vec2 v; uniform float uTime,uA,R,uW,uOff; uniform vec2 uDir; ${NOISE} void main(){ vec2 p=v*R; float a=0.; vec3 c=vec3(1.); float al=dot(p,uDir), ac=dot(p,vec2(-uDir.y,uDir.x))-uOff, r=length(v); ${frag} if(a*uA<.004) discard; gl_FragColor=vec4(c,a*uA);${TONES}}` }));
   m.renderOrder = order; m.visible = false; scene.add(m); return m;
 }
 /** A round mark: uKind 0 fills with danger from the middle out, 1 is a soft pale ring, 2 a shadow. */
@@ -42,12 +42,13 @@ function shoeModel(col, sock) {
 const arcPts = (w, l) => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU, y = S(a) * l; return [C(a) * w * (y < 0 ? 1 : .92 - Math.max(0, -y) * .1) * (Math.abs(y + .1) < .5 ? .9 : 1), y]; });
 
 export function createHomeRules(scene) {
-  const road = sheet(scene, `float e=uW-abs(ac)+(ns(p*1.3)-.5)*.34; float k=smoothstep(0.,.12,e); float g=ns(p*7.)*.5+ns(p*19.)*.5; c=mix(vec3(.105,.10,.14),vec3(.19,.18,.235),g)*(1.-.16*smoothstep(.5,0.,abs(abs(ac)-2.5))); float dash=smoothstep(.13,.09,abs(ac))*smoothstep(.08,.12,abs(fract(al*.23)-.5)); float sd=smoothstep(.12,.08,abs(abs(ac)-uW+.42)); float worn=.55+.45*ns(p*4.); c=mix(c,vec3(.86,.80,.62),max(dash,sd*.8)*worn); c*=1.-.4*smoothstep(.93,1.,r); a=k*.97;`);
-  const river = sheet(scene, `float bank=uW-abs(ac)+(ns(vec2(al*.5,sign(ac)*3.))-.5)*.7; float k=smoothstep(0.,.25,bank); vec2 q=vec2(ac*1.1,al*.42-uTime*1.5); float n=ns(q+vec2(ns(q*2.)*.8,0.)), n2=ns(q*vec2(2.2,2.)+7.-vec2(0.,uTime*1.1)); float line=pow(1.-abs(n-.5)*2.,7.)*.7+pow(1.-abs(n2-.5)*2.,9.)*.5; float deep=smoothstep(0.,2.4,bank); c=mix(vec3(.24,.62,.60),vec3(.045,.27,.36),deep); c=mix(c,vec3(.78,.98,.93),clamp(line,0.,1.)*.75); float foam=smoothstep(.55,.1,abs(bank-.18+(n2-.5)*.3)); c=mix(c,vec3(.97,1.,.97),foam*.9); a=k*mix(.78,.93,deep); a=max(a,foam*k);`);
+  const five = (f) => Array.from({ length: 5 }, f); // one for every arena: what lies in a floor can be seen from the arena before
+  const roads = five(() => sheet(scene, `float e=uW-abs(ac)+(ns(p*1.3)-.5)*.34; float k=smoothstep(0.,.12,e); float g=ns(p*7.)*.5+ns(p*19.)*.5; c=mix(vec3(.105,.10,.14),vec3(.19,.18,.235),g)*(1.-.16*smoothstep(.5,0.,abs(abs(ac)-2.5))); float dash=smoothstep(.13,.09,abs(ac))*smoothstep(.08,.12,abs(fract(al*.23)-.5)); float sd=smoothstep(.12,.08,abs(abs(ac)-uW+.42)); float worn=.55+.45*ns(p*4.); c=mix(c,vec3(.86,.80,.62),max(dash,sd*.8)*worn); c*=1.-.4*smoothstep(.93,1.,r); a=k*.97;`));
+  const rivers = five(() => sheet(scene, `float bank=uW-abs(ac)+(ns(vec2(al*.5,sign(ac)*3.))-.5)*.7; float k=smoothstep(0.,.25,bank); vec2 q=vec2(ac*1.1,al*.42-uTime*1.5); float n=ns(q+vec2(ns(q*2.)*.8,0.)), n2=ns(q*vec2(2.2,2.)+7.-vec2(0.,uTime*1.1)); float line=pow(1.-abs(n-.5)*2.,7.)*.7+pow(1.-abs(n2-.5)*2.,9.)*.5; float deep=smoothstep(0.,2.4,bank); c=mix(vec3(.24,.62,.60),vec3(.045,.27,.36),deep); c=mix(c,vec3(.78,.98,.93),clamp(line,0.,1.)*.75); float foam=smoothstep(.55,.1,abs(bank-.18+(n2-.5)*.3)); c=mix(c,vec3(.97,1.,.97),foam*.9); a=k*mix(.78,.93,deep); a=max(a,foam*k);`));
   const snow = sheet(scene, `float n=ns(p*.9)*.6+ns(p*3.)*.4; c=mix(vec3(.80,.86,.98),vec3(1.),n); float tw=pow(max(0.,sin(p.x*17.+sin(p.y*13.)*3.)*sin(p.y*15.+uTime)),26.); a=.30+n*.2+tw*.7;`);
   const beam = mark(scene); beam.material.uniforms.uKind.value = 1; const lane = mark(scene); lane.material.uniforms.uKind.value = 1; beam.visible = false;
   const spots = Array.from({ length: 8 }, () => spot(scene)), shade = Array.from({ length: 7 }, () => spot(scene));
-  const lazy = {}, once = (k, f) => (lazy[k] ||= f()), hideAll = () => { for (const m of [road, river, snow, lane, beam, ...spots, ...shade]) m.visible = false; for (const k in lazy) for (const o of [].concat(lazy[k].all)) o.visible = false; };
+  const lazy = {}, once = (k, f) => (lazy[k] ||= f()), hideAll = () => { for (const m of [...roads, ...rivers, snow, lane, beam, ...spots, ...shade]) m.visible = false; for (const k in lazy) for (const o of [].concat(lazy[k].all)) o.visible = false; };
   const spawn = (part) => { const o = part.spawn((k) => material(k)); o.visible = false; scene.add(o); return o; };
 
   const cars = () => once('cars', () => { const list = [spawn(carModel(0xe05a4c, 0)), spawn(carModel(0x4c9cb0, 1)), spawn(carModel(0xf0b44c, 0)), spawn(carModel(0x7c6cb4, 1))]; const lights = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, .5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=vec2(position.x*2.,position.z); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float k; void main(){ float w=.25+v.y*.75; float b=smoothstep(w,.0,abs(abs(v.x)-.22*(1.-v.y)))*pow(1.-v.y,1.4)*smoothstep(0.,.05,v.y); gl_FragColor=vec4(vec3(1.,.82,.45)*b*k*.8,1.); }' })); lights.renderOrder = 5; lights.visible = false; scene.add(lights); return { list, lights, all: [...list, lights] }; });
@@ -71,18 +72,19 @@ export function createHomeRules(scene) {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: { value: 0 }, r: { value: 1 }, c: { value: new THREE.Color() } }, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float k,r; uniform vec3 c; void main(){ float d=(1.-length(v))*(r+.4)-.4; float a=smoothstep(.42,.3,abs(d))+smoothstep(2.6,.3,d)*step(0.,d)*.35+(smoothstep(.1,.02,abs(d-1.5))+smoothstep(.09,.02,abs(d-2.6)))*.4; if(a<.01) discard; gl_FragColor=vec4(c,min(a,1.)*k);${TONES}}` })); floor.renderOrder = 4; floor.visible = false; scene.add(floor);
     const b = new Part(); b.add(lathe([[0, 1.5], [.3, 1.5], [.52, 1.3], [.6, .8], [.76, .3], [1, 0], [.9, 0], [.5, .9], [0, 1.2]], 30), { m: 'brass', c: 0xe0a85c }); b.add(tor(.2, .06, 14, 6), { m: 'brass', c: 0xf0c878, p: [0, 1.66, 0] }); b.add(sph(.18, 12, 9), { m: 'steel', c: 0x6c7088, p: [0, .02, 0] }); b.add(cyl(.03, .03, 14, 5), { m: 'thread', c: 0xf4e0b0, p: [0, 8.8, 0] }); b.bake(); const bell = spawn(b); return { wall, floor, bell, all: [wall, floor, bell] };
   });
-  const st = { warnT: 0, id: null, road: 0, river: 0, snow: 0, whirl: 0, storm: 0, flash: 0, car: 0, was: false, shoe: [], w: 6.2, bell: 0, shake: 0 };
+  const st = { warnT: 0, id: null, snow: 0, whirl: 0, storm: 0, flash: 0, car: 0, was: false, shoe: [], w: 6.2, bell: 0, shake: 0 };
   return {
     /** How hard the ground was just struck. */
     get shake() { return st.shake; },
     warm(id) { ({ cars, whirl: devil, bolt: bolts, deep: track, feet: shoes, toll: ring })[id]?.(); },
-    clear() { hideAll(); Object.assign(st, { warnT: 0, id: null, road: 0, river: 0, snow: 0, whirl: 0, storm: 0, flash: 0, was: false, shoe: [], bell: 0, shake: 0 }); },
+    clear() { hideAll(); Object.assign(st, { warnT: 0, id: null, snow: 0, whirl: 0, storm: 0, flash: 0, was: false, shoe: [], bell: 0, shake: 0 }); },
     update(state, dt, time) {
       const r = state.rule || {}, id = r.id, a = state.layout.arenas[state.arena] || state.layout.arenas[0], run = state.phase === 'playing' ? dt : 0, live = state.fighting;
       st.warnT = r.warn ? st.warnT + run : r.active ? st.warnT : 0; const t = clamp(st.warnT / (WARN[id] || 1), 0, 1); st.shake = damp(st.shake, 0, 7, dt);
-      if (st.arena !== state.arena) { st.arena = state.arena; st.road = st.river = st.snow = 0; } // it is already lying there when the next room is reached
+      if (st.arena !== state.arena) { st.arena = state.arena; st.snow = 0; } // it is already lying there when the next room is reached
 
-      st.road = damp(st.road, id === 'cars' ? 1 : 0, 6, dt); if (id === 'cars') st.ang = r.ang ?? 0; setSheet(road, a, st.road, C(st.ang || 0), S(st.ang || 0), 4.7);
+      const lying = (list, k, w) => list.forEach((m, i) => { const q = state.layout.arenas[i], on = q?.lay?.id === k; if (on) setSheet(m, q, 1, C(q.lay.ang), S(q.lay.ang), i === state.arena ? w : k === 'flow' ? 3.1 : w); else m.visible = false; });
+      lying(roads, 'cars', 4.7);
       if (id === 'cars') {
         const X = cars(), len = Math.hypot(r.x2 - r.x, r.z2 - r.z) || 1, ux = (r.x2 - r.x) / len, uz = (r.z2 - r.z) / len, ry = Math.atan2(ux, uz), hot = live && (r.warn || r.active), u = lane.material.uniforms; if (hot && !st.was) st.car++; st.was = hot;
         u.uA.value = damp(u.uA.value, hot ? 1 : 0, 12, dt); lane.visible = u.uA.value > .01; if (hot) { lane.position.set((r.x + r.x2) / 2, .06, (r.z + r.z2) / 2); lane.rotation.y = ry; lane.scale.set(r.width, 1, len); u.uS.value.set(r.width, len); u.uT.value = r.active ? 1 : t; }
@@ -90,7 +92,7 @@ export function createHomeRules(scene) {
         X.lights.visible = hot; X.lights.rotation.y = ry; X.lights.scale.set(4.4, 1, r.active ? 8 : 5 + t * 6); X.lights.material.uniforms.k.value = r.active ? 1 : t;
       } else { lane.visible = false; lane.material.uniforms.uA.value = 0; if (lazy.cars) for (const o of lazy.cars.all) o.visible = false; }
 
-      if (id === 'flow') { st.dx = r.dx; st.dz = r.dz; st.w = damp(st.w, (r.width || 6.2) / 2 + (live && r.warn ? .25 + S(time * 20) * .12 : 0), 9, dt); } st.river = damp(st.river, id === 'flow' ? 1 : 0, 6, dt); setSheet(river, a, st.river, st.dx || 0, st.dz || 1, st.w);
+      if (id === 'flow') { st.w = damp(st.w, (r.width || 6.2) / 2 + (live && r.warn ? .25 + S(time * 20) * .12 : 0), 9, dt); } else st.w = 3.1; lying(rivers, 'flow', st.w);
 
       st.snow = damp(st.snow, id === 'deep' ? 1 : 0, 6, dt); setSheet(snow, a, st.snow); { const T = id === 'deep' && r.trail; if (T || lazy.track) { const { m } = track(); m.visible = !!T && T.length > 0; if (m.visible) { m.count = Math.min(112, T.length); m.material.uniforms.k.value = st.snow; for (let i = 0; i < m.count; i++) { const q = T[i], n = T[i + 1] || T[i - 1] || q, o = i & 1 ? .13 : -.13, ang = Math.atan2(n.x - q.x, n.z - q.z), w = 1.15 + S(i * 2.7) * .12; m.setMatrixAt(i, M.compose(P.set(q.x + C(ang) * o, .05, q.z - S(ang) * o), Q.setFromAxisAngle(UP, i * .4 * 0), V.set(w * 1.25, 1, w * 1.25))); } m.instanceMatrix.needsUpdate = true; } } }
 

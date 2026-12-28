@@ -2,6 +2,7 @@ import {
   createGame, step, chooseCharm, chooseRoute, rerollCharms, buyItem, leaveStop, chooseEncounter,
   normaliseMeta, applyRun, autoAttack, DOLLS,
 } from './sim/index.js';
+import { dreamsOf } from './sim/journey.js';
 import { createRenderer } from './render/index.js';
 import { createUI } from './ui/index.js';
 import { createAudio } from './ui/audio.js';
@@ -67,9 +68,9 @@ const ui = createUI(document.getElementById('ui'), {
   onSound(name) { audio.unlock(); audio.menu(name); },
   music: { listen(id) { audio.unlock(); audio.listen(id); }, hold: audio.hold, seek: audio.seek, track: audio.track, length: audio.length, recorded: audio.recorded, levels: audio.levels },
   onChoose(i) { chooseCharm(state, i); },
-  onRoute(i) { chooseRoute(state, i); },
+  onRoute: (i) => { choose(i); },
   onBuy(i) { buyItem(state, i); },
-  onLeaveStop() { leaveStop(state); },
+  onLeaveStop: () => { onward(); },
   onEncounter(i) { chooseEncounter(state, i); },
   onReroll() { rerollCharms(state); },
   onResume() { if (mode === 'paused') setPaused(false); },
@@ -113,10 +114,32 @@ function through(change) {
   passing = true;
   ui.veil(true);
   setTimeout(() => {
+    ui.curtain.drop(); held = false;
     change();
     // Two frames: one to build the new place, one to show it.
     requestAnimationFrame(() => requestAnimationFrame(() => { ui.veil(false); passing = false; }));
   }, VEIL_MS);
+}
+
+// Between two maps hangs a curtain. It closes on the one that is over; the next is chosen in front of it, and it turns into that one's own.
+let held = false, onto = null; // nothing moves until the curtain is half open; where the door that was chosen leads
+const between = () => state.phase === 'route' || ((state.phase === 'shop' || state.phase === 'encounter') && !!state._next);
+function drawCurtain() {
+  const c = ui.curtain; if (passing || held) return;
+  if (between()) { if (!c.down) { onto = null; const s = state; c.close(s.dream).then(() => { for (const r of s.routeChoices ?? []) setTimeout(() => { if (state === s) c.ready(r.id); }, 60); }); } }
+  else if (c.down && !c.busy) c.open();
+}
+async function choose(i) {
+  const s = state, r = s.phase === 'route' && s.routeChoices[i]; if (!r || held || ui.curtain.busy) return;
+  held = true; audio.menu('page'); await ui.curtain.change(r.id); held = false; if (s !== state) return;
+  onto = r.id; chooseRoute(s, i);
+}
+async function onward() {
+  const s = state, c = ui.curtain; if (held || c.busy || !(s.phase === 'shop' || (s.phase === 'encounter' && s.encounter.result !== null))) return;
+  held = true; const next = onto ?? dreamsOf(s, s.chapter + 1)[0]; if (next && c.dream !== next) await c.change(next);
+  if (s === state) { leaveStop(s); await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); }
+  if (s === state) { audio.menu('page'); setTimeout(() => { held = false; }, 700); await c.open(); }
+  held = false;
 }
 
 function begin(tutorial) {
@@ -211,7 +234,7 @@ function frame(now) {
   thaw = Math.max(0, thaw - dt);
 
   if (mode === 'game') {
-    if (state.phase === 'playing' && !frozen) {
+    if (state.phase === 'playing' && !frozen && !held) {
       acc = Math.min(acc + dt, DT * MAX_STEPS);
       while (acc >= DT && state.phase === 'playing') {
         step(state, prefs.auto ? autoAttack(state, { ...cmd }, DT) : cmd, DT);
@@ -223,6 +246,7 @@ function frame(now) {
       if (endTimer >= (state.tutorial ? 1.8 : END_DELAY[state.phase] + (state.phase === 'won' && state.kitId !== 'sew' ? 1.5 : 0))) finish();
     }
   }
+  if (mode === 'game') drawCurtain();
   events.length = 0;
   for (const e of state.events) events.push(e);
   state.events.length = 0;

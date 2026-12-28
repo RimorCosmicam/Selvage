@@ -1,4 +1,5 @@
 // The set: floating discs, ribbon bridges, decor, drifting motes, backdrop, lights and the great eye.
+import { mirrorFloor } from './mirror.js';
 import * as THREE from 'three';
 import { U, BACKDROP_GLSL, patch, rng, clamp, lerp, damp, smooth } from './shared.js';
 import { Part, material, makeMaterial, lathe, tor, cyl, cap, sph, taper, tube, ext, shape, box } from './build.js';
@@ -10,6 +11,7 @@ import { CLOSE, createClosing } from './closings.js';
 import { DREAMS } from '../sim/defs.js';
 import { makeDoorstep } from './doorstep.js';
 import { makeDaybreak } from './daybreak.js';
+import { GAP, createFence, createLand, createStaging } from './setting.js';
 
 const TAU = Math.PI * 2, RIM = .75;
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
@@ -133,11 +135,8 @@ export function createWorld(scene) {
   const motes = makeMotes(); scene.add(motes);
   const great = makeEye(); great.group.visible = false; scene.add(great.group); let door = null, day = null, eye = great; // the door of the other story is only built once somebody is near it
 
-  // Fence: pins and a thread rise round the arena while a fight holds the doll there.
-  const pinPart = new Part(); pinPart.add(cyl(.045, .02, 1.5, 7), { m: 'steel', c: 0xe6e2dc, p: [0, .55, 0] }); pinPart.add(sph(.15, 14, 10), { m: 'gloss', c: 0xf2e2c4, p: [0, 1.36, 0] }); pinPart.bake();
-  const PINS = 30, fence = new THREE.Group(), pins = pinPart.meshes.map(({ kind, geo }) => { const m = new THREE.InstancedMesh(geo, material(kind), PINS); m.castShadow = true; m.frustumCulled = false; fence.add(m); return m; });
-  const cordPart = new Part(); cordPart.add(tor(1, .0022, 120, 5), { m: 'thread', c: 0xf4dcae, r: [Math.PI / 2, 0, 0], ao: 0 }); cordPart.bake();
-  const cords = [.55, .98].map((y) => { const g = cordPart.spawn((k) => material(k), {}, false); g.position.y = y; fence.add(g); return g; });
+  // Fence: posts and ropes of the place's own kind rise round the arena while a fight holds the doll there.
+  const POSTS = 48, fence = new THREE.Group(); let fenceKit = null, fenceFor = '', land = null, staging = null;
   fence.visible = false; scene.add(fence);
   let fenceUp = 0, fenceR = 0;
 
@@ -147,6 +146,8 @@ export function createWorld(scene) {
   function clear() {
     if (set) { set.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); scene.remove(set); }
     for (const x of trash) x.dispose();
+    if (land) { scene.remove(land.group); land.dispose(); land = null; }
+    if (staging) { scene.remove(staging.group); staging.dispose(); staging = null; }
     trash = []; bridges = []; floors = []; later = []; set = null; keepsake = null; stageSet = null; side = null;
   }
   function addPart(part, x, y, z, ry = 0, mat = (k) => material(k)) {
@@ -158,7 +159,7 @@ export function createWorld(scene) {
     const stage = built === 'theatre' && !a.side;
     const R = a.radius + RIM, odd = !!a.side;
     const top = new THREE.Mesh(own(new THREE.CircleGeometry(R - .05, 96)), odd ? darkMat : topMat);
-    top.rotation.set(-Math.PI / 2, 0, /theatre|piano|yard|market/.test(built) ? 0 : /letter|eyelid|street|corn|small/.test(built) ? (r() - .5) * .22 : i === 0 ? 0 : Math.floor(r() * 4) * Math.PI / 2 + (r() - .5) * .3); top.position.set(a.x, 0, a.z); top.receiveShadow = true; set.add(top); floors[i] = { x: a.x, z: a.z, radius: R - .05, r: R - .05, top, inverse: null, get map() { return top.material.map; }, get color() { return top.material.color; } };
+    top.rotation.set(-Math.PI / 2, 0, /theatre|piano|^yard|market|kaleido|beyond/.test(built) ? 0 : /letter|eyelid|street|corn|small/.test(built) ? (r() - .5) * .22 : i === 0 ? 0 : Math.floor(r() * 4) * Math.PI / 2 + (r() - .5) * .3); top.position.set(a.x, 0, a.z); top.receiveShadow = true; set.add(top); floors[i] = { x: a.x, z: a.z, radius: R - .05, r: R - .05, top, inverse: null, get map() { return top.material.map; }, get color() { return top.material.color; } };
     if (built === 'piano') { const w = new THREE.Mesh(own(new THREE.CircleGeometry(1, 72)), waterMat()); w.scale.setScalar(R - .3); w.rotation.x = -Math.PI / 2; w.position.set(a.x, .026, a.z); w.renderOrder = 1; set.add(w); }
     // where a ribbon crosses the edge the hem lies flat beneath it, and a knob finishes it off on either side
     const lane = (t, pad = 0) => lanes.some((l) => Math.abs(Math.atan2(Math.sin(t - l.t), Math.cos(t - l.t))) < l.w + pad / R);
@@ -180,8 +181,11 @@ export function createWorld(scene) {
       for (let k = 0; k < 18; k++) { const t = k / 18 * TAU + r() * .2, h = 1.3 + r() * 1.5; if (Math.sin(t) > .25 || lane(t, .4)) continue; const x = Math.cos(t) * (R - .1), z = Math.sin(t) * (R - .1); p.add(taper([[x, 0, z], [x * 1.02, h * .6, z * 1.02], [x * (1.06 + r() * .06), h, z * (1.06 + r() * .06)]], () => .05, 8, 6), { m: 'steel', c: 0x8c8690 }); p.add(sph(.2, 12, 10), { m: 'gloss', c: 0x1c1420, p: [x * 1.08, h + .1, z * 1.08] }); }
       const g = p.part('shears', [0, -1, -R - 1.8], [-.32, 0, 0]);
       for (const s of [1, -1]) { g.add(ext(shape([[-.5, 0], [.42, 0], [.3, 4], [-.02, 7.6], [-.36, 4]]), .2, .06), { m: 'steel', c: 0x9c96a4, p: [s * .4, .6, s * .16], r: [0, 0, s * -.36] }); g.add(tor(1, .24, 24, 8), { m: 'gloss', c: 0x2c2030, p: [s * -1.3, -1.6, s * .16], r: [0, 0, 0], s: [.8, 1.1, 1] }); } g.add(cyl(.34, .34, .7, 18), { m: 'brass', c: 0xb08a50, p: [0, 1.4, 0], r: [Math.PI / 2, 0, 0] });
-    } else if (!stage) { // small flat trimmings near the hem, never brass so they can't be mistaken for anchors
-      for (let k = 0; k < 16; k++) { const t = r() * TAU, q = a.radius - .3 + r() * .5, x = Math.cos(t) * q, z = Math.sin(t) * q; if (lane(t, .4)) continue; const c = [pal.trim, pal.side[1 % pal.side.length], pal.side[2 % pal.side.length]][k % 3]; if (k & 1) { for (let b = 0; b < 5; b++) { const u = b / 5 * TAU; p.add(sph(.13, 8, 6), { c, p: [x + Math.cos(u) * .15, .07, z + Math.sin(u) * .15], s: [1, .4, 1] }); } p.add(sph(.08, 8, 6), { c: pal.stitch, p: [x, .13, z] }); } else for (let b = 0; b < 4; b++) p.add(taper([[x + (r() - .5) * .3, 0, z], [x + (r() - .5) * .5, .3 + r() * .3, z + (r() - .5) * .4]], (u) => .06 * (1 - u) + .01, 3, 5), { c }); }
+    } else if (!stage) {
+      if (/quilt|garden|^yard|allotment|roots|layby|corn|storm|river|ember|mushroom|breath/.test(built)) for (let k = 0; k < 26; k++) { // grass that has found the hem
+        const t = r() * TAU, q = R - .3 + r() * .25, x = Math.cos(t) * q, z = Math.sin(t) * q; if (lane(t, .5)) continue; for (let b = 0; b < 5; b++) { const u = r() * TAU, l = .22 + r() * .34; p.add(taper([[x + Math.cos(u) * .05, 0, z + Math.sin(u) * .05], [x + Math.cos(u) * .1, l * .6, z + Math.sin(u) * .1], [x + Math.cos(u) * .24, l, z + Math.sin(u) * .24]], (v) => .045 * (1 - v) + .006, 4, 4), { c: b & 1 ? pal.side[0] : pal.trim, c2: pal.side[2] }); }
+      }
+      if (/felt|cloth/.test(pal.sideKind)) for (let k = 0, m = Math.round(R * 2.2); k < m; k++) { const t = (k + .5) / m * TAU; if (lane(t, .3)) continue; const x = Math.cos(t) * (R + .1), z = Math.sin(t) * (R + .1); p.add(sph(.1, 8, 6), { m: 'thread', c: cs, p: [x, -.36, z] }); p.add(lathe([[0, 0], [.07, -.03], [.075, -.12], [.13, -.5], [0, -.48]], 8), { m: 'thread', c: k & 1 ? pal.trim : pal.side[1 % pal.side.length], p: [x, -.42, z] }); }
     }
     addPart(p, a.x, 0, a.z);
     addPart(up, a.x, 0, a.z, 0, () => material('thread', { near: true }));
@@ -212,8 +216,8 @@ export function createWorld(scene) {
     disposeDecor(dream);
     set = new THREE.Group(); scene.add(set);
     U.uTop.value.set(pal.top); U.uMid.value.set(pal.mid); U.uBot.value.set(pal.bot); U.uGlow.value.set(pal.glow);
-    const stage = dream === 'theatre', f = own(floor(dream, hi)), topMat = own(patch(new THREE.MeshStandardMaterial({ map: f.map, normalMap: f.normalMap, roughness: stage ? .7 : .93 }), { fuzz: stage ? .05 : .15 })); topMat.normalScale.setScalar(.85);
-    const darkMat = own(topMat.clone()); patch(darkMat, { fuzz: .15 }); darkMat.color.setRGB(.42, .36, .46);
+    const stage = dream === 'theatre', f = own(floor(dream, hi)), topMat = own(patch(new THREE.MeshStandardMaterial({ map: f.map, normalMap: f.normalMap, roughness: stage ? .7 : dream === 'mirrors' ? .16 : .93 }), { fuzz: stage ? .05 : dream === 'mirrors' ? 0 : .15 })); topMat.normalScale.setScalar(dream === 'mirrors' ? .3 : .85); if (dream === 'mirrors') mirrorFloor(topMat);
+    const darkMat = own(topMat.clone()); patch(darkMat, { fuzz: .15 }); darkMat.color.setRGB(.42, .36, .46); if (dream === 'mirrors') mirrorFloor(darkMat, .8);
     // each arena of the theatre is another scene: same boards, other paint. Painted over the next frames.
     const sideMat = stage && L.arenas.some((a) => a.side) ? own(darkMat.clone()) : darkMat; if (sideMat !== darkMat) patch(sideMat, { fuzz: .05 });
     const tops = L.arenas.map((a, i) => { if (stage && a.side) later.push(() => { sideMat.map = own(floor(dream, hi, 3)).map; }); if (!stage || !i || a.side) return topMat; const m = own(topMat.clone()); patch(m, { fuzz: .05 }); later.push(() => { const q = own(floor(dream, hi, Math.min(i, 3))); m.map = q.map; }); return m; });
@@ -224,6 +228,12 @@ export function createWorld(scene) {
     const rm = (c, tint) => { const m = own(makeMaterial('cloth')); m.map = own(ribbon(...c)); m.side = THREE.DoubleSide; m.normalScale.setScalar(.3); if (tint) m.color.set(tint); return m; };
     const mat = rm(pal.ribbon), dark = L.bridges.some((b) => b.side) ? rm([0x3a2c40, 0x211826, 0x9a8696]) : null;
     L.bridges.forEach((b) => makeBridge(b, mat, b.side ? dark : null));
+    if (fenceFor !== dream) { if (fenceKit) { fence.remove(fenceKit.group); fenceKit.dispose(); } fenceKit = createFence(dream, pal, POSTS); fence.add(fenceKit.group); fenceFor = dream; }
+    const lay = () => { land = createLand(dream, pal, L, `${state.seed}-${state.layoutId}`); if (land) scene.add(land.group); }; if (menu) later.push(lay); else lay();
+    { // every place is a stage: lights along the front
+      const lane = (i, t) => { const a = L.arenas[i]; return stage || L.bridges.some((b) => { if (b.from !== i && b.to !== i) return false; const o = b.from === i, u = Math.atan2((o ? b.z1 : b.z2) - a.z, (o ? b.x1 : b.x2) - a.x); return Math.abs(Math.atan2(Math.sin(t - u), Math.cos(t - u))) < ((b.width || 4) / 2 + .7) / (a.radius + RIM); }); }; // the theatre has footlights of its own
+      staging = createStaging(dream, L, pal, lane); scene.add(staging.group);
+    }
     // decor, instanced per kind
     const by = {}; for (const d of L.decor || []) (by[((d.kind | 0) % 6 + 6) % 6] ||= []).push(d);
     if (by[4]) { const keep = []; for (const d of by[4]) if (keep.length < 4 && keep.every((q) => Math.hypot(q.x - d.x, q.z - d.z) > 26)) keep.push(d); by[4] = keep; }
@@ -265,9 +275,13 @@ export function createWorld(scene) {
       if (fence.visible) {
         fence.position.set(a.x, 0, a.z);
         const R = a.radius + .25; fenceR = R;
-        for (let i = 0; i < PINS; i++) { const t = i / PINS * TAU, k = smooth(0, 1, clamp(fenceUp * 1.6 - Math.abs(Math.sin(t * .5 + .8)) * .6, 0, 1)); compose(Math.cos(t) * R, (k - 1) * 1.9, Math.sin(t) * R, Math.sin(t) * .13, 0, -Math.cos(t) * .13, 1); for (const p of pins) p.setMatrixAt(i, _m); }
-        for (const p of pins) p.instanceMatrix.needsUpdate = true;
-        cords.forEach((c, i) => { const k = smooth(.55, 1, fenceUp); c.scale.set((R + .08) * (1.05 - k * .05), 14, (R + .08) * (1.05 - k * .05)); c.position.y = lerp(-.6, i ? .98 : .55, k); });
+        const n = Math.min(POSTS, Math.round(TAU * R / GAP)), long = 2 * R * Math.sin(Math.PI / n) / GAP, K = fenceKit.posts.length; let c = 0;
+        const rise = (t) => smooth(0, 1, clamp(fenceUp * 1.6 - Math.abs(Math.sin(t * .5 + .8)) * .6, 0, 1));
+        for (let i = 0; i < n; i++) {
+          const t = i / n * TAU, k = rise(t); compose(Math.cos(t) * R, (k - 1) * 2, Math.sin(t) * R, 0, Math.PI / 2 - t, 0, 1); if (i / K < Math.ceil(POSTS / K)) for (const m of fenceKit.posts[i % K]) { m.setMatrixAt(i / K | 0, _m); m.count = (i / K | 0) + 1; }
+          const u = t + Math.PI / n, q = R * Math.cos(Math.PI / n), h = Math.min(k, rise(t + TAU / n)); compose(Math.cos(u) * q, (h - 1) * 2, Math.sin(u) * q, 0, Math.PI / 2 - u, 0, [long, 1, 1]); for (const m of fenceKit.ropes) m.setMatrixAt(c, _m); c++;
+        }
+        for (const l of fenceKit.posts) for (const m of l) m.instanceMatrix.needsUpdate = true; for (const m of fenceKit.ropes) { m.count = c; m.instanceMatrix.needsUpdate = true; }
       }
       const dk = U.uDark.value, w = won;
       sun.intensity = pal.keyI * (1 - w * .55); hemi.intensity = pal.hemi * (1 - w * .5); if (w > 0) { sun.color.set(pal.key).lerp(_warm, w * .8); }

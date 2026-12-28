@@ -1,6 +1,6 @@
 // Chapter layouts: arenas, bridges, decor, and where the doll and other things may stand.
 import { TAU, charm, clamp, dist, irange, rand, range, segDist, setTier, uid } from './util.js';
-import { PLAYER } from './defs.js';
+import { DREAMS, PLAYER } from './defs.js';
 import { PROP } from './kits/index.js';
 
 export const bridgeBetween = (arenas, from, to, side) => {
@@ -13,7 +13,7 @@ export function buildLayout(s) {
   let arenas, bridges;
   for (let tries = 0; tries < 60; tries++) {
     [arenas, bridges] = mainPath(s);
-    if (s.chapter > 3 || addSide(s, arenas, bridges)) break;
+    if (DREAMS[s.dream].last || addSide(s, arenas, bridges)) break;
   }
   return { arenas, bridges, decor: scatter(s, arenas, bridges) };
 }

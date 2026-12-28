@@ -2,6 +2,7 @@
 // All of it is warm and gold: these are things to go to, never things to run from.
 import * as THREE from 'three';
 import { THREAD, clamp, damp } from './shared.js';
+import { newMarks } from './newhazards.js';
 import { Part, makeMaterial, box, sph, cyl, tor, lathe, tube, taper } from './build.js';
 
 const PI = Math.PI, GOLD = new THREE.Color(THREAD), PALE = new THREE.Color(0xfff2d2);
@@ -31,7 +32,7 @@ export function createTricks(scene) {
   for (const [x, z, q] of [[0, .16, .26], [-.3, -.16, .13], [-.1, -.3, .13], [.1, -.3, .13], [.3, -.16, .13]]) rug.add(sph(q, 12, 8), { m: 'glow', c: 0xffe0a0, p: [x, .13, z], s: [1, .2, .9], ao: 0 }); rug.bake(); // somebody's paw is worn into it
   // where the smiling one really is
   const mask = new Part(); mask.add(sph(.95, 32, 20), { m: 'glow', c: 0xffd890, p: [0, 1.5, 0], s: [.86, 1.05, .3], ao: 0 }); for (const s of [1, -1]) mask.add(tube([[s * .16, 1.62, .27], [s * .34, 1.74, .26], [s * .5, 1.6, .2]], .05, 8, 6), { m: 'felt', c: 0x5c2c3c }); mask.add(tube([[-.4, 1.22, .22], [0, 1, .27], [.4, 1.22, .22]], .06, 12, 6), { m: 'felt', c: 0x5c2c3c }); mask.bake();
-  const MODELS = { light, well, end, mat: rug, reflection: mask }, slots = [], tex = [null, 1, 2, 3].map(plate), flat = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
+  const MODELS = { light, well, end, mat: rug, reflection: mask, ...newMarks() }, slots = [], tex = [null, 1, 2, 3].map(plate), flat = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
   for (let i = 0; i < 3; i++) {
     const g = new THREE.Group(); root.add(g);
     const pad = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: tex[0], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); pad.position.y = .04; pad.renderOrder = 4; g.add(pad);

@@ -3,6 +3,7 @@ import { TAU, clamp, emit, irange, rand, range, segDist, shuffle } from './util.
 import { openUp } from './tricks.js';
 import { harm, hitDoll, hurt, knock } from './combat.js';
 import { DREAMS } from './defs.js';
+import { NEW, runNew } from './newrules.js';
 
 const CYCLE = { tide: 8, beat: 4, pull: 16, dark: 10, ink: 10, spot: 22, page: 12, ice: 10, keys: 7, train: 10,
   cars: 7, whirl: 18, bolt: 7.5, flow: 11, deep: 1, feet: 10, toll: 9, caps: 1, breath: 9, gaze: 9.5, glass: 26, ball: 1, drip: 9, turn: 9 };
@@ -13,18 +14,33 @@ const KEY = 3.4, TRAIN = 9, CAR = 4.6; // width of one piano key, length of the 
 const LANE = 2.5, STREAM = 3.1, SWOLLEN = 5.4; // how far a lane is from the middle of the road, half the river's width, and when it swells
 const STEP = 0.52, SHOE = 0.95; // seconds between footsteps, and from its shadow to the shoe
 
-const ruleFor = (s) => (!DREAMS[s.dream].last ? s._dreamRule : s.arena < 3 ? s._visitedRules[s.arena] ?? null : null);
+const ruleFor = (s, i = s.arena) => (!DREAMS[s.dream].last ? s._dreamRule : i < 3 ? s._visitedRules[i] ?? null : null);
+
+// What is built into a floor is there before anybody arrives and stays where it is: arena.lay = { id, ang, off }.
+// It runs as far as it can from the ribbons, so nobody steps off one onto a road.
+const LAID = ['train', 'cars', 'flow', 'glass', 'spray', 'magnet', 'ebb', 'sprout', 'glow', 'tear', 'facets', 'bloom'];
+function layDown(s) {
+  s.layout.arenas.forEach((a, i) => {
+    const id = ruleFor(s, i); if (a.lay || !LAID.includes(id)) return;
+    const ways = s.layout.bridges.filter((b) => b.from === i || b.to === i).map((b) => (b.from === i ? Math.atan2(b.z1 - a.z, b.x1 - a.x) : Math.atan2(b.z2 - a.z, b.x2 - a.x)));
+    let ang = 0, best = -1;
+    const from = rand(s) * TAU; for (let k = 0; k < 24; k++) { const g = from + (k / 24) * TAU, room = Math.min(0.75, ...ways.map((w) => Math.abs(Math.sin(g - w)))) + rand(s) * 0.12; if (room > best) { best = room; ang = g; } }
+    a.lay = { id, ang, off: (id === 'train' || id === 'tear') && i !== 3 ? range(s, -4, 4) : 0, ...NEW[id]?.lay?.(s, a, i, ang) }; // the Stationmaster's own track lies on a turntable, through the middle
+  });
+}
 
 export function resetRule(s) {
   s.rule = { id: ruleFor(s), t: 0, active: false, warn: false, dx: 0, dz: 0, x: 0, z: 0, radius: 0, x2: 0, z2: 0, width: 0, u: 0, lanes: [], shaking: false, trail: null, _a: 0 };
-  s._ruleTime = START[s.rule.id] ?? 0;
+  s._ruleTime = NEW[s.rule.id]?.time?.[1] ?? START[s.rule.id] ?? 0;
+  layDown(s);
   if (s.rule.id === 'ice') s.rule.active = true;
   if (s.rule.id === 'deep') s.rule.trail = [];
   aim(s);
 }
 
 function aim(s) {
-  const r = s.rule, a = s.layout.arenas[s.arena], ang = rand(s) * TAU;
+  if (NEW[s.rule.id]) { NEW[s.rule.id].aim?.(s); return; }
+  const r = s.rule, a = s.layout.arenas[s.arena], ang = a.lay?.id === r.id ? a.lay.ang : rand(s) * TAU;
   if (r.id === 'tide') { r.dx = Math.cos(ang); r.dz = Math.sin(ang); }
   if (r.id === 'ink') {
     // Near the doll often enough to matter, never exactly on it.
@@ -36,8 +52,8 @@ function aim(s) {
   if (r.id === 'ice') { r.dx = Math.cos(ang); r.dz = Math.sin(ang); }
   if (r.id === 'page') { r.x = a.x; r.z = a.z; r.radius = a.radius; r.dx = Math.cos(ang); r.dz = Math.sin(ang); }
   if (r.id === 'keys' && !r._a) r._a = ang || 1;
-  // The track stays where it is; only a signal moves it.
-  if (r.id === 'train' && !r.width) { const off = range(s, -4, 4); layTrack(s, a.x + Math.cos(ang) * off, a.z + Math.sin(ang) * off, ang + Math.PI / 2); }
+  // The track stays where it is; only the Stationmaster's signal turns it.
+  if (r.id === 'train' && !r.width) layTrack(s, a.x - Math.sin(ang) * a.lay.off, a.z + Math.cos(ang) * a.lay.off, ang);
   if (r.id === 'cars') {
     // A road through the middle, and each car takes the other lane, the other way.
     if (!r._a) { r._a = ang || 1; r._way = 1; } else r._way *= -1;
@@ -248,11 +264,11 @@ function layTrack(s, x, z, ang) {
   const mid = (a.x - x) * ux + (a.z - z) * uz, mx = x + ux * mid, mz = z + uz * mid;
   r.x = mx - ux * len; r.z = mz - uz * len; r.x2 = mx + ux * len; r.z2 = mz + uz * len; r.width = 3; r.u = 0;
 }
-// The Stationmaster sends the next train down a new track, straight away. Returns seconds until it runs, or 0 if one is already coming.
+// The Stationmaster turns the track, and sends the next train down it straight away. Returns seconds until it runs, or 0 if one is already coming.
 export function signalTrain(s, x, z, ang) {
   const r = s.rule;
   if (r.id !== 'train' || r.active || r.warn) return 0;
-  layTrack(s, x, z, ang);
+  layTrack(s, x, z, ang); s.layout.arenas[s.arena].lay = { id: 'train', ang, off: 0 };
   s._ruleTime = CYCLE.train - ACTIVE.train - WARN.train;
   return WARN.train;
 }
@@ -270,14 +286,14 @@ function chooseKeys(s) {
 }
 
 // A rule that strikes hurts whatever is there: `share` of an enemy's health, one blow to the doll.
-function strikeAll(s, hits, share, daze, hearts, each) {
+export function strikeAll(s, hits, share, daze, hearts, each) {
   const r = s.rule, p = s.player;
   for (const e of [...s.enemies]) {
     if (e.spawnT > 0 || e.hp <= 0 || r._hit?.has(e.uid) || !hits(e.x, e.z, e.radius * 0.6)) continue;
     r._hit?.add(e.uid);
     if (e._def.boss) {
       // Run over by his own train, or pressed flat by the page as it turns.
-      if (e.type === 'master' || e.type === 'mantis' || (e.type === 'weathercock' && r.id === 'bolt')) openUp(s, e); else hurt(s, e, e.maxHp * share * 0.05);
+      if (e.type === 'master' || e.type === 'mantis' || (e.type === 'weathercock' && r.id === 'bolt') || (e.type === 'rootorgan' && r.id === 'sprout')) openUp(s, e); else hurt(s, e, e.maxHp * share * 0.05);
       continue;
     }
     e.stun = Math.max(e.stun, daze);
@@ -305,6 +321,7 @@ export function updateRule(s, dt) {
   if (!r.id) return;
   if (!s.fighting && r.fly) { r.fly = null; s.player.y = 0; s.player.zipping = false; }
   if (!s.fighting) { r.active = r.id === 'ice'; r.warn = r.shaking = false; r.lanes = []; r.t = r.u = 0; return; }
+  if (NEW[r.id]) { runNew(s, dt); return; }
   const cycle = CYCLE[r.id];
   s._ruleTime += dt;
   if (r.id === 'spot') {
@@ -377,7 +394,7 @@ export function updateRule(s, dt) {
   if (r.id === 'ink') r.radius = on ? 4.8 * Math.min(1, (s._ruleTime - start) / 1.2) * Math.min(1, (cycle - s._ruleTime) / 0.8) : 0;
 }
 
-export const frozen = (s) => s.rule.id === 'beat' && s.rule.active;
+export const frozen = (s) => (s.rule.id === 'beat' || s.rule.id === 'skip') && s.rule.active;
 export const icy = (s) => s.rule.id === 'ice';
 export const windScale = (s) => (s.rule.id === 'dark' && s.rule.active ? 1.3 : 1);
 
@@ -387,7 +404,8 @@ export function field(s, x, z, doll = false) {
   out.x = out.z = 0; out.slow = 1;
   const r = s.rule;
   if (!r.active) return out;
-  if (r.id === 'breath') { const dx = r.x - x, dz = r.z - z, d = Math.hypot(dx, dz); if (d > 1) { const v = r.u * 2.7 * Math.min(1, d / 4); out.x = (dx / d) * v; out.z = (dz / d) * v; } }
+  if (NEW[r.id]) NEW[r.id].field?.(s, x, z, doll, out);
+  else if (r.id === 'breath') { const dx = r.x - x, dz = r.z - z, d = Math.hypot(dx, dz); if (d > 1) { const v = r.u * 2.7 * Math.min(1, d / 4); out.x = (dx / d) * v; out.z = (dz / d) * v; } }
   else if (r.id === 'turn') { out.x = (z - r.z) * r.u; out.z = -(x - r.x) * r.u; }
   else if (r.id === 'drip') { if (inPool(s, x, z)) out.slow = doll ? 1.28 : 0.5; }
   else if (r.id === 'tide') { out.x = r.dx * 3; out.z = r.dz * 3; }

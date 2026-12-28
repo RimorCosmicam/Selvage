@@ -10,6 +10,7 @@ import { DOLL_STORIES, MEMORIES, STORIES, STORY } from '../story.js';
 const tale = (s) => STORIES[s?.story] ?? STORY; // the story being played
 const dreamTale = (id) => STORIES[DREAMS[id]?.story] ?? STORY, dollTale = (id) => STORIES[DOLLS[id]?.story] ?? STORY; // the story a prize belongs to
 import { createSettings } from './settings.js';
+import { createCurtain } from './curtain.js';
 import { h, icons } from './dom.js';
 import { controlRows, createGauge, kitOf, kitWords, ruleTextFor, touchControls } from './kits.js';
 
@@ -87,7 +88,7 @@ export function createUI(root, handlers, { display } = {}) {
   const dashPips = h('span', { class: 'sv-dash-pips' });
   const dash = h('div', { class: 'sv-dash' }, dashFill, h('span', {}, 'Dash'), dashPips);
 
-  const stops = STORY.acts.map(() => h('span', { class: 'sv-stop' }));
+  const stops = Array.from({ length: Math.max(...Object.values(STORIES).map((q) => q.acts?.length ?? 0)) }, () => h('span', { class: 'sv-stop' }));
   // Index 4 is the optional side arena; it hangs below the main thread.
   const knots = [0, 1, 2, 3, 4].map((i) => h('i', { class: `sv-knot${i === 3 ? ' big' : i === 4 ? ' side' : ''}` }));
   const clock = h('time', { class: 'sv-clock' }, '00:00');
@@ -274,10 +275,10 @@ export function createUI(root, handlers, { display } = {}) {
     h('div', { class: 'sv-buttons' }, againButton, otherButton, h('button', { type: 'button', class: 'sv-label', onclick: () => handlers.onQuit() }, 'Menu'))));
 
   // A dark cloth between one place and the next.
-  const veil = h('div', { class: 'sv-veil', 'aria-hidden': 'true' });
+  const veil = h('div', { class: 'sv-veil', 'aria-hidden': 'true' }), curtain = createCurtain(() => reduced.matches);
 
   root.classList.add('sv');
-  root.append(hud, charmOverlay, routeOverlay, shopOverlay, meetOverlay, memoryOverlay, menu.el, pause, end, quilt.el, veil, settings.fps);
+  root.append(hud, curtain.el, charmOverlay, routeOverlay, shopOverlay, meetOverlay, memoryOverlay, menu.el, pause, end, quilt.el, veil, settings.fps);
 
   function setScreen(next) {
     screen = next;
@@ -337,7 +338,8 @@ export function createUI(root, handlers, { display } = {}) {
 
   function updateMap(state) {
     const { arenas, bridges } = state.layout;
-    when('map', `${state.chapter}|${state.route.join()}`, () => stops.forEach((el, i) => {
+    when('map', `${state.chapter}|${state.route.join()}|${state.story}`, () => stops.forEach((el, i) => {
+      el.hidden = i >= (tale(state).acts?.length ?? 5);
       const id = state.route[i];
       el.replaceChildren(id ? glyph(DREAMS[id]?.icon) : '');
       el.dataset.dream = id ?? '';
@@ -475,7 +477,7 @@ export function createUI(root, handlers, { display } = {}) {
     if (settings.capturing) return;
     if (quilt.isOpen) { if (e.key === 'Escape') { e.preventDefault(); quilt.close(); } return; }
     const onControl = act?.matches?.('button:focus-visible, input');
-    if (veil.classList.contains('down')) { e.preventDefault(); return; }
+    if (veil.classList.contains('down') || (curtain.busy && screen === 'game' && !paused)) { e.preventDefault(); return; }
     if (screen === 'menu') { if (menu.key(e, onControl)) e.preventDefault(); return; }
     if (screen === 'game' && !paused) {
       if (e.key === 'Enter' && !onControl && remembering(current)) { e.preventDefault(); endMemory(); return; }
@@ -494,6 +496,9 @@ export function createUI(root, handlers, { display } = {}) {
     /** @param {'title'|'menu'|'pick'} page */
     showMenu(meta, page) { setScreen('menu'); menu.show(meta, page); },
     veil(down) { veil.classList.toggle('down', down); },
+    /** The curtain between two maps. */
+    curtain: { get down() { return curtain.down; }, get busy() { return curtain.busy; }, get dream() { return curtain.dream; }, ready: curtain.ready, drop: curtain.drop,
+      async close(id) { root.classList.add('drawing'); await curtain.close(id); root.classList.remove('drawing'); }, async change(id) { root.classList.add('drawing'); const ok = await curtain.change(id); root.classList.remove('drawing'); return ok; }, open: curtain.open },
 
     showGame() {
       setScreen('game');

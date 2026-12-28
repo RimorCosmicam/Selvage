@@ -1,7 +1,8 @@
 // All sound is made here: soft material effects plus a small band. The Classic soundtrack is made of tones and noise;
 // the New one hands the same tunes to band.js, which plays them on recorded instruments.
 import { createBand } from './band.js';
-import { BASS, COMP, DRUMS, LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
+import { STORIES } from '../story.js';
+import { BASS, COMP, DRUMS, chops, LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
 
 const FX_VOICES = 36;
 const MUSIC_VOICES = 120;
@@ -390,11 +391,25 @@ export function createAudio({ context, load = fetchMusic } = {}) {
       } else if (e.id === 'toll') {
         for (const [k, g, d] of [[0.5, 0.12, 3], [1, 0.12, 2.4], [1.19, 0.06, 1.8], [2.02, 0.05, 1.1], [2.97, 0.03, 0.6]]) tone(mtof(key() - 24) * k, { t: at(), d, g, a: 0.003 });
         thud(0.22, 90, 0.3);
-      } else if (e.id === 'flow') { noise({ t: at(), a: 0.5, d: 1.6, g: 0.16, filter: { type: 'bandpass', f: 460, f2: 1100, q: 0.6 } }); for (let i = 0; i < 5; i++) tone(rand(300, 520), { t: at(0.2 + i * 0.16), f2: rand(620, 900), d: 0.07, g: 0.025 }); }
+      } else if (e.id === 'spray') { noise({ t: at(), a: 0.05, d: 1, g: 0.09, filter: { type: 'highpass', f: 2600 } }); for (let i = 0; i < 8; i++) puff(0.05, 2400, 0.04, i * 0.11); }
+      else if (e.id === 'magnet') { for (const c of [0, 4]) tone(98, { t: at(), a: 0.05, d: 1.5, g: 0.09, type: 'sawtooth', cents: c * 3, filter: { f: 300, f2: 620, q: 3 } }); chink(0.07, 900, 0, 0.3); }
+      else if (e.id === 'ebb') noise({ t: at(), a: 0.8, d: 1.8, g: 0.17, filter: { type: 'bandpass', f: 320, f2: 1100, q: 0.5 } });
+      else if (e.id === 'sprout') { thud(0.24, 72, 0.5); for (let i = 0; i < 8; i++) knock(0.09, rand(180, 420), i * 0.045); }
+      else if (e.id === 'glow') bowl(key() + 5, 0.07, 0, 2.2);
+      else if (e.id === 'tear') { rustle(0.2, 0, 14); noise({ t: at(), a: 0.02, d: 0.7, g: 0.2, filter: { type: 'bandpass', f: 900, f2: 3400, q: 0.8 } }); }
+      else if (e.id === 'masks') run([0, 3, 6, 9], 0.05, 0.07, 0.6);
+      else if (e.id === 'facets') for (let i = 0; i < 6; i++) chink(0.02, 1500 + i * 260, i * 0.07, 0.2);
+      else if (e.id === 'bloom') { for (const [i, n] of [0, 7, 11, 16, 21].entries()) bell(key() + n, 0.035, i * 0.05, 1.6); noise({ t: at(), a: 0.3, d: 0.8, g: 0.09, filter: { type: 'bandpass', f: 500, f2: 3200, q: 1.2 } }); }
+      else if (e.id === 'skip') { noise({ t: at(), a: 0.001, d: 0.3, g: 0.13, filter: { type: 'highpass', f: 1800 } }); for (let i = 0; i < 4; i++) tone(1040, { t: at(i * 0.09), d: 0.04, g: 0.03, type: 'square', filter: { f: 2000 } }); }
+      else if (e.id === 'flow') { noise({ t: at(), a: 0.5, d: 1.6, g: 0.16, filter: { type: 'bandpass', f: 460, f2: 1100, q: 0.6 } }); for (let i = 0; i < 5; i++) tone(rand(300, 520), { t: at(0.2 + i * 0.16), f2: rand(620, 900), d: 0.07, g: 0.025 }); }
       else if (e.id === 'whirl') noise({ t: at(), a: 0.5, d: 1.1, g: 0.1, filter: { type: 'bandpass', f: 520, f2: 1500, q: 1.4 } });
       else if (e.id === 'feet') thud(0.14, 60, 0.3);
       else tone(78, { t: at(), f2: 104, d: 1.5, a: 0.6, g: 0.14 });
     },
+    soaked() { puff(0.07, 1900, 0.09); }, magnet() { chink(0.1, 640, 0, 0.5); thud(0.22, 110, 0.3); }, clang() { for (const f of [410, 677, 1130, 1712]) chink(0.05, f, rand(0, 0.03), 0.9); thud(0.34, 70, 0.6); },
+    ebbing() { noise({ t: at(), a: 0.5, d: 1.5, g: 0.09, filter: { type: 'bandpass', f: 1200, f2: 380, q: 0.6 } }); }, burstRoots() { thud(0.3, 66, 0.5); for (let i = 0; i < 6; i++) knock(0.1, rand(150, 340), i * 0.03); },
+    lampLit(e) { bell(key() + [0, 4, 7, 11, 14][Math.min(4, (e.n || 1) - 1)], 0.09, 0, 1.8); bell(key() + 12, 0.03, 0.06, 1.4); }, tearing() { noise({ t: at(), a: 0.01, d: 0.4, g: 0.16, filter: { type: 'bandpass', f: 1400, f2: 4200, q: 0.9 } }); },
+    fellThrough() { tone(620, { t: at(), f2: 120, d: 0.7, g: 0.07, type: 'triangle', place: pan }); }, skipped() { noise({ t: at(), a: 0.001, d: 0.09, g: 0.1, filter: { type: 'highpass', f: 2400 } }); knock(0.1, 700, 0.03); },
     // Somebody gets up, a long way inside, and comes a little nearer.
     stir() { for (let i = 0; i < 5; i++) thud(0.07 + i * 0.022, 92 + (i & 1) * 9, 0.16, at(0.15 + i * 0.36)); bell(key(), 0.035, 0.1, 1.6); bell(key() + 7, 0.03, 0.5, 1.6); },
     doorbell() { bell(key() + 16, 0.09, 0, 1.5); bell(key() + 12, 0.09, 0.32, 1.9); },
@@ -503,6 +518,10 @@ export function createAudio({ context, load = fetchMusic } = {}) {
   }
   // What is heard when a dream's rule is about to act.
   const WARNINGS = {
+    magnet() { for (let i = 0; i < 4; i++) tone(520, { t: at(i * 0.22), d: 0.09, g: 0.035, type: 'square', filter: { type: 'bandpass', f: 1100, q: 2 } }); }, ebb() { noise({ t: at(), a: 0.7, d: 0.9, g: 0.08, filter: { type: 'bandpass', f: 260, f2: 520, q: 0.7 } }); },
+    spray() { for (let i = 0; i < 5; i++) knock(0.03, 1500, i * 0.09); }, sprout() { for (let i = 0; i < 6; i++) knock(0.05 + i * 0.008, rand(120, 200), i * 0.13); }, tear() { for (let i = 0; i < 3; i++) rustle(0.06, i * 0.26, 4); },
+    bloom() { tone(mtof(key()), { t: at(), f2: mtof(key() + 12), a: 0.3, d: 0.8, g: 0.045 }); for (const n of [0, 5, 12]) bell(key() + n, 0.03, n * 0.03, 0.9); }, facets() { for (let i = 0; i < 4; i++) chink(0.014, 2400 - i * 200, i * 0.1, 0.12); },
+    masks() { for (let i = 0; i < 5; i++) knock(0.05, 340 + (i % 2) * 90, i * 0.09); }, skip() { for (let i = 0; i < 3; i++) noise({ t: at(i * 0.16), a: 0.001, d: 0.05, g: 0.07, filter: { type: 'highpass', f: 2600 } }); },
     gaze() { for (const n of [0, 1]) tone(mtof(key() - 12 + n), { t: at(), a: 0.4, d: 0.8, g: 0.05 }); noise({ t: at(), a: 0.3, d: 0.3, g: 0.05, filter: { type: 'bandpass', f: 700, q: 3 } }); },
     ball() { thud(0.16, 80, 0.3); thud(0.1, 80, 0.3, 0.28); }, turn() { for (let i = 0; i < 6; i++) noise({ t: at(i * 0.08), d: 0.05, g: 0.06, filter: { type: 'bandpass', f: 300 + i * 30, q: 6 } }); },
     drip() { for (let i = 0; i < 3; i++) tone(700 - i * 120, { t: at(i * 0.13), f2: 380 - i * 60, d: 0.08, g: 0.05 }); },
@@ -759,6 +778,14 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     if ((v = now('t'))) tone(150, { t, f2: 82, d: 0.22, g: 0.2 * v, a: 0.002, dest: drums, place: -0.15 });
   }
   const stepTime = () => 15 / tempo();
+  // The break in ribbons: harder, shorter, and each piece spun at its own speed. The kick has been through something.
+  function hitChop({ d, v, up }, t, g) {
+    v *= g * rand(0.92, 1.05);
+    if (d === 'k') { tone(150 * up, { t, f2: 44 * up, glide: 0.07, d: 0.17, g: 0.34 * v, a: 0.001, dest: drums }); tone(150 * up, { t, f2: 52, glide: 0.05, d: 0.09, g: 0.07 * v, a: 0.001, type: 'square', filter: { f: 900 }, dest: drums }); noise({ t, d: 0.01, g: 0.07 * v, filter: { f: 2600 }, dest: drums }); }
+    else if (d === 's') { noise({ t, a: 0.001, d: 0.09 / up, g: 0.2 * v, filter: { type: 'bandpass', f: 2100 * up, f2: 1500 * up, q: 0.6 }, dest: drums }); tone(212 * up, { t, f2: 158 * up, d: 0.07 / up, g: 0.14 * v, type: 'triangle', a: 0.001, dest: drums }); tone(331 * up, { t, f2: 280 * up, d: 0.04 / up, g: 0.05 * v, a: 0.001, dest: drums }); }
+    else if (d === 'c') { noise({ t, a: 0.002, d: 1.1, g: 0.09 * v, filter: { type: 'highpass', f: 3600, f2: 6400 }, dest: drums }); tone(82, { t, f2: 36, d: 0.6, g: 0.22 * v, a: 0.002, dest: drums }); }
+    else noise({ t, a: 0.001, d: d === 'o' ? 0.13 : 0.028, g: 0.08 * v, filter: { type: 'highpass', f: 6800 * Math.min(1.3, up) }, dest: drums, place: 0.2 });
+  }
   function playBand(t) {
     const T = score, i = step % 16, barNo = Math.floor(step / 16), chordAt = (b) => T.chords[b % T.chords.length], chord = chordAt(barNo);
     const part = Math.floor(barNo / 4) % 4, last = barNo % 4 === 3, walk = T.kind === 'walk', D = DRUMS[T.drums];
@@ -772,7 +799,7 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     if (step === 0 && !walk) { noise({ t, a: 0.002, d: 1.3, g: 0.075, filter: { type: 'highpass', f: 3800, f2: 6500 }, dest: drums }); tone(88, { t, f2: 38, d: 0.6, g: 0.2, a: 0.002, dest: drums }); }
     // The band drops out for a moment before the tune comes back.
     const breath = part === 2 && last && i >= 12;
-    if (!breath) hitDrums(D, i, t, walk ? 0.8 : 1, !walk && last && part % 2 === 1);
+    if (T.chop) { if (!breath) for (const q of chops(barNo, T.chop)) if (Math.floor(q.at + 0.001) === i) hitChop(q, t + (q.at - i) * stepTime(), walk ? 0.62 : 0.95); } else if (!breath) hitDrums(D, i, t, walk ? 0.8 : 1, !walk && last && part % 2 === 1);
     if (hard && !breath) noise({ t, a: 0.001, d: 0.025, g: i % 4 === 2 ? 0.034 : 0.016, filter: { type: 'highpass', f: 8200 }, dest: drums, place: -0.25 });
 
     // Bass: each note lasts until the next mark on its line.
@@ -877,13 +904,13 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     if (!state && listening && held && scoreId === listening) { nextTime = now + 0.05; return; }
     const phase = state?.phase;
     const fight = phase === 'playing' && state.fighting;
-    const deep = state?.story === 'inward' && !state.tutorial && phase !== 'won' ? Math.min(4, state.chapter || 0) / 4 : 0;
+    const deep = state?.story === 'inward' && !state.tutorial && phase !== 'won' ? Math.min(1, (state.chapter || 0) / Math.max(1, (STORIES[state.story]?.acts?.length ?? 5) - 1)) : 0;
     if (deep !== depth) { depth = deep; wowDepth.gain.setTargetAtTime(deep * 0.0062, now, 1.2); echo.gain.setTargetAtTime(deep * 0.3, now, 1.2); }
     // The side arena and a guardian's second half are played harder.
     hard = !!fight && (state.arena === 4 || (state.boss && state.boss.hp < state.boss.maxHp * 0.5));
     setScore(!state ? listening ?? 'menu' : ['won', 'lost', 'shop', 'encounter'].includes(phase) ? phase : `${state.dream}.${!fight ? 'walk' : state.boss ? 'boss' : 'fight'}`);
     // When the music box catches, one tooth repeats and time holds its breath.
-    const hold = phase === 'playing' && state.rule?.id === 'beat' && state.rule.active;
+    const hold = phase === 'playing' && (state.rule?.id === 'beat' || state.rule?.id === 'skip') && state.rule.active;
     if (hold !== caught) {
       caught = hold;
       pad.gain.setTargetAtTime(hold ? 0.2 : 1, now, 0.06); band.dim(hold);

@@ -1,11 +1,11 @@
 // What every way of fighting shares: how strong a blow is, and what a blow does to everything it hits.
-import { DEPTH } from '../defs.js';
+import { might as grown } from '../defs.js';
 import { charm, dist, emit, setTier } from '../util.js';
 import { addStagger, dropHazards, heal, hurt, knock } from '../combat.js';
 import { inSpot } from '../rules.js';
 
 export const awake = (s) => s.enemies.filter((e) => e.spawnT <= 0 && e.hp > 0);
-export const power = (s) => Math.pow(DEPTH.hp[s.chapter] / DEPTH.hp[0], 0.62);
+export const power = (s) => grown(s) ** (0.62 / 0.7);
 export const might = (s, sharper) => power(s) * (1 + 0.35 * charm(s, sharper)) * (charm(s, 'brittle') ? 1.6 : 1) * (setTier(s, 'paper') ? 1.2 : 1);
 export const propMight = (s) => (setTier(s, 'brass') ? 1.4 : 1);
 export const nearest = (s, at) => awake(s).reduce((best, e) => (!best || dist(e, at) < dist(best, at) ? e : best), null);

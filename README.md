@@ -4,7 +4,7 @@
 
 <p align="center">
   A 3D roguelite about small things crossing big dreams.<br>
-  Three stories, seventeen heroes, and a run that fits in a quarter of an hour.
+  Three stories, seventeen heroes, and a run that takes about a quarter of an hour.
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 ---
 
-Every run crosses five dreams. Each is a chain of little stages hung in the air, with a guardian at the end. Between them you pick charms, find a second weapon or two, and choose the next door. You have one life, unless you earn a way back.
+Every run crosses a string of dreams: five, six or eight of them, depending on the story. Each is a chain of little stages hung in the air, with a guardian at the end. Between them you pick charms, find a second weapon or two, and choose the next dream in front of the curtain. You have one life, unless you earn a way back.
 
 No two heroes fight alike. One sews enemies together and pulls. One is a paper crane that folds. One is a cat that crouches, marks and pounces. One has a giant standing behind them.
 
@@ -23,19 +23,19 @@ No two heroes fight alike. One sews enemies together and pulls. One is a paper c
 
 An old house, on its last night. The toys walk through what somebody remembers, room by room, until they can sleep.
 
-![The Cloth Doll threads a line of beetles together on the page of a pressed-flower book](docs/the-last-night.jpg)
+![The Cloth Doll sews bees and a ladybird together on the page of a pressed-flower book](docs/the-last-night.jpg)
 
 ### The Long Way Home
 
 A door was open for one moment, a long way from home. A small animal has to find the way back by itself.
 
-![The Cat picks out owls, foxes and pine cones in a snowy wood](docs/the-long-way-home.jpg)
+![The Cat fights buoys on a wooden pier while the tide comes in over the boards](docs/the-long-way-home.jpg)
 
 ### The Way In
 
 Somebody drinks from a cup by a fire, and walks into their own mind. It starts well. It does not stay that way.
 
-![The Warrior fights among crystals and stars in a hall of mirrors, its colours splitting at the edges](docs/the-way-in.jpg)
+![The Warrior fights paper-winged flies and their false copies on a stained-glass floor inside a kaleidoscope](docs/the-way-in.jpg)
 
 This story bends, melts and splits the picture on purpose. If that is too much, turn it down in Settings, Play, Trip effects.
 

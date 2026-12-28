@@ -1,7 +1,7 @@
 // The New soundtrack: the tunes in scores.js played by recordings of real instruments (public/music, made by tools/music).
 // audio.js keeps the time and decides when a step falls; this file decides who plays it, and how.
 import SAMPLES from './samples.js';
-import { BASS, COMP, DRUMS, LULLABY } from './scores.js';
+import { BASS, COMP, DRUMS, LULLABY, chops } from './scores.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,14 +64,17 @@ const CAST = {
   musicbox: { rhodes: 'vibes', clav: 'harpsi' }, globe: { rhodes: 'vibes' }, snowwood: { rhodes: 'harp' }, eyelid: { rhodes: 'harp', clav: 'harpsi' }, wardrobe: { rhodes: 'guitar' },
   attic: { reed: 'bassoon', clav: 'harpsi' }, mirrors: { clav: 'harpsi', choir: 'harpsi' }, mushroom: { rhodes: 'guitar' }, eyes: { rhodes: 'harp' }, 'eyes.boss': { acid: 'zither' },
   melt: { rhodes: 'guitar' }, small: { box: 'glock' }, 'river.boss': { reed: 'bassoon' }, 'station.boss': { far: 'brass' }, 'layby.boss': { far: 'brass' }, shop: { rhodes: 'nylon', box: 'vibes' },
+  allotment: { banjo: 'banjo' }, 'allotment.boss': { reed: 'bassoon' }, 'scrapyard.walk': { far: 'mute' }, harbour: { whistle: 'harmonica' }, 'harbour.boss': { far: 'brass' },
+  roots: { flute: 'recorder' }, 'roots.boss': { organ: 'organ' }, glowing: { rhodes: 'harp' }, papersky: { pluck: 'nylon', whistle: 'ocarina' }, masks: { accordion: 'accordion' }, 'masks.boss': { accordion: 'harpsi' },
+  kaleido: { clav: 'harpsi' }, 'kaleido.boss': { organ: 'harpsi' }, beyond: { rhodes: 'harp', clav: 'harpsi' }, statics: { synth: 'sax' }, 'statics.fight': { synth: 'organ' },
   ember: { flute: 'recorder' }, yard: { whistle: 'recorder' }, 'matrix.boss': { flute: 'flute' }, street: { whistle: 'ocarina' },
 };
 // The second voice, when the tune comes back with company.
 const SECOND = { glock: 'harp', piano: 'clarinet', glass: 'violas', nylon: 'flute', chimes: 'violas', sunk: 'cellos', mute: 'clarinet', clarinet: 'violin', violin: 'clarinet', pizz: 'bassoon', oboe: 'clarinet', bassoon: 'clarinet',
   guitar: 'vibes', organ: 'violas', brass: 'trombone', marimba: 'flute', vibes: 'clarinet', harmonica: 'violin', sax: 'mute', ocarina: 'accordion', recorder: 'clarinet', banjo: 'violin', accordion: 'clarinet', kalimba: 'flute', bells: 'violas', flute: 'clarinet', zither: 'violas', voice: 'violas' };
-const PLUGGED = new Set(['lofi', 'dub', 'house', 'funk', 'disco', 'steppers', 'trip', 'drive', 'heavy', 'acid', 'jungle', 'break', 'stomp', 'gallop']); // electric bass; the rest have an upright
+const PLUGGED = new Set(['lofi', 'dub', 'house', 'funk', 'disco', 'steppers', 'trip', 'drive', 'heavy', 'acid', 'jungle', 'break', 'stomp', 'gallop', 'amen']); // electric bass; the rest have an upright
 const HANDS = new Set(['heart', 'circle']), BRUSHED = new Set(['brush']);
-const DRONE = new Set(['ember', 'matrix', 'melt', 'eyes']);
+const DRONE = new Set(['roots', 'glowing', 'ember', 'matrix', 'melt', 'eyes']);
 
 /** Who is needed for one piece. */
 export function planFor(id, T) {
@@ -168,15 +171,26 @@ export function createBand({ ctx, out, load, degree }) {
     const s = strip(who); if (dark) s.cut.frequency.setTargetAtTime(dark, t, 0.3);
     return start(file, z, { t: t + spread, g: vel ** 1.25 * rand(0.94, 1.05), rate: 2 ** ((m - z[2]) / 12 + rand(-3, 3) / 1200), a: p.a ?? 0.002, d, r: p.r, dest: s.in });
   }
-  function hit(kit, name, t, vel) {
+  function hit(kit, name, t, vel, speed = 1, d) {
     const all = SAMPLES[kit].filter((z) => z[2] === name);
     if (!all.length) return null;
     const layers = Math.max(...all.map((z) => z[3])), layer = clamp(Math.ceil(vel * layers), 1, layers), here = all.filter((z) => z[3] === layer);
     const z = here[(turn[name + layer] = (turn[name + layer] ?? -1) + 1) % here.length];
-    return start(kit, z, { t: t + rand(-0.002, 0.004), g: clamp(vel ** 1.2 / z[4], 0, 2.2) * rand(0.93, 1.05), dest: strip(kit).in });
+    return start(kit, z, { t: t + rand(-0.002, 0.004), g: clamp(vel ** 1.2 / z[4], 0, 2.2) * rand(0.93, 1.05), rate: speed, d, r: d ? 0.018 : 0.1, dest: strip(kit).in });
   }
 
   // ------------------------------------------------------------------ drums
+  // The same kit, cut to ribbons: every piece is choked by the next one, and spun at its own speed.
+  const RAGS = { k: ['kick', 0.95], s: ['crack', 0.84], h: ['hatclosed', 0.5], o: ['ride', 0.5], c: ['crash', 0.74] };
+  function ribbons(T, i, t, barNo, tick, walk) {
+    for (const { at, d, v, up } of chops(barNo, T.chop)) {
+      if (Math.floor(at + 0.001) !== i) continue;
+      const [name, g] = RAGS[d], when = t + (at - i) * tick, e = walk ? 0.66 : 0.95, ghost = d === 's' && v < 0.5;
+      hit('kit', ghost ? 'snare' : name, when, v * g * e, up * (d === 's' ? 1.12 : 1), d === 'c' ? undefined : tick * (d === 'o' ? 3 : d === 'k' ? 2 : 1.3));
+      if (d === 'k') { hit('kit', 'kickclose', when, v * e, up, tick * 2); if (T.kind === 'boss' && at === 0) hit('hands', 'hdruml', when, 0.7); }
+    }
+    if (!walk && i % 8 === 4) hit('hands', 'tamb', t, 0.3);
+  }
   const FILL = [0, 0, 0, 0, 0, 0, 0, 0, ['snare', 0.5], 0, ['snare', 0.42], ['snare', 0.62], ['htom', 0.8], ['htom', 0.6], ['ltom', 0.85], ['ltom', 0.95]];
   const loud = (c) => (c === 'x' ? 1 : c === 'o' ? 0.4 : 0);
   let openHat = null;
@@ -238,7 +252,7 @@ export function createBand({ ctx, out, load, degree }) {
     if (id !== planId) begin(id, T);
     const { t, i, barNo, part, last: lastBar, walk, breath, tick, chord, next, solo, hard } = s, boss = plan.boss, long = 16 * tick, top = part === 3;
     const opening = i === 0 && barNo % 4 === 0;
-    if (!breath) drum(T, i, t, { walk, hard, ride: top, crash: opening && (walk ? top : part % 2 === 0), fill: lastBar && (walk ? part === 3 && i >= 12 : part % 2 === 1) });
+    if (T.chop) { if (!breath) ribbons(T, i, t, barNo, tick, walk); } else if (!breath) drum(T, i, t, { walk, hard, ride: top, crash: opening && (walk ? top : part % 2 === 0), fill: lastBar && (walk ? part === 3 && i >= 12 : part % 2 === 1) });
     if (!walk && i === 0 && lastBar && part !== 3) { const [n, at] = long > 2 ? ['swell2', 2] : ['swell1.5', 1.5]; hit('big', n, t + Math.max(0, long - at), boss ? 0.5 : 0.32); }
     if (boss && !breath && opening) timpani(degree(chord, -2), t, 0.7);
     if (boss && lastBar && i >= 12) timpani(degree(next, -2), t, 0.3 + (i - 12) * 0.12);

@@ -1,8 +1,9 @@
 // Damage, spawning and removal: everything that changes who is alive.
-import { CAPS, DEPTH, DIFFICULTY, HARSH, DREAMS, ENEMIES, MIN_WIND, PLAYER } from './defs.js';
+import { CAPS, DEPTH, depth, DIFFICULTY, HARSH, DREAMS, ENEMIES, MIN_WIND, PLAYER } from './defs.js';
 import { TAU, charm, clamp, emit, rand, uid } from './util.js';
 import { clampArena } from './layout.js';
 import { throughGlass, windScale } from './rules.js';
+import { brightAt } from './newrules.js';
 import { absorbed } from './kits/index.js';
 
 const tied = Array.from({ length: 9 }, (_, k) => {
@@ -12,16 +13,16 @@ const tied = Array.from({ length: 9 }, (_, k) => {
   return d;
 });
 export const diff = (s) => (s.knots ? tied[s.knots] : DIFFICULTY[s.difficulty]);
-export const restScale = (s) => diff(s).rest * DEPTH.rest[s.chapter] * DREAMS[s.dream].calm * (s.knots >= 2 ? 0.6 : 1);
+export const restScale = (s) => diff(s).rest * depth(s, 'rest') * DREAMS[s.dream].calm * (s.knots >= 2 ? 0.6 : 1);
 // Flat charm damage keeps some of its worth in later chapters.
-export const flat = (s, n) => n * Math.sqrt(DEPTH.hp[s.chapter]);
+export const flat = (s, n) => n * Math.sqrt(depth(s, 'hp'));
 // Wind-up length for a hostile action, never shorter than the readable minimum.
-export const wind = (s, base) => Math.max(MIN_WIND, base * diff(s).wind * DEPTH.wind[s.chapter]) * windScale(s);
+export const wind = (s, base) => Math.max(MIN_WIND, base * diff(s).wind * depth(s, 'wind')) * windScale(s);
 
 export function spawnEnemy(s, type, x, z, opt = {}) {
   if (s.enemies.length >= CAPS.enemies) return null;
-  const def = ENEMIES[type], d = s.chapter;
-  const base = def.boss ? DEPTH.bossHp[d] * DREAMS[s.dream].tough : def.hp * DEPTH.hp[d] * (opt.elite ? 2 : 1) * (opt.hp ?? 1);
+  const def = ENEMIES[type];
+  const base = def.boss ? depth(s, 'bossHp') * DREAMS[s.dream].tough : def.hp * depth(s, 'hp') * (opt.elite ? 2 : 1) * (opt.hp ?? 1);
   const hp = Math.round(base * diff(s).ehp);
   const e = { uid: uid(s), type, _as: def.as ?? type, x, y: def.fly ?? 0, z, vx: 0, vz: 0, facing: Math.atan2(s.player.x - x, s.player.z - z),
     hp, maxHp: hp, radius: def.radius * (opt.elite ? 1.2 : 1), elite: !!opt.elite, hitFlash: 0, attackT: 0, stitched: false, stun: 0,
@@ -77,6 +78,7 @@ export function snapThread(s, x, z) {
 export function hurt(s, e, amount, needle = false) {
   if (e.hp <= 0) return 0;
   if (e._def.boss) amount *= e.stun > 0 ? 2.2 : s.boss?.trick ? 0.7 : e.anim === 'tired' ? 1.25 : 1;
+  if (brightAt(s, e.x, e.z)) amount *= 1.4; // in the bright slice of the kaleidoscope
   // Marked by the stamp, set in wax, or still pressed flat.
   if (e.marked > 0) amount *= 1 + e._mark;
   if (e._sealed > 0) amount *= 1.4;
@@ -141,7 +143,7 @@ export function drop(s, kind, at) {
   s.pickups.push(p);
 }
 export function dropBeads(s, at, n) {
-  if (s.chapter === 4) return; // nowhere left to spend them
+  if (DREAMS[s.dream].last) return; // nowhere left to spend them
   for (let i = 0; i < n; i++) {
     const a = i * 2.4, r = n > 1 ? 0.35 * Math.sqrt(i + 1) : 0;
     drop(s, 'bead', { x: at.x + Math.cos(a) * r, z: at.z + Math.sin(a) * r });
@@ -171,7 +173,7 @@ export function addStagger(s, b, amount) {
 }
 
 // Hearts a hit costs: one, until the knots make blows heavier. A strike is a marked one or an elite's lunge; a touch is anything else.
-export const harm = (s, kind) => ((kind === 'strike' && s.knots >= 1 && s.chapter >= (s.knots >= 4 ? 2 : 3)) || (s.knots >= 8 && s.chapter === 4) ? 2 : 1);
+export const harm = (s, kind) => ((kind === 'strike' && s.knots >= 1 && s._depth >= (s.knots >= 4 ? 2 : 3)) || (s.knots >= 8 && DREAMS[s.dream].last) ? 2 : 1);
 export function hitDoll(s, amount, x, z) {
   const p = s.player;
   if (p.invuln > 0 || p.dashing || p.zipping || s.kit?.under || !s.fighting || p.hp <= 0) return false;

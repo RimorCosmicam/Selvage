@@ -16,9 +16,17 @@ export const TRIPS = {
   small: { lens: .85, bend: .5, split: .6, drip: .2, turn: .55, trail: .45, tint: .42, sky: .85, fold: 3 },
   melt: { lens: .4, bend: .95, split: .7, drip: 1, turn: .3, trail: .6, tint: .5, sky: .95, fold: 0 },
   stairs: { lens: .6, bend: .5, split: .85, drip: .35, turn: 1, trail: .65, tint: .56, sky: 1, fold: 4 },
+  roots: { lens: .16, bend: .3, split: .22, drip: .05, turn: .06, trail: .12, tint: .12, sky: .5, fold: 0 },
+  glowing: { lens: .55, bend: .7, split: .35, drip: 0, turn: .1, trail: .3, tint: .1, sky: .55, fold: 0 },
+  papersky: { lens: .3, bend: .25, split: .4, drip: 0, turn: .35, trail: .2, tint: .06, sky: .35, fold: 4 },
+  masks: { lens: .35, bend: .45, split: .6, drip: .15, turn: .3, trail: .5, tint: .16, sky: .8, fold: 5 },
+  // the last two before the bottom have skies of their own: see tripSky
+  kaleido: { lens: .3, bend: .2, split: .8, drip: 0, turn: .7, trail: .5, tint: 0, sky: 1.18, fold: 6, own: 1 },
+  beyond: { lens: 1.05, bend: 1, split: 1.15, drip: .3, turn: 1.15, trail: .74, tint: 0, sky: 1.2, fold: 8, own: 2 },
+  statics: { lens: .2, bend: .15, split: 1.2, drip: 0, turn: .05, trail: .75, tint: .1, sky: .5, fold: 0 },
   matrix: { lens: .75, bend: .8, split: 1, drip: .55, turn: .8, trail: .8, tint: .62, sky: 1, fold: 12 },
 };
-const KEYS = Object.keys(TRIPS.ember).filter((k) => k !== 'fold');
+const KEYS = Object.keys(TRIPS.ember).filter((k) => k !== 'fold' && k !== 'own');
 
 /** Where the lens looks for what it shows at uv. The same sums are done below in script, so that the aim goes where the cursor seems to be. */
 export const WARP_GLSL = /* glsl */`
@@ -49,7 +57,7 @@ export function createTrip(post) {
       any = 0; for (const k of KEYS) { const go = T ? T[k] * (deep + weak) * over * (k === 'sky' ? 1 : open) * (k === 'sky' ? lerp(.5, 1, calm) : calm) : 0; now[k] = damp(now[k], go, over && open === 1 ? 1.1 : .9, dt); any = Math.max(any, now[k]); }
       eye.copy(pos).setY(.8).project(camera); const ex = clamp(eye.x * .5 + .5, .1, .9), ey = clamp(eye.y * .5 + .5, .1, .9); u.tEye.value.set(ex, ey);
       const bump = hurt * calm * (T ? 1 : 0); u.tLens.value = now.lens; u.tBend.value = now.bend * (1 + bump * .8); u.tSplit.value = now.split + bump * .7; u.tDrip.value = now.drip; u.tTurn.value = now.turn; u.tTrail.value = now.trail; u.tTint.value = now.tint; u.tT.value = t; u.tHurt.value = bump;
-      U.uTrip.value.set(now.sky, T?.fold ?? 0, t, 0);
+      U.uTrip.value.set(now.sky, T?.fold ?? 0, t, T?.own ?? 0);
     },
     /** What is really under a point of the screen (0..1, y up). */
     warp(x, y, out) {

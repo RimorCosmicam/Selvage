@@ -95,6 +95,14 @@ export function createFx(scene, enemies) {
         case 'bossSpawn': ring(x, z, 8, 0xfff0d8, 1.2); ring(x, z, 5, 0xd8c4e0, 1, .1, 1); spray('stuff', 30, x, .4, z, 9, 3, 1.3, .44, CREAM); shake = Math.max(shake, .4); break;
         case 'bossPhase': ring(x, z, 7, HOSTILE, .7); spray('stuff', 22, x, 2.5, z, 8, 6, 1.4, .4, CREAM); shake = Math.max(shake, .45); break;
         case 'fullSwing': ring(x, z, 1.8, THREAD, .4, .1, 1); spray('spark', 10, x, 1, z, 4, 4, .4, .13, GOLD); break;
+        case 'soaked': spray('spark', 9, x, 1, z, 3, 4, .5, .12, [0xc8ecff, 0xffffff]); break;
+        case 'magnet': ring(x, z, 2.7, 0xffe0a0, .4, .1, 1); spray('spark', 12, x, .4, z, 3, 7, .4, .14, GOLD); break;
+        case 'clang': ring(x, z, 3.2, 0xfff0d0, .5); spray('spark', 26, x, .5, z, 11, 6, .5, .18, GOLD); spray('chip', 12, x, .4, z, 7, 6, .9, .18, [0xc8ccd8, 0xb87850]); shake = Math.max(shake, .32); break;
+        case 'burstRoots': for (const l of state.rule?.lanes || []) for (let i = 0; i < 12; i++) { const t = R(); B.chip.emit(l.x + (l.x2 - l.x) * t, .2, l.z + (l.z2 - l.z) * t, (R() - .5) * 3, 4 + R() * 5, (R() - .5) * 3, .9, .2, SOIL[i % 3]); } shake = Math.max(shake, .18); break;
+        case 'lampLit': ring(x, z, 4.1, 0xc8fff4, .8, .1, 1); spray('spark', 14, x, 1.4, z, 4, 5, .8, .14, [0xc8fff4, 0xffffff, 0xffe4a0]); break;
+        case 'fellThrough': spray('paper', 12, x, .3, z, 2, 6, 1.3, .3, [0xffffff, 0xf4e8d0]); break;
+        case 'masks': spray('paper', 34, x, 3.4, z, 9, 4, 1.8, .26, [0xffc868, 0xb8dcff, 0xc890f0]); break;
+        case 'inbloom': ring(x, z, 9, 0xc8fff0, .9, .08, 1); ring(x, z, 5.4, 0xffc8f4, .7, .09, 1); spray('spark', 22, x, .6, z, 12, 4, .8, .16, [0x7cffe4, 0xffd05c, 0xff9cdc]); break;
         case 'trick': ring(x, z, 2.2, THREAD, .6, .1, 1); spray('spark', 14, x, .8, z, 4, 6, .6, .15, GOLD); break;
         case 'stagger': ring(x, z, 5, THREAD, .8, .1, 1); ring(x, z, 8, 0xffffff, .6); spray('stuff', 16, x, 2.5, z, 7, 6, 1.2, .4, CREAM); spray('spark', 26, x, 2.6, z, 8, 7, .7, .22, GOLD); shake = Math.max(shake, .4); break;
         case 'bossKill': { const d = MODELS[e.enemy] || MODELS.hare; for (let i = 0; i < 3; i++) { byKind(d.scrap, x, 1 + i * 1.4, z, 34, d.col); spray('stuff', 16, x, 1 + i * 1.3, z, 7, 7, 2.2, .5, CREAM); } spray('paper', 40, x, 3, z, 8, 9, 3.2, .34, SCRAPS); ring(x, z, 11, 0xfff0d8, 1.4); ring(x, z, 7.5, THREAD, 1.1, .1, 1); shake = .9; zoom = 1; break; }

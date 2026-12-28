@@ -237,6 +237,13 @@ body:not(.ready) .sv-wake { visibility: hidden; }
 .sv-toy-tag { position: absolute; left: 1.6em; top: 1.7em; padding: .2em .8em; white-space: nowrap; pointer-events: none; color: var(--ink); background: var(--paper); border-radius: .2em; box-shadow: 0 .2em .7em #0b0711a0; }
 .sv-veil { position: absolute; inset: 0; background: #0c0810; opacity: 0; pointer-events: none; transition: opacity .5s; }
 .sv-veil.down { opacity: 1; pointer-events: auto; transition-duration: .24s; }
+.sv-curtain { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sv-curtain[hidden] { display: none; }
+/* Whatever is offered in front of the curtain waits until the cloth hangs still. */
+.sv > .sv-overlay { transition: opacity .28s; }
+/* In front of the curtain the shade is only a pool behind the cards. */
+.sv-curtain:not([hidden]) ~ .sv-overlay:not(.sv-pause, .sv-end) { background: radial-gradient(ellipse at center, #140a1ae0, #140a1a99 48%, #140a1a40 100%); }
+.sv.drawing > .sv-overlay:not(.sv-pause) { opacity: 0; pointer-events: none; transition: none; }
 
 .sv-controls { display: flex; flex-wrap: wrap; gap: .5em 1.4em; font-size: .92em; }
 .sv-controls div { display: flex; align-items: center; gap: .4em; }
@@ -773,3 +780,4 @@ body:not(.ready) .sv-wake { visibility: hidden; }
   .sv-pictures { align-self: center; gap: .8em; }
 }
 @media (max-height: 520px) { .sv-tale { gap: .4em; } .sv-tale h2 { font-size: 2em; } .sv-tale-text { font-size: 1em; } .sv .sv-picture { width: 9em; } }
+.sv-stop[hidden] { display: none; }

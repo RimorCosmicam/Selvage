@@ -22,11 +22,12 @@ export function dreamsOf(s, chapter) {
 
 export function loadChapter(s, chapter, dream, door = null) {
   s.chapter = chapter; s.dream = dream; s.route.push(dream);
+  s._acts = actsOf(s.story).length; s._depth = (chapter * 4) / (s._acts - 1);
   s.danger = !!door?.danger; s._reward = door?._reward ?? null;
   s._dreamRule = DREAMS[dream].rule;
-  s._visitedRules = s.route.slice(1).map((id) => DREAMS[id].rule).filter(Boolean); // the dreams behind the doors
+  s._visitedRules = s.route.slice(Math.max(1, s.route.length - 4)).map((id) => DREAMS[id].rule).filter(Boolean); // the dreams behind the doors
   s.layout = buildLayout(s);
-  s.layoutId = (s.seed >>> 0) * 8 + chapter;
+  s.layoutId = (s.seed >>> 0) * 16 + chapter;
   s.arena = 0; s.fighting = false; s.boss = null; s.memory = null; s._echo = null;
   clearThread(s);
   s.enemies = []; s.props = []; s.shots = []; s.hazards = []; s.pickups = [];
@@ -78,7 +79,7 @@ function startArena(s) {
 function castOf(s) {
   const here = DREAMS[s.dream];
   if (!here.last) return here.foes;
-  const past = DREAMS[s.route[s.arena + 1]] ?? DREAMS[s.route[0]];
+  const past = DREAMS[s.route[Math.max(0, s.route.length - 4) + s.arena]] ?? DREAMS[s.route[0]];
   return s.arena < 3 && past !== here ? [...past.foes, here.foes[1 + (s.arena % 2)]] : here.foes;
 }
 // Size of each group, in enemy cost.
@@ -93,9 +94,9 @@ const BUDGET = [
 function planGroups(s) {
   const side = s.arena === SIDE, cast = castOf(s);
   // They turn up one kind at a time, and each new one opens the fight it first appears in.
-  const count = side || s.chapter === 4 ? cast.length : Math.min(cast.length, s.arena + (s.chapter ? 2 : 1)), weighted = cast.slice(0, count);
+  const count = side || DREAMS[s.dream].last ? cast.length : Math.min(cast.length, s.arena + (s.chapter ? 2 : 1)), weighted = cast.slice(0, count);
   const fresh = side ? null : weighted[count - 1], heavy = (t) => ENEMIES[t].heavy;
-  const sizes = side ? BUDGET[s.chapter][2].slice(-3).map((n) => n + 1) : BUDGET[s.chapter][s.arena];
+  const sizes = side ? BUDGET[Math.round(s._depth)][2].slice(-3).map((n) => n + 1) : BUDGET[Math.round(s._depth)][s.arena].slice(s._acts > 6 && !DREAMS[s.dream].last ? 1 : 0);
   return sizes.map((points, g) => {
     let left = points * diff(s).size * (s.danger ? 1.15 : 1), heavies = 0;
     const group = [], a = g === 0 && fresh ? fresh : pick(s, weighted), b = pick(s, weighted.filter((t) => !heavy(t)));
@@ -106,7 +107,7 @@ function planGroups(s) {
       group.push({ type: t, elite: false }); left -= ENEMIES[t].cost;
     }
     const last = g === sizes.length - 1;
-    const elites = s.chapter === 4 ? 1 : side ? 1 + (last ? 1 : 0) : s.knots >= 4 || (last && (s.danger || (s.chapter > 0 && s.arena === 2))) ? 1 : 0;
+    const elites = DREAMS[s.dream].last ? 1 : side ? 1 + (last ? 1 : 0) : s.knots >= 4 || (last && (s.danger || (s.chapter > 0 && s.arena === 2))) ? 1 : 0;
     group.filter((q) => !heavy(q.type)).slice(0, elites).forEach((q) => { q.elite = true; });
     return group;
   });
@@ -115,7 +116,7 @@ function planGroups(s) {
 function nextGroup(s) {
   const group = s._groups.shift(), a = s.layout.arenas[s.arena], p = s.player;
   // Two loose clusters, so there is something to stitch together: ahead at first, further to the sides later on.
-  const away = Math.atan2(a.x - p.x, a.z - p.z), spread = range(s, 0.5, 0.95) * (group.length > 3 ? 1 + 0.25 * s.chapter : 0.4);
+  const away = Math.atan2(a.x - p.x, a.z - p.z), spread = range(s, 0.5, 0.95) * (group.length > 3 ? 1 + 0.25 * s._depth : 0.4);
   group.forEach((q, i) => {
     const c = away + (i % 2 ? spread : -spread);
     for (let k = 0; k < 14; k++) {
@@ -145,7 +146,7 @@ export function updateJourney(s, dt) {
     }
     s._groupAge += dt;
     if (s._groups.length) {
-      const few = s.enemies.length <= (s._groupSize > 4 ? 1 + (s.chapter > 1 ? 1 : 0) : 0) && s._groupAge > 1;
+      const few = s.enemies.length <= (s._groupSize > 4 ? 1 + (s._depth > 1 ? 1 : 0) : 0) && s._groupAge > 1;
       if (few || (s._groupAge > 35 && s.enemies.length < 6)) nextGroup(s);
     } else if (!s.enemies.length) clearArena(s);
     return;

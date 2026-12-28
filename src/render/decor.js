@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Part, box, sph, cyl, cap, tor, lathe, tube, taper, ext, shape, fold } from './build.js';
 import { rng } from './shared.js';
 import { homeDecor } from './homedecor.js';
+import { newDecor } from './newdecor.js';
 import { mindDecor } from './minddecor.js';
 
 const PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin;
@@ -11,9 +12,13 @@ const ring = (n, f) => { for (let i = 0; i < n; i++) f(i / n * TAU, i); };
 const arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 /** Thread from the thing up out of sight. */
 const hang = (k, y = 1, c = 0xf0e2c8) => { k.add(cyl(.025, .025, 30 - y, 5, true), { m: 'thread', c, p: [0, y + (30 - y) / 2, 0], ao: 0 }); k.add(tor(.13, .03, 14, 6), { m: 'thread', c, p: [0, y + .06, 0], ao: 0 }); };
+/** A small piece of land: a cushion of the place's own cloth over a darker root, with stones, tufts and loose threads. Top at 0. */
 const isle = (k, r, c, m = 'felt', st = 0xf0e2c8) => {
-  k.add(lathe([[0, -r * .9], [r * .35, -r * .75], [r * .8, -r * .35], [r, -.12], [r * .95, 0], [0, .02]], 30), { m, c, c2: 0x5a4a62, w: .12 });
-  ring(Math.round(r * 9), (a) => k.add(new THREE.CapsuleGeometry(.03, .16, 2, 5), { m: 'thread', c: st, p: [cos(a) * r * .97, -.05, sin(a) * r * .97], r: [0, -a, .9], ao: 0 }));
+  k.add(lathe([[0, -r * 1.35], [r * .16, -r * 1.2], [r * .46, -r * .8], [r * .8, -r * .4], [r * .9, -.2], [0, -.2]], 26), { m, c: new THREE.Color(c).lerp(new THREE.Color(0x3c2c48), .45), c2: 0x2c2038, w: .2 });
+  k.add(lathe([[0, -.42], [r * .8, -.42], [r * .98, -.3], [r * 1.05, -.14], [r * 1.02, -.02], [r * .92, .035], [0, .03]], 34), { m, c, c2: new THREE.Color(c).lerp(new THREE.Color(0x3c2c48), .5), w: .06 });
+  ring(Math.round(r * 7), (a) => k.add(new THREE.CapsuleGeometry(.032, .2, 2, 5), { m: 'thread', c: st, p: [cos(a) * r * 1.0, -.03, sin(a) * r * 1.0], r: [0, -a, .95], ao: 0 }));
+  for (let i = 0; i < 5; i++) { const a = i * 2.4 + r, q = r * (.55 + (i % 3) * .16), l = 1 + (i * 7 % 4) * .5; k.add(taper([[cos(a) * q, -.35, sin(a) * q], [cos(a) * q * 1.05, -.5 - l * .5, sin(a) * q * 1.05], [cos(a) * q * .98, -.5 - l, sin(a) * q * .98]], () => .026, 6, 4), { m: 'thread', c: st, ao: 0 }); k.add(sph(.075, 8, 6), { m: 'thread', c: st, p: [cos(a) * q * .98, -.55 - l, sin(a) * q * .98] }); }
+  if (m === 'felt' || m === 'cloth') for (let i = 0; i < 7; i++) { const a = i * 2.4 + r * 3, q = r * .88, x = cos(a) * q, z = sin(a) * q; if (i % 3 === 2) k.add(sph(.13 + (i % 2) * .05, 9, 7), { m: 'felt', c: 0xb8acb4, c2: 0x6c6074, p: [x, .05, z], s: [1.2, .7, 1], r: [0, a, 0] }); else for (let j = 0; j < 4; j++) { const b = j * 1.6 + i, l = .2 + (j % 3) * .09; k.add(taper([[x, 0, z], [x + cos(b) * .05, l * .6, z + sin(b) * .05], [x + cos(b) * .16, l, z + sin(b) * .16]], (t) => .036 * (1 - t) + .005, 4, 4), { c: new THREE.Color(c).lerp(new THREE.Color(st), .35), c2: c }); } }
 };
 const spool = (k, h, R, c, p = [0, 0, 0], r = [0, 0, 0]) => {
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), at = (y) => new THREE.Vector3(0, y, 0).applyQuaternion(q).add(new THREE.Vector3(...p)).toArray();
@@ -149,7 +154,7 @@ export const DECOR = {
     [-.6, (k) => { hang(k, 1.1, 0xf0cf9e); k.add(lathe([[0, 1], [.12, .8], [.55, -.1], [.6, -.5], [.35, -.95], [0, -1.05]], 24), { m: 'gloss', c: 0xb8c0dc, c2: 0x8a80b4 }); for (const [x, y, q] of [[.9, -1.6, .6], [-.8, -2.6, .45]]) { k.add(lathe([[0, 1], [.12, .8], [.55, -.1], [.6, -.5], [.35, -.95], [0, -1.05]], 18), { m: 'gloss', c: 0xc4c4dc, c2: 0x9a86b4, p: [x, y, 0], s: q }); k.add(cyl(.014, .014, 4, 4), { m: 'thread', c: 0xf0cf9e, p: [x, y + q + 2, 0] }); } }],
   ],
 };
-Object.assign(DECOR, homeDecor({ ring, arc, hang, isle, starPts }), mindDecor({ ring, hang, isle, starPts }));
+Object.assign(DECOR, homeDecor({ ring, arc, hang, isle, starPts }), mindDecor({ ring, hang, isle, starPts }), newDecor({ ring, arc, hang, isle, starPts }));
 const baked = new Map();
 export function decorModel(dream, kind) {
   const set = DECOR[dream] || DECOR.quilt, i = ((kind | 0) % 6 + 6) % 6, key = `${DECOR[dream] ? dream : 'quilt'}${i}`;

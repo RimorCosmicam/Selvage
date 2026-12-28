@@ -28,6 +28,19 @@ export const DEPTH = {
   rest: [1.05, 0.95, 0.8, 0.65, 0.55],
 };
 
+// A story may be longer or shorter: _depth runs from 0 in its first place to 4 in its last, and everything between is found in between.
+const GROWS = new Set(['hp', 'bossHp']);
+// In a longer story there is time to find more, so it also has to give more back: this much more by its last place.
+export const LONG = { 5: { hp: 1, bossHp: 1 }, 6: { hp: 1.06, bossHp: 1.04 }, 8: { hp: 1.5, bossHp: 2.05 } };
+const grow = (L, i, u) => L[i] * (L[i + 1] / L[i]) ** u;
+/** How much harder the player's own blows land by now. It follows the enemies, but not what LONG adds to them. */
+export const might = (s) => { const x = s._depth ?? 0, i = Math.min(3, Math.floor(x)); return (grow(DEPTH.hp, i, x - i) / DEPTH.hp[0]) ** 0.7; };
+export const depth = (s, key) => {
+  const L = DEPTH[key], x = s._depth ?? 0, i = Math.min(3, Math.floor(x)), u = x - i;
+  if (GROWS.has(key)) return grow(L, i, u) * (LONG[s._acts]?.[key] ?? 1) ** (x / 4);
+  const v = L[i] + (L[i + 1] - L[i]) * u; return key === 'attackers' ? Math.round(v) : v;
+};
+
 // width: how far to the side it catches; lane: offset of a second needle; bend: radians it sets out wide of the aim.
 export const NEEDLES = byId([
   { id: 'darner', name: 'The Darner', desc: 'Straight, quick and even. It was made for mending.', icon: 'darner',
@@ -265,6 +278,20 @@ export const ENEMIES = byId([
   foe('cup', 'Paper Cup', 'button', 0.76, 21, 4, 1),
   foe('bag', 'Blown Bag', 'moth', 0.8, 16, 4.1, 1.2, { fly: 1.2 }),
   foe('tyre', 'Loose Tyre', 'charge', 0.88, 30, 3.2, 1.8),
+  // The Allotment
+  foe('slug', 'Fat Slug', 'button', 0.78, 21, 3.9, 1),
+  foe('cabbagewhite', 'Cabbage White', 'moth', 0.8, 16, 4.1, 1.2, { fly: 1.2 }),
+  foe('canwalker', 'Walking Can', 'sweep', 0.88, 31, 2.8, 1.8),
+  // The Scrapyard
+  foe('loosenut', 'Loose Nut', 'button', 0.76, 23, 4, 1),
+  foe('sparkplug', 'Spark Plug', 'snipper', 0.78, 27, 4.1, 1.5),
+  foe('hubcap', 'Hubcap', 'charge', 0.88, 32, 3.3, 1.8),
+  foe('fridge', 'The Old Fridge', 'bolster', 1.18, 85, 2.3, 3, { heavy: true }),
+  // The Harbour
+  foe('shrimp', 'Cross Shrimp', 'button', 0.76, 23, 4, 1),
+  foe('tern', 'Thieving Tern', 'moth', 0.82, 16, 4.4, 1.2, { fly: 1.4 }),
+  foe('buoy', 'Loose Buoy', 'hop', 0.86, 28, 3, 1.7),
+  foe('anchorman', 'Walking Anchor', 'sweep', 0.9, 35, 2.8, 2),
   // The Cornfield
   foe('weevil', 'Corn Weevil', 'button', 0.78, 22, 4.1, 1),
   foe('crow', 'Crow', 'moth', 0.8, 16, 4.3, 1.2, { fly: 1.4 }),
@@ -301,6 +328,9 @@ export const ENEMIES = byId([
   foe('dustbin', 'Dustbin', 'thimble', 0.9, 33, 2.8, 1.9),
   { id: 'hoover', name: 'The Old Vacuum Cleaner', radius: 1.3, heavy: true, boss: true },
   { id: 'lorry', name: 'The Thing With Headlights', radius: 1.5, heavy: true, boss: true },
+  { id: 'marrow', name: 'The Prize Marrow', radius: 1.6, heavy: true, boss: true },
+  { id: 'yarddog', name: 'The Yard Dog', radius: 1.5, heavy: true, boss: true },
+  { id: 'hermit', name: 'The Hermit In The Lighthouse', radius: 1.6, heavy: true, boss: true },
   { id: 'scarecrow', name: 'The Scarecrow That Got Down', radius: 1.3, heavy: true, boss: true },
   { id: 'weathercock', name: 'The Weathercock', radius: 1.3, heavy: true, boss: true },
   { id: 'toad', name: 'The Toad Who Owns The Bridge', radius: 1.6, heavy: true, boss: true },
@@ -314,6 +344,36 @@ export const ENEMIES = byId([
   foe('sporeling', 'Sporeling', 'button', 0.78, 21, 4, 1),
   foe('glowmoth', 'Lantern Moth', 'moth', 0.8, 16, 4.1, 1.2, { fly: 1.3 }),
   foe('puffer', 'Puffer', 'burst', 0.86, 28, 3.3, 1.7),
+  // The Root Cathedral
+  foe('knotling', 'Little Knot', 'button', 0.78, 21, 4, 1),
+  foe('cicada', 'Cicada', 'moth', 0.8, 16, 4.2, 1.2, { fly: 1.3 }),
+  foe('pew', 'Running Pew', 'charge', 0.94, 31, 3.2, 1.8),
+  // The Glowing Deep
+  foe('glowfry', 'Glow Fry', 'button', 0.76, 22, 4.1, 1),
+  foe('ribboneel', 'Ribbon Eel', 'charge', 0.86, 31, 3.4, 1.8),
+  foe('littlejelly', 'Small Jelly', 'lamp', 0.82, 18, 2.4, 2, { fly: 0.9 }),
+  // The Paper Sky
+  foe('cutcloud', 'Cut Out Cloud', 'button', 0.8, 22, 3.9, 1),
+  foe('paperdart', 'Paper Dart', 'moth', 0.8, 16, 4.5, 1.2, { fly: 1.4 }),
+  foe('bluntscissors', 'Blunt Scissors', 'snipper', 0.82, 28, 4.1, 1.5),
+  // The Carnival Of Masks
+  foe('smallgrin', 'Small Grin', 'button', 0.78, 23, 4, 1),
+  foe('weeper', 'Weeping Face', 'burst', 0.82, 28, 3.5, 1.7),
+  foe('crossfan', 'Cross Fan', 'spin', 0.86, 28, 3.2, 1.8),
+  // The Kaleidoscope
+  foe('loosebead', 'Loose Bead', 'button', 0.76, 23, 4.1, 1),
+  foe('prismfly', 'Prism Fly', 'moth', 0.8, 16, 4.4, 1.2, { fly: 1.3 }),
+  foe('rosette', 'Turning Rose', 'spin', 0.86, 28, 3.3, 1.8),
+  foe('threeside', 'Three Sided One', 'thimble', 0.9, 32, 2.8, 1.8),
+  // The Breakthrough
+  foe('somebodysmall', 'Somebody Small', 'button', 0.78, 23, 4.2, 1),
+  foe('eyewheel', 'Wheel Of Eyes', 'charge', 0.92, 34, 3.4, 2),
+  foe('jesterling', 'Small Jester', 'hop', 0.84, 28, 3.1, 1.7),
+  foe('singer', 'Singing Flower', 'lamp', 0.86, 20, 2.4, 2, { fly: 0.7 }),
+  // The Static
+  foe('blip', 'Blip', 'button', 0.76, 23, 4.1, 1),
+  foe('aerial', 'Loose Aerial', 'moth', 0.82, 16, 4.3, 1.2, { fly: 1.3 }),
+  foe('lostremote', 'Lost Remote', 'thimble', 0.88, 33, 2.8, 1.9),
   // The Breathing Garden
   foe('bud', 'Walking Bud', 'button', 0.78, 22, 4.1, 1),
   foe('petalwing', 'Petalwing', 'moth', 0.82, 16, 4.2, 1.2, { fly: 1.3 }),
@@ -350,6 +410,13 @@ export const ENEMIES = byId([
   foe('cube', 'Old Certainty', 'thimble', 0.92, 33, 2.8, 1.9),
   { id: 'fear', name: 'The First Fear', radius: 1.3, heavy: true, boss: true },
   { id: 'capking', name: 'The King Under The Caps', radius: 1.5, heavy: true, boss: true },
+  { id: 'rootorgan', name: 'The Organ That Grew', radius: 1.6, heavy: true, boss: true },
+  { id: 'angler', name: 'The Lamp At The Bottom', radius: 1.5, heavy: true, boss: true },
+  { id: 'papersun', name: 'The Cut Out Sun', radius: 1.5, heavy: true, boss: true },
+  { id: 'ringmaster', name: 'The Host', radius: 1.4, heavy: true, boss: true },
+  { id: 'glasswing', name: 'The Butterfly In The Tube', radius: 1.4, heavy: true, boss: true },
+  { id: 'greeter', name: 'The One Who Was Waiting', radius: 1.5, heavy: true, boss: true },
+  { id: 'television', name: 'The Channel Nobody Chose', radius: 1.5, heavy: true, boss: true },
   { id: 'lotus', name: 'The Flower That Breathes You In', radius: 1.5, heavy: true, boss: true },
   { id: 'watcher', name: 'The Eye That Never Closed', radius: 1.5, heavy: true, boss: true },
   { id: 'facade', name: 'The Face You Show', radius: 1.3, heavy: true, boss: true },
@@ -403,6 +470,12 @@ export const DREAMS = byId([
     boss: 'hoover', foes: ['oddsock'], adds: ['oddsock'], tough: 0.3, calm: 1, lesson: true, story: 'home' }, // only in the lesson
   { id: 'layby', name: 'The Lay-by', line: 'The car stopped here for one minute. You only went to smell something.', rule: 'cars',
     ruleText: 'Cars come through, first one lane, then the other. They hit anything on the road.', icon: 'layby', boss: 'lorry', foes: ['cup', 'bag', 'tyre'], adds: ['cup'], tough: 1, calm: 1 },
+  { id: 'allotment', name: 'The Allotment', line: 'Somebody grew all of this by hand, and talked to it.', rule: 'spray',
+    ruleText: 'The sprinkler goes round and round. Its water pushes everybody outwards, and knocks enemies about.', icon: 'allotment', boss: 'marrow', foes: ['slug', 'cabbagewhite', 'canwalker'], adds: ['slug'], tough: 1, calm: 1 },
+  { id: 'scrapyard', name: 'The Scrapyard', line: 'All of it belonged to somebody once. So did you.', rule: 'magnet',
+    ruleText: 'A magnet on a rail comes down near you, lifts whatever is there, and drops it at the other end.', icon: 'scrapyard', boss: 'yarddog', foes: ['loosenut', 'sparkplug', 'hubcap', 'fridge'], adds: ['loosenut'], tough: 1, calm: 0.88 },
+  { id: 'harbour', name: 'The Harbour', line: 'The boats all have names, and they all come back.', rule: 'ebb',
+    ruleText: 'The tide comes in over one half of the floor. It slows everybody, then drags them out with it.', icon: 'harbour', boss: 'hermit', foes: ['shrimp', 'tern', 'buoy', 'anchorman'], adds: ['shrimp', 'tern'], tough: 1, calm: 0.88 },
   { id: 'corn', name: 'The Cornfield', line: 'Nobody can see you in here. That was not the idea.', rule: 'whirl',
     ruleText: 'A dust devil wanders about and throws whatever it catches.', icon: 'corn', boss: 'scarecrow', foes: ['weevil', 'crow', 'hopper', 'sheaf'], adds: ['weevil', 'crow'], tough: 1, calm: 0.8 },
   { id: 'storm', name: 'The Hill In The Storm', line: 'You were always let in when it thundered.', rule: 'bolt',
@@ -422,6 +495,20 @@ export const DREAMS = byId([
     boss: 'fear', foes: ['spark'], adds: ['spark'], tough: 0.3, calm: 1, lesson: true, story: 'inward' }, // only in the lesson
   { id: 'mushroom', name: 'The Mushroom Forest', line: 'They were here before the trees. They are glad you finally looked down.', rule: 'caps',
     ruleText: 'Step on a glowing cap and it throws you high. Whatever you land on is flattened.', icon: 'mushroom', boss: 'capking', foes: ['sporeling', 'glowmoth', 'puffer'], adds: ['sporeling'], tough: 1, calm: 1 },
+  { id: 'roots', name: 'The Root Cathedral', line: 'Nobody built it. It has been standing up on purpose for nine hundred years.', rule: 'sprout',
+    ruleText: 'Some of the roots in the floor light up, and then burst out of it. The roots never move.', icon: 'roots', boss: 'rootorgan', foes: ['knotling', 'cicada', 'pew'], adds: ['knotling'], tough: 1, calm: 1 },
+  { id: 'glowing', name: 'The Glowing Deep', line: 'It is dark because nobody has touched it yet.', rule: 'glow',
+    ruleText: 'Walk over a sleeping lamp to light it. The flash stuns whatever is near, and its light slows them.', icon: 'glowing', boss: 'angler', foes: ['glowfry', 'ribboneel', 'littlejelly'], adds: ['glowfry'], tough: 1, calm: 0.88 },
+  { id: 'papersky', name: 'The Paper Sky', line: 'Up here you can see where it was glued.', rule: 'tear',
+    ruleText: 'The floor tears open along one line. Whatever stands there falls through, and comes down out of the sky.', icon: 'papersky', boss: 'papersun', foes: ['cutcloud', 'paperdart', 'bluntscissors'], adds: ['cutcloud', 'paperdart'], tough: 1, calm: 0.88 },
+  { id: 'masks', name: 'The Carnival Of Masks', line: 'Everybody is so glad you came. Nobody says who they are.', rule: 'masks',
+    ruleText: 'Now and then everybody changes masks. The grin charges, the weeping one bursts, the moon leaps.', icon: 'masks', boss: 'ringmaster', foes: ['smallgrin', 'weeper', 'crossfan'], adds: ['smallgrin'], tough: 1, calm: 0.85 },
+  { id: 'kaleido', name: 'The Kaleidoscope', line: 'One turn, and it will never look like this again.', rule: 'facets',
+    ruleText: 'Every enemy has false copies, with no shadow. In the bright slice, enemies take much more damage.', icon: 'kaleido', boss: 'glasswing', foes: ['loosebead', 'prismfly', 'rosette', 'threeside'], adds: ['loosebead', 'prismfly'], tough: 1.05, calm: 0.85 },
+  { id: 'beyond', name: 'The Breakthrough', line: 'Oh. It is you. We have been waiting for ages.', rule: 'bloom',
+    ruleText: 'The floor flowers, first in one pattern and then in the other. Do not stand where it opens.', icon: 'beyond', boss: 'greeter', foes: ['somebodysmall', 'eyewheel', 'jesterling', 'singer'], adds: ['somebodysmall'], tough: 1, calm: 0.8 },
+  { id: 'statics', name: 'The Static', line: 'This programme has been running since before you were born.', rule: 'skip',
+    ruleText: 'The picture freezes, and only you can move. Then it skips, and everybody is back where they were.', icon: 'statics', boss: 'television', foes: ['blip', 'aerial', 'lostremote'], adds: ['blip', 'aerial'], tough: 1, calm: 0.85 },
   { id: 'breath', name: 'The Breathing Garden', line: 'In. The whole garden leans. Out.', rule: 'breath',
     ruleText: 'The ground breathes in and draws everything to the middle, then breathes out.', icon: 'breath', boss: 'lotus', foes: ['bud', 'petalwing', 'seedpod', 'snapper'], adds: ['bud', 'petalwing'], tough: 1, calm: 0.85 },
   { id: 'eyes', name: 'The River Of Eyes', line: 'None of them are angry. They have only been waiting for you to look back.', rule: 'gaze',

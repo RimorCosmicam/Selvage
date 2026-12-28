@@ -1,5 +1,5 @@
 // Keepsakes: small belongings that follow the doll and fight by themselves.
-import { CAPS, DEPTH, DOLLS, KEEPSAKES } from './defs.js';
+import { CAPS, DEPTH, depth, DOLLS, might, KEEPSAKES } from './defs.js';
 import { TAU, angleDiff, clamp, dist, emit, rand, shuffle, turn, uid } from './util.js';
 import { hurt, knock } from './combat.js';
 import { clampArena } from './layout.js';
@@ -36,7 +36,7 @@ export function giveKeepsake(s, id) {
 
 // ---- harm
 // They grow with the chapters just as the needle does.
-const power = (s) => Math.pow(DEPTH.hp[s.chapter] / DEPTH.hp[0], 0.7);
+const power = (s) => might(s);
 const foes = (s) => s.enemies.filter((e) => e.spawnT <= 0 && e.hp > 0 && !e.puppet);
 const MIGHT = 1.15; // they help: how the hero is played decides a fight
 function strike(s, id, kind, e, damage, push = 1.2) {

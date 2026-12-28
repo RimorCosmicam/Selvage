@@ -32,7 +32,7 @@ class EnemyView {
   }
   reset() { this.walk = 0; this.speed = 0; this.strike = 0; this.prev = 0; this.limp = 0; this.time = 0; this.px = null; this.seed = Math.random(); this.frozen = false; this.facing = null; this.tint = 0; this.prick = 0; this.nx = 0; this.nz = 0; }
   update(e, state, dt, alpha) {
-    const g = this.group, k = alpha / 60, frozen = (state.rule?.id === 'beat' && state.rule.active) || e.stone > 0;
+    const g = this.group, k = alpha / 60, frozen = ((state.rule?.id === 'beat' || state.rule?.id === 'skip') && state.rule.active) || e.stone > 0;
     this.frozen = frozen; if (!frozen) this.time += dt;
     const ex = frozen ? 0 : (e.vx || 0) * k, ez = frozen ? 0 : (e.vz || 0) * k;
     const x = e.x + ex, z = e.z + ez;
@@ -62,17 +62,26 @@ class EnemyView {
 }
 
 export function createEnemies(scene) {
+  // The Kaleidoscope draws everybody again on the other side of the glass. A copy casts no shadow, never turns red and is easy to see through.
+  const false_ = (() => { const mats = {}, mat = (k) => (mats[k] ||= (() => { const m = makeMaterial(k); m.transparent = true; m.opacity = .46; return m; })()), free = {}; let used = [];
+    return { off() { for (const g of used) { g.o.visible = false; (free[g.type] ||= []).push(g); } used = []; },
+      put(v, x, z, turn, flip) { const g = free[v.type]?.pop() ?? (() => { const parts = {}, o = new THREE.Group(), lean = new THREE.Group(); lean.add(blueprint(v.type).spawn(mat, parts)); o.add(lean); o.traverse((q) => { q.castShadow = false; }); root.add(o); return { type: v.type, o, lean, parts }; })(); used.push(g);
+        g.o.visible = v.group.visible; g.o.position.set(x, v.group.position.y, z); g.o.rotation.set(0, turn, 0); g.o.scale.copy(v.group.scale); g.o.scale.x *= flip; const cp = (a, b) => { b.position.copy(a.position); b.rotation.copy(a.rotation); b.scale.copy(a.scale); }; cp(v.lean, g.lean); for (const k in v.parts) if (g.parts[k]) cp(v.parts[k], g.parts[k]); } }; })();
+  const copies = (state) => { false_.off(); if (state.dream !== 'kaleido' || !state.fighting) return; const a = state.layout.arenas[state.arena]; let n = 0;
+    for (const e of state.enemies) { const v = views.get(e.uid); if (!v || e.spawnT > .4 || e.stun > 0) continue; const x = v.group.position.x - a.x, z = v.group.position.z - a.z, f = v.group.rotation.y;
+      for (let k = 0; k < (e._def?.boss ? 1 : 2) && n < 26; k++, n++) { const g = (k ? -1 : 1) * TAU / 3; if (k || e._def?.boss) { const w = state.rule?.ang || 0, d = Math.atan2(x, z), q = 2 * w - d, l = Math.hypot(x, z); false_.put(v, a.x + S(q) * l, a.z + C(q) * l, 2 * w - f, -1); } else false_.put(v, a.x + x * C(g) + z * S(g), a.z - x * S(g) + z * C(g), f + g, 1); } } };
   const views = new Map(), pool = {}, root = new THREE.Group(); scene.add(root); let stamp = 0;
   const take = (type) => { const f = pool[type]; const v = f && f.length ? f.pop() : new EnemyView(type); v.reset(); v.group.visible = true; if (!v.group.parent) root.add(v.group); return v; };
   const drop = (v) => { v.group.visible = false; (pool[v.type] ||= []).push(v); };
   return {
     root, get: (uid) => views.get(uid),
     warm(types) { for (const t of types) { const v = new EnemyView(t); root.add(v.group); drop(v); } },
-    clear() { for (const v of views.values()) drop(v); views.clear(); },
+    clear() { false_.off(); for (const v of views.values()) drop(v); views.clear(); },
     update(state, dt, alpha) {
       stamp++;
       for (const e of state.enemies) { let v = views.get(e.uid); const type = e.type === 'self' && MODELS[`self_${state.dollId}`] ? `self_${state.dollId}` : e.type; if (v && v.type !== type) { drop(v); v = null; } if (!v) { v = take(type); views.set(e.uid, v); } v.stamp = stamp; v.update(e, state, dt, alpha); }
       for (const [id, v] of views) if (v.stamp !== stamp) { drop(v); views.delete(id); }
+      copies(state);
     },
     /** A guardian's marked blow has landed: play the follow-through. */
     struck(uid) { const v = views.get(uid); if (v) v.hitGround = true; },

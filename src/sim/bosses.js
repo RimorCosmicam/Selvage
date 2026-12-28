@@ -1,13 +1,13 @@
 // Guardians. Each is a repeating list of moves per phase; moves are small objects with start/tick.
 import { TAU, clamp, dist, emit, pick, rand, range, turn } from './util.js';
-import { DEPTH, DREAMS } from './defs.js';
+import { DEPTH, depth, DREAMS } from './defs.js';
 import { addHazard, addShot, diff, dropHazards, spawnEnemy, wind } from './combat.js';
 import { moveBy } from './foes.js';
 import { callBolts, signalToll, signalTrain } from './rules.js';
 import { meeting, openUp, placeWell, updateTrick } from './tricks.js';
 
 const toDoll = (s, b) => Math.atan2(s.player.x - b.x, s.player.z - b.z);
-const pause = (s) => diff(s).rest * DEPTH.pause[s.chapter] * DREAMS[s.dream].calm * (s.knots >= 6 ? 0.55 : 1);
+const pause = (s) => diff(s).rest * depth(s, 'pause') * DREAMS[s.dream].calm * (s.knots >= 6 ? 0.55 : 1);
 const inside = (s, x, z, m) => {
   const a = s.layout.arenas[s.arena], dx = x - a.x, dz = z - a.z, d = Math.hypot(dx, dz), k = d > a.radius - m ? (a.radius - m) / d : 1;
   return { x: a.x + dx * k, z: a.z + dz * k };
@@ -18,7 +18,7 @@ const line = (s, b, x, z, ang, len, width, w, extra) =>
 
 // Mark n strikes, one every `gap` seconds, then linger until the last has landed.
 const volley = (anim, n, gap, windup, fire, after = 0.3) => ({
-  start(s, b, d) { d.i = 0; d.next = 0; d.w = wind(s, windup); d.gap = gap * Math.min(1, DEPTH.wind[s.chapter] * 1.05); },
+  start(s, b, d) { d.i = 0; d.next = 0; d.w = wind(s, windup); d.gap = gap * Math.min(1, depth(s, 'wind') * 1.05); },
   tick(s, b, d) {
     while (d.i < n && d.t >= d.next) { fire(s, b, d.i, d.w, d); d.i++; d.next += d.gap; }
     b.anim = anim; b.attackT = d.t < d.w ? clamp(d.t / d.w, 0.01, 1) : 0;
@@ -103,7 +103,7 @@ const spinDash = (windup, width = 2.4) => ({
   },
 });
 const fire = (s, b, kind, a, speed, life) => {
-  const v = speed * 0.76 * diff(s).speed * DEPTH.shot[s.chapter];
+  const v = speed * 0.76 * diff(s).speed * depth(s, 'shot');
   addShot(s, kind, b.x + Math.sin(a) * b.radius, b.z + Math.cos(a) * b.radius, Math.sin(a) * v, Math.cos(a) * v, { life });
 };
 const spiral = (dur, arms, speed, kind, every = 0.25) => ({
@@ -512,6 +512,47 @@ const MOVES = {
     [drift(0.7, 2.4, 5), toll(1), tired(1.4), thump(1, 4.3), leap(0.95, 2.9), tired(1.2)],
     [toll(1), leap(0.9, 2.9), tired(1.3), toll(1), thump(0.85, 4.7), leap(0.85, 2.9), tired(1.3)],
   ],
+  marrow: [
+    [drift(0.9, 2.4, 3.2), leap(1, 3), tired(1.5), drops('clump', 'shake', 4, 0.42, 1), drift(1, 2.4, 3), thump(1, 4.2), tired(1.4)],
+    [leap(0.92, 3.1), drift(0.9, 2.6, 3), drops('clump', 'shake', 6, 0.32, 0.95), tired(1.4), thump(0.88, 4.6), spatter(2, 6, 1.7, 5.4, 'pip'), tired(1.4)],
+  ],
+  yarddog: [
+    [drift(0.8, 3.4, 4), spinDash(0.95, 2.8), claws(2, 0.7, 1), tired(1.6), drops('boltnut', 'bark', 4, 0.42, 1), tired(1.3)],
+    [claws(3, 0.6, 0.92), spinDash(0.82, 2.8), spinDash(0.75, 2.8), tired(1.7), drops('boltnut', 'bark', 7, 0.3, 0.95), gust(0.9), tired(1.2)],
+  ],
+  hermit: [
+    [drift(1.2, 2.6, 3), glare(1.15), tired(1.4), slaps(3, 0.7, 1), tired(1.3), drops('bubble', 'spit', 4, 0.42, 1), tired(1.1)],
+    [glare(1), slaps(4, 0.58, 0.9), tired(1.4), flames(2, 3, 0.95, 1.05), drift(1, 2.8, 3), drops('bubble', 'spit', 7, 0.3, 0.95), tired(1.3)],
+  ],
+  rootorgan: [
+    [drift(1, 2.4, 3.6), chord(3, 1), tired(1.5), strokes(2, 0.75, 1.05), tired(1.2), thump(1, 4.2), tired(1.3)],
+    [chord(4, 0.92), strokes(3, 0.6, 1), tired(1.5), spiral(2, 3, 5.2, 'note'), drift(1, 2.6, 3.4), chord(4, 0.88), tired(1.4)],
+  ],
+  angler: [
+    [drift(0.8, 2.8, 4.5), spinDash(0.98, 2.8), tired(1.5), drops('bubble', 'spit', 4, 0.42, 1), pulse(1.8, 3.6, 4.4), tired(1.4)],
+    [spinDash(0.85, 2.8), spinDash(0.78, 2.8), tired(1.5), pulse(1.6, 4, 4.8), spiral(2, 3, 5.2, 'bubble'), tired(1.4)],
+  ],
+  papersun: [
+    [drift(0.9, 2.8, 4), flames(2, 5, 0.9, 1.05), tired(1.4), glide(0.8), petals(1.05), tired(1.3)],
+    [flames(3, 5, 0.78, 1), glide(0.7), tired(1.3), spatter(2, 7, 1.8, 5.6, 'ray'), petals(0.95), leap(0.95, 3), tired(1.4)],
+  ],
+  ringmaster: [
+    [drift(0.8, 3, 4), cuts(3, 0.7, 0.95), tired(1.4), drops('maskling', 'throw', 4, 0.42, 1), leap(0.98, 2.9), tired(1.4)],
+    [cuts(4, 0.58, 0.86), spinDash(0.8, 2.6), tired(1.4), drops('maskling', 'throw', 7, 0.3, 0.95), petals(0.95), leap(0.9, 3), tired(1.4)],
+  ],
+  glasswing: [
+    [glide(0.9), spiral(2, 3, 5, 'shard'), tired(1.4), drift(0.8, 3, 5), petals(1.05), sweep(2, 0.75, 1), tired(1.4)],
+    [petals(0.95), glide(0.7), spiral(2.4, 4, 5.2, 'shard'), tired(1.3), sweep(3, 0.6, 0.9), drops('shard', 'shake', 7, 0.3, 0.95), tired(1.4)],
+  ],
+  greeter: [
+    [drift(1, 2.8, 3.6), petals(1.05), blooms(6, 0.22, 1), tired(1.5), spiral(2, 3, 5, 'glyph'), tired(1.4)],
+    [blooms(8, 0.18, 0.95), hour(6, 0.34, 0.95), tired(1.4), petals(0.92), spiral(2.4, 4, 5.2, 'glyph'), drift(1, 3, 3.4), tired(1.3)],
+    [page(4, 0.25, 1.1), petals(0.9), blooms(9, 0.16, 0.95), tired(1.5), hour(7, 0.3, 0.9, -1), spiral(2, 4, 5.4, 'glyph'), tired(1.3)],
+  ],
+  television: [
+    [drift(0.8, 2.6, 5), glare(1.1), tired(1.4), page(4, 0.28, 1.1), tired(1.2), thump(1, 4.2), tired(1.2)],
+    [glare(0.98), page(5, 0.22, 1), tired(1.4), spatter(3, 6, 1.8, 5.6, 'glyph'), leap(0.92, 3.1), strokes(3, 0.55, 0.95), tired(1.4)],
+  ],
   // It stays where it is. It has been shut for a long time.
   frontdoor: [
     [tired(0.8), post(3, 3, 0.9, 6), tired(1.1), porch(4, 0.55, 1), listen(4.2), rattle(1), tired(1)],
@@ -599,7 +640,7 @@ function callAdds(s, b, dt) {
   if (adds >= 4) { b._addT = 1; return; }
   const needy = s.tutorial || s.kitId === 'sew' || s.kitId === 'swing';
   b._addT = (needy ? 7 : 13) * (s.knots >= 6 ? 0.8 : 1);
-  const n = needy ? 2 : 1 + (s.chapter > 2 ? 1 : 0), base = rand(s) * TAU, from = DREAMS[s.dream].last ? DREAMS[pick(s, s.route)] : DREAMS[s.dream], type = pick(s, from.adds); // the last one calls on every dream that was crossed
+  const n = needy ? 2 : 1 + (s._depth > 2 ? 1 : 0), base = rand(s) * TAU, from = DREAMS[s.dream].last ? DREAMS[pick(s, s.route)] : DREAMS[s.dream], type = pick(s, from.adds); // the last one calls on every dream that was crossed
   for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) {
     const a = base + i * 0.5 + k * 0.8, at = inside(s, b.x + Math.sin(a) * 4.5, b.z + Math.cos(a) * 4.5, 1.2);
     if (dist(at, s.player) < 4) continue;

@@ -24,8 +24,6 @@ const EARNED = [
   def('doll', 'modern', 'Beat the King Under The Caps.', (m) => m.slain.includes('capking')),
   def('doll', 'sleeper', 'Go down 2 times, however far you get.', (m) => sits(m) >= 2),
   def('doll', 'astronaut', 'Understand 4 different places on the way in.', (m) => m.memories.filter((id) => DREAMS[id].story === 'inward').length >= 4),
-  def('dream', 'stairs', 'Go down 2 times, however far you get.', (m) => sits(m) >= 2),
-  def('dream', 'roofs', 'Set off for home 2 times, however far you get.', (m) => walks(m) >= 2),
   def('dream', 'piano', 'Finish 2 runs, however they end.', (m) => m.runs >= 2),
   def('dream', 'station', 'Find 7 different memories.', (m) => m.memories.length >= 7),
   def('dream', 'garden', 'Find 9 different memories.', (m) => m.memories.length >= 9),
@@ -58,7 +56,7 @@ export function normaliseMeta(any) {
   const count = (v, max = 1e9) => (Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
   const ids = (list, ok) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string' && ok(id)))] : []);
   m.runs = count(any.runs); m.wins = Math.min(count(any.wins), m.runs); m.knots = count(any.knots, KNOTS.length);
-  m.bestPull = count(any.bestPull); m.farthest = count(any.farthest, 4);
+  m.bestPull = count(any.bestPull); m.farthest = count(any.farthest, 7);
   m.unlocked = ids(any.unlocked, (id) => Object.values(BOOK).some((b) => Object.hasOwn(b, id)));
   m.seen = ids(any.seen, (id) => Object.hasOwn(DREAMS, id));
   m.bestTime = Number.isFinite(any.bestTime) && any.bestTime > 0 ? any.bestTime : null;

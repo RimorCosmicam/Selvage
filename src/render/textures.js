@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { rng } from './shared.js';
 import { HOMEFIBRE, homeFloors } from './homefloors.js';
 import { MINDFIBRE, mindFloors } from './mindfloors.js';
+import { NEWFIBRE, newFloors } from './newfloors.js';
 
 const canvas = (s) => { const c = document.createElement('canvas'); c.width = c.height = s; return c; };
 const TAU = Math.PI * 2;
@@ -381,8 +382,8 @@ const FLOORS = {
     for (let i = 0; i < 40; i++) { const a = r() * TAU, q = 230 + r() * 260; A.fillStyle = css(0xf0cf9e, .55); star(A, 500 + Math.cos(a) * q, 500 + Math.sin(a) * q, 5 + r() * 6, 5, .45, r()); A.fill(); }
   },
 };
-Object.assign(FLOORS, homeFloors({ groove, line, circ, css, mix, star, scrawl }), mindFloors({ groove, line, circ, css, mix, star }));
-const FIBRE = { ...HOMEFIBRE, ...MINDFIBRE, theatre: 'paper', quilt: 'felt', papersea: 'paper', musicbox: 'paper', wardrobe: 'cloth', attic: 'paper', letter: 'paper', eyelid: 'felt', garden: 'paper', globe: 'paper', piano: 'paper', station: 'paper' };
+Object.assign(FLOORS, homeFloors({ groove, line, circ, css, mix, star, scrawl }), mindFloors({ groove, line, circ, css, mix, star }), newFloors({ groove, line, circ, css, mix, star }));
+const FIBRE = { ...HOMEFIBRE, ...MINDFIBRE, ...NEWFIBRE, theatre: 'paper', quilt: 'felt', papersea: 'paper', musicbox: 'paper', wardrobe: 'cloth', attic: 'paper', letter: 'paper', eyelid: 'felt', garden: 'paper', globe: 'paper', piano: 'paper', station: 'paper' };
 
 /** Returns { map, normalMap, dispose } for a dream's arena top. */
 let boardsNormal = null; // shared by every scene of the theatre and never thrown away
@@ -394,11 +395,11 @@ export function floor(dream, hi = true, scene = 0) {
   H.fillStyle = '#b0b0b0'; H.fillRect(0, 0, 1000, 1000);
   FLOORS[dream](A, H, r, scene);
   const f = tile(FIBRE[dream] || 'felt');
-  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'multiply'; A.globalAlpha = .75;
+  A.setTransform(1, 0, 0, 1, 0, 0); A.globalCompositeOperation = 'multiply'; A.globalAlpha = dream === 'mirrors' ? 0 : .75; // glass has no grain
   A.fillStyle = A.createPattern(f.canvas, 'repeat'); A.fillRect(0, 0, S, S);
   if (stage && boardsNormal) { const map = tex(a, true, false); return { map, normalMap: boardsNormal, dispose() { map.dispose(); } }; }
   const hh = readHeight(h), k = f.size - 1;
-  for (let y = 0; y < HS; y++) for (let x = 0; x < HS; x++) hh[y * HS + x] += (f.height[(y & k) * f.size + (x & k)] - .5) * .22;
+  for (let y = 0; y < HS; y++) for (let x = 0; x < HS; x++) hh[y * HS + x] += (f.height[(y & k) * f.size + (x & k)] - .5) * (dream === 'mirrors' ? 0 : .22);
   const map = tex(a, true, false), normalMap = tex(toNormal(hh, HS, 3.2), false, false);
   if (stage) boardsNormal = normalMap;
   return { map, normalMap, dispose() { map.dispose(); if (!stage) normalMap.dispose(); } };
