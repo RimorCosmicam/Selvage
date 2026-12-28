@@ -31,51 +31,7 @@ export const LULLABY = {
   ],
 };
 
-// ---------------------------------------------------------------- the band
-// Sixteen steps to a bar. x loud, o soft.
-// k kick, s snare, h closed hat, o open hat, r rim, c shaker, t low drum
-export const DRUMS = {
-  stroll:  { k: 'x.....o...x.....', r: '....x.......x...', c: 'o.x.o.x.o.x.o.xo' },
-  lofi:    { k: 'x......x..x.....', s: '....o.......o..o', h: 'x.o.x.oox.o.x.o.' },
-  bossa:   { k: 'x..ox..ox..ox..o', r: 'x..x..x...x..x..', c: 'xoooxoooxoooxooo' },
-  dub:     { k: '........x.......', r: '........x..o..o.', h: '..x...x...x...xo', c: 'o...o...o...o...' },
-  shuffle: { k: 'x.......x.o.....', s: '....o..o....o..o', h: 'x..ox..ox..ox..o' },
-  brush:   { k: 'x.........o.....', r: '............x...', c: 'x...x.oox...x.oo' },
-  trip:    { k: 'x..o......x.....', s: '....x.......x...', h: 'o.o.o.ooo.o.o.o.' },
-  house:   { k: 'x...x...x...x...', c: 'o.o.o.o.o.o.o.oo', o: '..o...o...o...o.' },
-  funk:    { k: 'x.x...x...x..x..', s: '....x..o.o..x..o', h: 'xoxoxoxoxoxoxo..', o: '..............x.' },
-  break:   { k: 'x.x.......xx....', s: '....x..o.o..x..o', h: 'x.x.x.x.x.x.x.x.', o: '..............o.' },
-  disco:   { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.oox.oox.oox.oo', o: '..x...x...x...x.' },
-  samba:   { k: 'x..ox..ox..ox..o', s: 'o..x..o.x..x.o..', c: 'xooxxooxxooxxoox', t: '......x.......xx' },
-  steppers:{ k: 'x...x...x...x...', r: '......x..x....x.', s: '........x.......', h: 'x.xxx.xxx.xxx.xx' },
-  swing:   { k: 'x...o...x...o...', s: '....x..o....x.oo', h: 'x...x..ox...x..o', o: '....o.......o...' },
-  train:   { k: 'x.....x.x.....x.', s: 'ooxoooxoooxoooxo', h: '..x...x...x...x.' },
-  stomp:   { k: 'x..x..x.x..x....', s: '....x.......x..o', h: 'x.x.x.x.x.x.x.xx', t: '..............xx' },
-  drive:   { k: 'x...x...x..xx...', s: '....x.......x.o.', h: 'xoxoxoxoxoxoxoxo', o: '..x.......x.....' },
-  heavy:   { k: 'x..x......x..x..', s: '........x......o', h: 'x.xxx.xxx.xxx.xx', t: 'x.....x.....x.x.' },
-  heart:   { k: 'x..o........x..o', t: '........o.......', c: '....o.......o.o.' },
-  circle:  { k: 'x.....x...x.....', t: '..x.x..x..x.x.xx', c: 'xoxoxoxoxoxoxoxo', r: '....x.......x...' },
-  acid:    { k: 'x...x...x...x...', h: 'oxoxoxoxoxoxoxox', o: '..x...x...x...x.', r: '...x..x....x..x.', s: '....o.......x...' },
-  jungle:  { k: 'x.x.......x..x..', s: '....x..x.x..x..x', h: 'xoxxxoxxxoxxxoxx', t: '..............x.' },
-  // Only the outline: what is really played is in breaks.js.
-  amen:    { k: 'x.x.......xx....', s: '....x..o.o..x..o', h: 'x.x.x.x.x.x.x.x.', o: '..........x.....' },
-  gallop:  { k: 'x..ox..ox..ox.oo', s: '....x.......x...', h: 'x...x...x...x...', o: '..o...o...o...o.' },
-};
-
-// R root, O the root above, 5 fifth, 7 seventh, 3 third, a: a half step below where the next bar begins. Capitals and
-// digits ring until the next note; a comma cuts them short.
-export const BASS = {
-  walkin: 'R,....R,5,..O,..', lazy: 'R...,.R,..5,..7,', bossa: 'R..5,.R.O..5,.a,', dub: 'R..R,.....O,7,5,', soul: 'R,..R,O,..5,7,a,',
-  amble: 'R...5...O...5.a,', deep: 'R.....,...7,O...', offbeat: '..R,..R,..O,..5,',
-  funk: 'R,.O,.R,.R,7,.5,', slap: 'R,R,..O,..7,O,a,', disco: 'R,O,R,O,R,O,R,O,', octaves: 'R,.OR,.O5,.O7,.O', samba: 'R..5,.5,R..O,.5,',
-  steps: 'R,R,..R,R,O,..7,', swing: 'R...3...5...a...', chug: 'R,R,R,O,R,R,7,5,', growl: 'R..R,.R,.,O,7,a,', march: 'R,..R,..R,..5,a,', gallop: 'R,RRR,RRO,OO7,75', stalk: 'R...a,R.....7,5,',
-};
-// When the chords are struck. x short, L long.
-export const COMP = {
-  sit: 'L.........x.....', push: '...x..L....x....', off: '..x...x...x...x.', skank: '....x.......x...', chop: '..x..x....x..x..', bossa: 'x..x...x..x..x..', charleston: 'x.....x.........',
-  stab: 'x..x..x.........', wah: '..xx.x..x.xx.x.x', held: 'L...............', pump: '..x...x...x...xx', hit: 'x.....x.....x...',
-};
-
+// What the grooves (drums, bass, comp) mean is in breaks.js and played.js.
 const w = (bpm, swing, scale, chords, drums, bass, comp, chordy, lead, hook, more = {}) => ({ bpm, swing, scale, chords, drums, bass, comp, chordy, lead, hook, octave: 1, pad: 0.5, dark: 700, ...more });
 // Hooks are [step, scale degree] over two bars. Walking, most of them are the lullaby with a limp of its own.
 const DREAM = {
@@ -173,10 +129,10 @@ const DREAM = {
     walk: w(68, 0.06, LYDIAN, [0, 0, 1, 1], 'heart', 'deep', 'held', 'choir', 'bowl', [[0, 7], [8, 6], [14, 4], [20, 5], [28, 4]], { pad: 1, dark: 680, air: [240, 900, 0.05] }),
     fight: w(104, 0.08, DORIAN, [0, 0, 3, 3], 'circle', 'samba', 'bossa', 'kalimba', 'flute', [[0, 7], [3, 6], [6, 4], [8, 5], [11, 4], [14, 2], [16, 4], [20, 7], [22, 8], [26, 7], [28, 4]], { dark: 620, air: [240, 900, 0.03] }),
     boss: w(112, 0.06, HIJAZ, [0, 1, 0, 6], 'circle', 'gallop', 'stab', 'choir', 'buzz', [[0, 7], [2, 8], [3, 7], [6, 5], [8, 4], [12, 2], [14, 1], [16, 0], [18, 1], [20, 2], [24, 4], [28, 1]], { octave: 0, dark: 520, air: [240, 900, 0.03] }) },
-  eyes: { root: 51, // now somebody is looking
-    walk: w(78, 0.18, WHOLE, [0, 1, 0, 2], 'trip', 'stalk', 'push', 'rhodes', 'glass', [[0, 6], [4, 5], [8, 3], [14, 4], [18, 3], [24, 1], [28, 2]], { pad: 0.9, dark: 520, air: [600, 1300, 0.02] }),
-    fight: w(112, 0.12, HIJAZ, [0, 0, 1, 0], 'break', 'soul', 'wah', 'clav', 'buzz', [[0, 7], [3, 5], [4, 4], [6, 2], [8, 1], [12, 0], [16, 4], [18, 5], [19, 4], [22, 2], [26, 1], [28, 0]], { octave: 0, dark: 520 }),
-    boss: w(122, 0.08, HIJAZ, [0, 1, 0, 1, 3, 1, 6, 0], 'acid', 'octaves', 'stab', 'organ', 'acid', [[0, 0], [2, 1], [3, 2], [6, 4], [8, 5], [11, 4], [12, 2], [16, 7], [18, 5], [19, 4], [22, 2], [26, 1], [28, 0]], { octave: 0, dark: 480 }) },
+  eyes: { root: 51, // a slow river, and somebody looking up out of it
+    walk: w(84, 0.18, HIJAZ, [0, 0, 1, 0, 3, 1, 6, 0], 'trip', 'soul', 'push', 'pluck', 'buzz', [[0, 4], [4, 5], [6, 4], [8, 2], [12, 1], [15, 2], [16, 0], [22, 1], [24, 2], [28, 4]], { octave: 0, pad: 0.9, dark: 560, air: [600, 1300, 0.02] }),
+    fight: w(134, 0.05, HIJAZ, [0, 0, 1, 0, 0, 3, 1, 6], 'jungle', 'gallop', 'stab', 'clav', 'violin', [[0, 7], [2, 7], [3, 8], [6, 7], [8, 5], [10, 4], [11, 5], [14, 7], [16, 4], [18, 5], [19, 4], [20, 2], [22, 1], [24, 2], [27, 1], [28, 0]], { octave: 0, dark: 560 }),
+    boss: w(140, 0.04, HIJAZ, [0, 1, 0, 1, 3, 1, 6, 0], 'gallop', 'chug', 'hit', 'organ', 'buzz', [[0, 0], [2, 1], [3, 2], [6, 4], [8, 5], [11, 4], [12, 2], [16, 7], [18, 5], [19, 4], [22, 2], [26, 1], [28, 0]], { octave: 0, dark: 480 }) },
   mirrors: { root: 56, // every phrase answered the wrong way up
     walk: w(88, 0.04, HARMONIC, [0, 5, 3, 4], 'brush', 'amble', 'charleston', 'piano', 'ice', [[0, 7], [3, 6], [6, 4], [12, 2], [16, 0], [19, 1], [22, 3], [28, 5]], { pad: 0.6, dark: 640 }),
     fight: w(122, 0.05, HARMONIC, [0, 3, 0, 4], 'disco', 'disco', 'chop', 'clav', 'ice', [[0, 7], [2, 4], [3, 7], [6, 6], [8, 4], [10, 2], [14, 0], [16, 0], [18, 3], [19, 0], [22, 1], [24, 3], [26, 5], [30, 7]], { dark: 620 }),
@@ -247,4 +203,6 @@ const DREAM = {
 export const TRACKS = {
   shop: { ...w(90, 0.24, MIXOLYDIAN, [0, 6, 3, 0], 'bossa', 'bossa', 'bossa', 'rhodes', 'box', [[0, 4], [3, 2], [6, 4], [10, 5], [18, 4], [22, 2], [26, 0]]), root: 60, octave: 0, kind: 'walk' },
 };
-for (const [id, { root, ...three }] of Object.entries(DREAM)) for (const [kind, t] of Object.entries(three)) TRACKS[`${id}.${kind}`] = { ...t, root, kind };
+// Walking is as slow as it likes. A fight is a fight, and a guardian is one more notch.
+const PACE = { walk: (b) => b, fight: (b) => Math.min(152, Math.max(118, b * 1.07)), boss: (b) => Math.min(160, Math.max(128, b * 1.08)) };
+for (const [id, { root, ...three }] of Object.entries(DREAM)) for (const [kind, t] of Object.entries(three)) TRACKS[`${id}.${kind}`] = { ...t, root, kind, bpm: t.chop ? t.bpm : Math.round(PACE[kind](t.bpm)) };

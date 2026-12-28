@@ -542,3 +542,11 @@ The game is one HTML file. Each app is a thin window around it, and the page tal
 - The Kaleidoscope's false copies never have a shadow and never turn red.
 - Every map has three pieces in `ui/scores.js` that must work in both soundtracks. The drums of The Breakthrough are written bar by bar in `ui/breaks.js`, a small pattern language (sliced breaks, `~rev`, `~stut4`, ratchets); `T.chop` names the form. `band.js` plays them on the recorded kit, `audio.js` on made drums.
 - The Breakthrough is space and magic: star charts, moons, planets, rune stones, a guardian with an eclipse for a head. No clowns, no faces watching.
+
+## THE MUSIC, PLAYED AND NOT PROGRAMMED (1.2)
+- `ui/scores.js` says what a piece is (tempo, scale, chords, tune, and the names of a groove, a bass and a hand). `ui/played.js` arranges it: `compose(id, T)` writes every bar for every player (`hits, bass, chords, strings, lead, second, run`), always the same for the same name. `ui/band.js` (recorded) and `made()` in `ui/audio.js` (Classic) both perform those pages.
+- A piece has a form (`FORMS`): the tune told, told again with ornaments and an answer, taken away over other chords, a rest or a solo, a build, and home. Chords and strings move by the smallest step; the bass leans where the kick is; every note carries its own loudness, length, slur, grace note and place in time.
+- Drums: `ui/breaks.js`. `GROOVES` has two breaks of two bars for each groove, cut into slices and put back differently every bar, with turns, fills and pickups. Grooves marked `cut` are choked and dusty like a sampled break; the others ring.
+- Walking, fighting and the guardian of one place are one piece of music. `setScore(id, live)` asks for the next one, `bridge()` in `played.js` writes the bar between (a pickup and a climbing bass into a fight, one last blow and slowing down out of it), and the change lands on the beat. A guardian at half health sends the piece to its last section. `entries` keeps a second fight from starting with the same bar. The music player never bridges.
+- Speeds: `PACE` in `scores.js` keeps every fight at 118 or more and every guardian at 128 or more.
+- `ui/dancers.js`: what bounces in the music player, a set for every place. A new place needs a line in `SETS`.

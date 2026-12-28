@@ -639,7 +639,7 @@ function callAdds(s, b, dt) {
   if (b._addT > 0) return;
   if (adds >= 4) { b._addT = 1; return; }
   const needy = s.tutorial || s.kitId === 'sew' || s.kitId === 'swing';
-  b._addT = (needy ? 7 : 13) * (s.knots >= 6 ? 0.8 : 1);
+  b._addT = (needy ? 7 : 13) * (s.knots >= 6 ? 1.35 : 1);
   const n = needy ? 2 : 1 + (s._depth > 2 ? 1 : 0), base = rand(s) * TAU, from = DREAMS[s.dream].last ? DREAMS[pick(s, s.route)] : DREAMS[s.dream], type = pick(s, from.adds); // the last one calls on every dream that was crossed
   for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) {
     const a = base + i * 0.5 + k * 0.8, at = inside(s, b.x + Math.sin(a) * 4.5, b.z + Math.cos(a) * 4.5, 1.2);

@@ -3,6 +3,7 @@ import { DREAMS } from '../sim/index.js';
 import { STORIES } from '../story.js';
 import { planFor } from './band.js';
 import { cover } from './covers.js';
+import { dancers } from './dancers.js';
 import { h, svg } from './dom.js';
 import { TRACKS } from './scores.js';
 
@@ -16,7 +17,7 @@ const ICON = {
 const icon = (name) => svg('0 0 24 24', `sv-ico ${name}`, `<path d="${ICON[name]}"/>`);
 const line = (name, d) => svg('0 0 24 24', `sv-ico line ${name}`, `<path d="${d}"/>`);
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const HOPS = 18; // buttons on the thread
+const HOPS = 18; // dancers on the line, from the place whose music is on
 
 /** `music` is the audio side: listen, hold, seek, track, levels. */
 export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
@@ -35,6 +36,7 @@ export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
   const flow = h('div', { class: 'sv-flow', role: 'group', 'aria-label': 'Records' });
   const name = h('h2', { 'aria-live': 'polite' }), about = h('p', { class: 'sv-about' });
   const songs = h('ol', { class: 'sv-songs' });
+  let troupe = null;
   const hops = Array.from({ length: HOPS }, () => h('i'));
   const nowArt = h('img', { class: 'sv-now-art', alt: '' }), nowName = h('b', { 'aria-live': 'polite' }), nowFrom = h('span'), cast = h('small');
   const at = h('span', { class: 'sv-time' }, '0:00'), of = h('span', { class: 'sv-time' }, '0:00');
@@ -145,6 +147,8 @@ export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
     for (const [id, b] of Object.entries(rows)) { b.classList.toggle('on', id === now?.id); if (id === now?.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
     for (const [id, s] of Object.entries(sleeves)) s.classList.toggle('on', id === now?.album.id);
     const a = now?.album ?? front;
+    if (troupe !== a.id) { troupe = a.id; const d = dancers(a.id); hops.forEach((e, i) => { e.style.backgroundImage = d[i % d.length]; }); el.style.setProperty('--dancer', d[0]); }
+    el.style.setProperty('--now', cover(a.id).tint);
     nowArt.src = cover(a.id).url; nowName.textContent = now ? now.name : 'Nothing playing'; nowFrom.textContent = now ? a.name : 'Pick a record';
     cast.textContent = '';
     if (now && TRACKS[now.id]) { const p = planFor(now.id, TRACKS[now.id]), who = [...new Set([p.lead, p.chord, p.bass, p.second])].map((w) => NAMES[w] ?? w); cast.textContent = music.recorded() ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : 'Played by the first band, made of tones'; }

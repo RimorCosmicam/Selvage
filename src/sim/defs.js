@@ -943,10 +943,10 @@ export const KEEPSAKES = byId([
 ]);
 
 export const KNOTS = [
-  { level: 1, name: 'Heavier Blows', desc: 'From the fourth dream on, marked strikes and elites take 2 hearts. Every knot also makes all enemies a little tougher and quicker.' },
+  { level: 1, name: 'Heavier Blows', desc: 'Late in a run, marked strikes and elites take 2 hearts. Every knot also makes all enemies a little tougher and quicker.' },
   { level: 2, name: 'Uneasy Felt', desc: 'Enemies move 10% faster and rest less between attacks.' },
   { level: 3, name: 'Cold Shops', desc: 'Everything costs 30% more, hearts are harder to find, and you heal less after fights and guardians.' },
-  { level: 4, name: 'Old Grudges', desc: 'There is an elite in every group, and heavier blows begin in the third dream.' },
+  { level: 4, name: 'Old Grudges', desc: 'There is an elite in every group, and heavier blows begin earlier in the run.' },
   { level: 5, name: 'Lost Stuffing', desc: 'You start with 1 heart fewer.' },
   { level: 6, name: 'Restless Guardians', desc: 'Guardians pause for less time, and call fewer small enemies.' },
   { level: 7, name: 'Last Breath', desc: 'Every enemy leaves a ring behind that closes a moment later.' },

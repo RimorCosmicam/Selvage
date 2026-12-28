@@ -2,8 +2,8 @@
 // the New one hands the same tunes to band.js, which plays them on recorded instruments.
 import { createBand } from './band.js';
 import { STORIES } from '../story.js';
-import { breakBar } from './breaks.js';
-import { BASS, COMP, DRUMS, LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
+import { barsIn, bookOf, bridge as between } from './played.js';
+import { LULLABY, MOTIF, SCORES, TRACKS } from './scores.js';
 
 const FX_VOICES = 36;
 const MUSIC_VOICES = 120;
@@ -119,7 +119,10 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     };
     return true;
   }
+  let stretch = 1; // how long the made players hold a note, against how long they would by themselves
   function tone(f, o) {
+    if (o.t < ctx.currentTime) o = { ...o, t: ctx.currentTime };
+    if (stretch !== 1 && o.dest === song) o = { ...o, d: o.d * stretch };
     const osc = ctx.createOscillator();
     osc.type = o.type || 'sine';
     osc.frequency.setValueAtTime(f, o.t);
@@ -128,6 +131,7 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     return voice(osc, o);
   }
   function noise(o) {
+    if (o.t < ctx.currentTime) o = { ...o, t: ctx.currentTime };
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer; src.loop = true;
     src.loopStart = rand(0, 1.2);
@@ -567,7 +571,7 @@ export function createAudio({ context, load = fetchMusic } = {}) {
 
   // ------------------------------------------------------------------ music
   let score = SCORES.menu, scoreId = 'menu';
-  let depth = 0, step = 0, nextTime = 0, phrases = null, solo = [], hard = false, caught = false, stutter = 0, nextStutter = 0, lastNote = null, pad = null;
+  let depth = 0, step = 0, nextTime = 0, phrases = null, want = null, way = null, hard = false, struck = false, caught = false, stutter = 0, nextStutter = 0, lastNote = null, pad = null;
 
   const degree = (deg, octave = 0) => {
     const n = score.scale.length;
@@ -735,8 +739,14 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     },
   });
 
-  function setScore(id) {
-    if (id === scoreId && phrases) return;
+  const entered = {}, dreamOf = (id) => id.split('.')[0];
+  // Where a piece is taken up. A second fight in the same place does not start with the same bar as the first, and a walk goes on.
+  const entry = (id) => { const doors = bookOf(id, TRACKS[id]).entries, k = entered[id] ?? 0; entered[id] = k + 1; return doors[k % doors.length] * 16; };
+  /** live: the game is running, so walking, fighting and the guardian lead into each other on the beat instead of cutting. */
+  function setScore(id, live) {
+    if (id === scoreId && phrases) { if (want && want.id !== id) want = null; if (way && way.id !== id) { way.id = id; way.step = entry(id); } return; }
+    if (live && phrases && score.drums && TRACKS[id] && step > 0 && !caught && dreamOf(id) === dreamOf(scoreId)) { if (way) { if (way.id !== id) { way.id = id; way.step = entry(id); } } else if (want?.id !== id) want = { id, step: entry(id) }; return; }
+    want = way = null;
     scoreId = id;
     score = TRACKS[id] ?? SCORES[id] ?? TRACKS['quilt.walk'];
     step = 0;
@@ -744,7 +754,7 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     const now = ctx.currentTime;
     nextTime = score.kind && score.kind !== 'walk' ? now + 0.05 : Math.max(nextTime, now) + 0.45;
     phrases = score.drums ? [] : compose();
-    if (score.drums) solo = improvise();
+    if (live && score.drums) entered[id] = Math.max(1, entered[id] ?? 0);
     prepareBand();
   }
   // A dream needs its three pieces at hand, so that a fight never waits for its players.
@@ -757,88 +767,73 @@ export function createAudio({ context, load = fetchMusic } = {}) {
   let recorded = false; // whether the recorded band plays the step now being scheduled
 
   // ---- the band
-  const level = (c) => (c === 'x' ? 1 : c === 'o' ? 0.42 : 0);
   const fold = (m, low, high) => { while (m > high) m -= 12; while (m < low) m += 12; return m; };
-  // Two bars made up on the spot, then played again so that it sounds meant.
-  function improvise() {
-    const cells = [[0, 3, 6, 10, 12], [0, 2, 3, 6, 11, 14], [2, 4, 6, 10, 13], [0, 4, 7, 8, 12, 14], [0, 3, 8, 11, 14]], out = [];
-    let d = pick([4, 6, 7]);
-    for (const bar of [0, 16]) for (const s of pick(cells)) { out.push([bar + s, d]); d = Math.max(0, Math.min(10, d + pick([-2, -1, -1, 1, 1, 2]))); }
-    out[out.length - 1][1] = pick([0, 2, 4]);
-    return out;
-  }
-  function hitDrums(D, i, t, loud, fill) {
-    const now = (k) => level(D[k]?.[i]) * loud * rand(0.88, 1.08);
-    let v;
-    if ((v = now('k'))) { tone(128, { t, f2: 46, glide: 0.09, d: 0.2, g: 0.3 * v, a: 0.002, dest: drums }); noise({ t, d: 0.012, g: 0.05 * v, filter: { f: 1800 }, dest: drums }); }
-    if ((v = fill ? [0, 0, 0, 0, 0, 0, 0, 0, 0.6, 0, 0.5, 0.7, 0.8, 0.6, 0.9, 1][i] * loud : now('s'))) { noise({ t, a: 0.001, d: 0.12, g: 0.17 * v, filter: { type: 'bandpass', f: 2300, f2: 1500, q: 0.5 }, dest: drums }); tone(205, { t, f2: 150, d: 0.09, g: 0.12 * v, type: 'triangle', a: 0.001, dest: drums }); }
-    if ((v = now('h'))) noise({ t, a: 0.001, d: 0.035, g: 0.085 * v, filter: { type: 'highpass', f: 7000 }, dest: drums, place: 0.2 });
-    if ((v = now('o'))) noise({ t, a: 0.002, d: 0.16, g: 0.075 * v, filter: { type: 'highpass', f: 6200 }, dest: drums, place: 0.2 });
-    if ((v = now('r'))) { tone(820, { t, f2: 700, d: 0.035, g: 0.11 * v, type: 'triangle', a: 0.001, dest: drums, place: -0.2 }); tone(1710, { t, d: 0.02, g: 0.03 * v, a: 0.001, dest: drums, place: -0.2 }); }
-    if ((v = now('c'))) noise({ t, a: 0.012, d: 0.04, g: 0.06 * v, filter: { type: 'bandpass', f: 5200, q: 0.8 }, dest: drums, place: -0.3 });
-    if ((v = now('t'))) tone(150, { t, f2: 82, d: 0.22, g: 0.2 * v, a: 0.002, dest: drums, place: -0.15 });
-  }
-  const stepTime = () => 15 / tempo();
-  // The break in ribbons: harder, shorter, and each piece spun at its own speed. The kick has been through something.
-  function hitChop({ d, v, up, rev }, t, g) {
-    v *= g * rand(0.94, 1.04);
+  // On the way from one piece to the next the time moves too: up into a fight, and slowly down out of one.
+  const stepTime = () => { if (!way) return 15 / tempo(); const u = (way.i + 1) / way.bar.steps, to = 15 / TRACKS[way.id].bpm; return way.bar.slow ? to * (0.78 + 0.34 * u) : 15 / tempo() + (to - 15 / tempo()) * Math.min(1, u * 1.4); };
+  function hitMade({ d, v, up, rev }, t, space) {
+    v *= rand(0.94, 1.05);
     const N = (o) => noise({ t, a: rev ? 0.11 : 0.001, dest: drums, ...o }), Q = (f, o) => tone(f * up, { t, a: rev ? 0.1 : 0.001, dest: drums, ...o });
-    if (d === 'k') { Q(155, { f2: 44 * up, glide: 0.07, d: 0.17, g: 0.38 * v }); Q(155, { f2: 52, glide: 0.05, d: 0.09, g: 0.09 * v, type: 'square', filter: { f: 1000 } }); N({ d: 0.01, g: 0.09 * v, filter: { f: 3000 } }); }
-    else if (d === 's') { N({ d: 0.1 / up, g: 0.25 * v, filter: { type: 'bandpass', f: 2100 * up, f2: 1500 * up, q: 0.6 } }); Q(212, { f2: 158 * up, d: 0.07 / up, g: 0.17 * v, type: 'triangle' }); Q(331, { f2: 280 * up, d: 0.04, g: 0.06 * v, type: 'square', filter: { f: 2600 } }); }
+    if (d === 'k') { Q(space ? 155 : 138, { f2: 45 * up, glide: 0.075, d: 0.18, g: 0.34 * v }); if (v > 0.5) Q(155, { f2: 52, glide: 0.05, d: 0.09, g: (space ? 0.09 : 0.05) * v, type: 'square', filter: { f: 1000 } }); N({ d: 0.01, g: 0.08 * v, filter: { f: 3000 } }); }
+    else if (d === 's') { N({ d: (v < 0.4 ? 0.05 : 0.11) / up, g: 0.22 * v, filter: { type: 'bandpass', f: 2150 * up, f2: 1500 * up, q: 0.6 } }); if (v > 0.25) Q(212, { f2: 158 * up, d: 0.07 / up, g: 0.15 * v, type: 'triangle' }); if (v > 0.6) Q(331, { f2: 280 * up, d: 0.04, g: 0.05 * v, type: 'square', filter: { f: 2600 } }); }
     else if (d === 'g') { Q(290, { f2: 48, glide: 0.045, d: 0.2, g: 0.2 * v, type: 'square', filter: { f: 2400, f2: 260, q: 2 } }); Q(250, { f2: 46, glide: 0.05, d: 0.22, g: 0.34 * v }); N({ d: 0.02, g: 0.12 * v, filter: { f: 4200 } }); }
     else if (d === 'z') Q(2600, { f2: 110, glide: 0.09, d: 0.15, g: 0.075 * v, type: 'sawtooth', filter: { type: 'bandpass', f: 2200, f2: 400, q: 1.5 } });
     else if (d === 'q') { Q(pick([1720, 2580, 3440]), { d: 0.022, g: 0.05 * v, type: 'square', filter: { f: 6000 } }); N({ d: 0.015, g: 0.05 * v, filter: { type: 'highpass', f: 5000 } }); }
-    else if (d === 'c') { N({ a: 0.002, d: 1.1, g: 0.09 * v, filter: { type: 'highpass', f: 3600, f2: 6400 } }); tone(82, { t, f2: 36, d: 0.6, g: 0.22 * v, a: 0.002, dest: drums }); }
-    else N({ a: 0.001, d: d === 'o' ? 0.13 : 0.028, g: 0.09 * v, filter: { type: 'highpass', f: 6800 * Math.min(1.3, up) }, place: 0.2 });
+    else if (d === 'c') { N({ a: 0.002, d: 1.1, g: 0.085 * v, filter: { type: 'highpass', f: 3600, f2: 6400 } }); tone(82, { t, f2: 36, d: 0.6, g: 0.18 * v, a: 0.002, dest: drums }); }
+    else if (d === 'd' || d === 'b') { N({ d: 0.2, g: 0.04 * v, filter: { type: 'highpass', f: 6600 }, place: 0.24 }); for (const f of d === 'b' ? [845, 1260] : [3130, 4470]) Q(f, { d: d === 'b' ? 0.16 : 0.09, g: 0.016 * v, type: 'square', filter: { type: 'highpass', f: 2400 }, place: 0.24 }); }
+    else if (d === 'r') { Q(820, { f2: 700 * up, d: 0.035, g: 0.11 * v, type: 'triangle', place: -0.2 }); Q(1710, { d: 0.02, g: 0.03 * v, place: -0.2 }); }
+    else if (d === 'w') { Q(1180, { d: 0.05, g: 0.06 * v, type: 'triangle', place: -0.28 }); }
+    else if (d === 'p') N({ a: 0.012, d: 0.04, g: 0.055 * v, filter: { type: 'bandpass', f: 5200, q: 0.8 }, place: -0.3 });
+    else if (d === 'y') { N({ d: 0.07, g: 0.04 * v, filter: { type: 'highpass', f: 8200 }, place: -0.25 }); N({ t: t + 0.022, d: 0.05, g: 0.025 * v, filter: { type: 'highpass', f: 9000 }, place: -0.25 }); }
+    else if (d === 'v') for (const [x, g] of [[0, 0.5], [0.011, 0.6], [0.023, 1]]) N({ t: t + x, d: x > 0.02 ? 0.1 : 0.014, g: 0.1 * v * g, filter: { type: 'bandpass', f: 1500, q: 0.9 }, place: 0.12 });
+    else if (d === 't' || d === 'T') { Q(d === 't' ? 176 : 118, { f2: (d === 't' ? 104 : 66) * up, d: 0.24, g: 0.24 * v, place: d === 't' ? 0.12 : -0.18 }); N({ d: 0.02, g: 0.06 * v, filter: { f: 2400 } }); }
+    else if (d === 'n' || d === 'm') { const f = d === 'n' ? 305 : 214; Q(f * 1.06, { f2: f * up, glide: 0.02, d: 0.13, g: 0.15 * v, type: 'triangle', place: d === 'n' ? -0.24 : -0.12 }); N({ d: 0.012, g: 0.05 * v, filter: { type: 'bandpass', f: 1800, q: 0.8 }, place: -0.2 }); }
+    else if (d === 'u') { Q(480, { f2: 400 * up, d: 0.05, g: 0.08 * v, type: 'triangle', place: 0.28 }); N({ d: 0.03, g: 0.06 * v, filter: { type: 'bandpass', f: 3100, q: 1.4 }, place: 0.28 }); }
+    else if (d === 'j') { tone(104, { t, f2: 52, glide: 0.09, d: 0.42, g: 0.26 * v, a: 0.002, dest: drums }); N({ d: 0.05, g: 0.08 * v, filter: { f: 900 } }); }
+    else N({ d: d === 'o' ? 0.17 : v < 0.35 ? 0.022 : 0.035, g: 0.085 * v, filter: { type: 'highpass', f: 6900 * Math.min(1.3, up) }, place: 0.2 });
+  }
+  // How long each made player holds a note when nobody tells them otherwise. The rest are struck, and ring as they ring.
+  // And what it takes for them to be heard over the others.
+  const REACH = { fiddle: 2.6, violin: 2, flute: 2.4, choir: 2.6, clav: 2, clarinet: 1.4, reed: 1.4, far: 1.7, melodica: 1.3, accordion: 1.3, whistle: 1.2, organ: 1.2 };
+  const HELD = { far: 0.95, clarinet: 1.05, violin: 1.1, reed: 1.2, melodica: 0.55, synth: 0.34, whistle: 0.62, fiddle: 0.5, accordion: 0.18, flute: 0.8, organ: 0.16, brass: 0.2, choir: 0.34, acid: 0.26 };
+  function made(T, b, i, t, tick, walk) {
+    const here = (list) => list.filter((e) => Math.floor(e.at + 0.001) === i), on = (e) => t + (e.at - i) * tick + (e.ms ?? 0) / 1000, loud = T.chop ? (walk ? 0.62 : 0.78) : walk ? 0.9 : T.kind === 'boss' ? 0.56 : 0.66, up = walk ? 1 : 1.35;
+    for (const q of here(b.hits)) hitMade({ ...q, v: q.v * loud }, on(q), T.chop);
+    if (b.swell && i === 0) noise({ t, a: b.steps * tick * 0.95, d: 0.08, g: 0.07, filter: { type: 'highpass', f: 3000, f2: 7000 }, dest: drums });
+    if (hard && !b.bare) noise({ t, a: 0.001, d: 0.025, g: i % 4 === 2 ? 0.034 : 0.016, filter: { type: 'highpass', f: 8200 }, dest: drums, place: -0.25 });
+    if (b.bare) return;
+    for (const e of here(b.bass)) {
+      const f = mtof(e.m), d = e.dead ? 0.04 : Math.max(0.09, e.len * tick * 0.95), g = 0.155 * e.v, w = on(e), bend = e.slide ? { f0: mtof(e.slide) } : null;
+      if (bend) { tone(bend.f0, { t: w, f2: f, glide: 0.07, d, g, a: 0.006, type: 'triangle', dest: song }); } else tone(f, { t: w, d, g, a: 0.006, type: 'triangle', dest: song });
+      tone(f, { t: w, d: d * 0.8, g: g * 0.6, a: 0.004, type: 'sawtooth', filter: { f: (walk ? 500 : 800) + 900 * e.v, f2: 220, q: 2.5 }, dest: song });
+      if (!e.dead) tone(f * 2, { t: w, d: d * 0.4, g: g * 0.42, a: 0.004, dest: song });
+    }
+    for (const e of here(b.chords)) { if (e.brushed && HELD[T.chordy]) continue; e.notes.forEach((m, k) => INSTRUMENTS[T.chordy](fold(m, 50, 74), on(e) + (e.up ? e.notes.length - k : k) * (e.ring ? 0.012 : 0.005), 0.068 * up * (REACH[T.chordy] ?? 1) * e.v * rand(0.92, 1.06) * (e.notes.length === 1 ? 1.25 : 1), e.ring && e.len > 3)); }
+    for (const e of here(b.strings)) {
+      const long = e.len * tick;
+      e.notes.slice(0, e.high ? 3 : 2).forEach((m, k) => tone(mtof(m), { t, a: Math.min(long * 0.4, walk ? 0.9 : 0.4), d: long * 0.95, g: T.pad * 0.085 * up * e.v * (k === 2 ? 0.55 : 1), type: k ? 'triangle' : 'sawtooth', filter: { f: T.dark, f2: e.rise ? T.dark * 3 : undefined }, dest: pad }));
+    }
+    if (i === 0 && !b.steps && T.air && b.n % 2 === 0) noise({ t, a: 16 * tick * 0.8, d: 16 * tick, g: T.air[2], filter: { type: 'bandpass', f: T.air[0], f2: T.air[1], q: 0.5 }, dest: song });
+    for (const e of here(b.run)) tone(mtof(e.m), { t: on(e), d: 0.16, g: 0.15 * e.v, a: 0.003, type: 'sawtooth', filter: { f: 700 + 1900 * e.v, f2: 420, q: 1.6 }, dest: song, place: 0.14 });
+    const say = (who, e, g) => {
+      const hold = HELD[who], w = on(e);
+      if (e.grace !== undefined && e.len * tick > 0.22) { stretch = hold ? 0.12 / hold : 0.4; INSTRUMENTS[who](e.grace, w - 0.055, g * 0.5); }
+      stretch = hold ? Math.min(3.2, Math.max(0.35, e.len * tick * 1.05 / hold)) : e.crisp ? 0.7 : 1;
+      INSTRUMENTS[who](e.m, w, g * (e.slur && !hold ? 0.82 : 1), false); stretch = 1;
+    };
+    for (const e of here(b.lead)) { lastNote = { m: e.m, lead: T.lead }; say(T.lead, e, 0.096 * up * (REACH[T.lead] ?? 1) * e.v); if (T.kind === 'boss' && (b.S.tune === 'riff' || b.S.tune === 'home')) INSTRUMENTS.synth(e.m - 12, on(e), 0.045 * e.v); }
+    for (const e of here(b.second)) say(walk ? 'rhodes' : T.chordy === 'clav' ? 'reed' : T.chordy, e, 0.075 * up * e.v);
   }
   function playBand(t) {
-    const T = score, i = step % 16, barNo = Math.floor(step / 16), chordAt = (b) => T.chords[b % T.chords.length], chord = chordAt(barNo);
-    const part = Math.floor(barNo / 4) % 4, last = barNo % 4 === 3, walk = T.kind === 'walk', D = DRUMS[T.drums];
-    if (i % 2) t += T.swing * stepTime();
-    if (recorded) {
-      const m = band.step(scoreId, T, { t, i, step, barNo, part, last, walk, breath: part === 2 && last && i >= 12, tick: stepTime(), chord, next: chordAt(barNo + 1), solo, hard });
-      if (m !== null) lastNote = { m, lead: T.lead };
-      if (++step % 256 === 0) solo = improvise();
-      return;
-    }
-    if (step === 0 && !walk) { noise({ t, a: 0.002, d: 1.3, g: 0.075, filter: { type: 'highpass', f: 3800, f2: 6500 }, dest: drums }); tone(88, { t, f2: 38, d: 0.6, g: 0.2, a: 0.002, dest: drums }); }
-    // The band drops out for a moment before the tune comes back.
-    const breath = part === 2 && last && i >= 12;
-    if (T.chop) { const B = breakBar(T.chop, barNo); for (const q of B.hits) if (Math.floor(q.at + 0.001) === i) hitChop(q, t + (q.at - i) * stepTime(), walk ? 0.62 : 0.98); if (B.bare) { if (++step % 256 === 0) solo = improvise(); return; } } else if (!breath) hitDrums(D, i, t, walk ? 0.8 : 1, !walk && last && part % 2 === 1);
-    if (hard && !breath) noise({ t, a: 0.001, d: 0.025, g: i % 4 === 2 ? 0.034 : 0.016, filter: { type: 'highpass', f: 8200 }, dest: drums, place: -0.25 });
-
-    // Bass: each note lasts until the next mark on its line.
-    const line = BASS[T.bass], c = line[i];
-    if (c !== '.' && c !== ',' && !(breath && i > 12)) {
-      let n = 1; while (i + n < 16 && line[i + n] === '.') n++;
-      const root = fold(degree(chord, -2), 29, 40), m = c === 'a' ? fold(degree(chordAt(barNo + 1), -2), 29, 40) - 1 : c === 'R' ? root : c === 'O' ? root + 12 : fold(degree(chord + { 3: 2, 5: 4, 7: 6 }[c], -2), root, root + 11);
-      const f = mtof(m), d = Math.max(0.09, n * stepTime() * 0.95), g = (walk ? 0.115 : 0.12) * (T.bass === 'gallop' ? 0.75 : 1) * rand(0.94, 1.05) * (i % 4 ? 0.9 : 1);
-      tone(f, { t, d, g, a: 0.006, type: 'triangle', dest: song });
-      tone(f, { t, d: d * 0.8, g: g * 0.6, a: 0.004, type: 'sawtooth', filter: { f: walk ? 750 : 1300, f2: 220, q: 2.5 }, dest: song });
-      tone(f * 2, { t, d: d * 0.4, g: g * 0.42, a: 0.004, dest: song });
-    }
-
-    // Chords, with the seventh, kept close to where the last one was.
-    const cp = COMP[T.comp][i];
-    if (cp !== '.' && !breath) for (const [k, up] of [2, 4, 6].entries()) INSTRUMENTS[T.chordy](fold(degree(chord + up, 0), 54, 68), t + k * 0.004, (walk ? 0.037 : 0.042) * rand(0.85, 1.1), cp === 'L');
-    if (i === 0) {
-      const long = 16 * stepTime();
-      for (const up of [0, 4]) tone(mtof(fold(degree(chord + up, 0), 48, 64)), { t, a: long * 0.3, d: long * 0.9, g: T.pad * 0.03, type: up ? 'triangle' : 'sawtooth', filter: { f: T.dark }, dest: pad });
-      if (T.air && barNo % 2 === 0) noise({ t, a: long * 0.8, d: long, g: T.air[2], filter: { type: 'bandpass', f: T.air[0], f2: T.air[1], q: 0.5 }, dest: song });
-    }
-
-    // The tune: twice, an answer, a stretch without it (or a solo), and once more with company.
-    const s = step % 32, rest = walk && part === 2;
-    const notes = rest ? [] : part === 2 ? solo : T.hook, n = notes.find((q) => q[0] === s);
-    if (n && !breath) {
-      const turn = part === 1 && barNo % 4 > 1 && s >= 16 ? -1 : 0, m = degree(n[1] + turn, T.octave), g = (walk ? 0.07 : 0.078) * rand(0.88, 1.06);
-      lastNote = { m, lead: T.lead };
-      INSTRUMENTS[T.lead](m, t, g);
-      if (part === 3) INSTRUMENTS[walk ? 'rhodes' : T.chordy](degree(n[1] + turn - 2, T.octave), t + 0.008, g * 0.45);
-      if (T.kind === 'boss' && part !== 2) INSTRUMENTS.synth(degree(n[1] + turn, T.octave - 1), t, g * 0.4);
-    }
-    step++;
-    if (step % 256 === 0) solo = improvise();
+    let T = score, i = step % 16;
+    const book = bookOf(scoreId, T), n = Math.floor(step / 16) % book.length;
+    // Somebody has called for the next piece. Up: at once. Down: on the next beat.
+    if (want && !way && (TRACKS[want.id].kind === 'walk' ? i % 4 === 0 : i % 2 === 0)) { way = { ...want, i: 0, bar: between(T, TRACKS[want.id], book[n].chord) }; want = null; }
+    const b = way ? way.bar : book[n], tick = stepTime(), walk = T.kind === 'walk' && !way;
+    if (way) i = way.i;
+    if (i % 2) t += T.swing * tick;
+    if (recorded) { const m = band.step(scoreId, T, { t, i, bar: b, tick, walk, hard: hard && !way }); if (m !== null) lastNote = { m, lead: T.lead }; } else made(T, b, i, t, tick, walk);
+    if (!way) { step++; return; }
+    if (++way.i >= b.steps) { scoreId = way.id; score = TRACKS[scoreId]; step = way.step; way = null; phrases = []; prepareBand(); }
   }
 
   // Phrase A is always the lullaby's opening, bent into the mode of this dream; B wanders and is new each round.
@@ -899,7 +894,7 @@ export function createAudio({ context, load = fetchMusic } = {}) {
 
   // How long a piece lasts in the player: whole rounds, about two minutes. The game itself plays on for as long as it needs.
   function lengthOf(id) {
-    const T = TRACKS[id] ?? SCORES[id], each = T.drums ? 15 / T.bpm : 30 / T.bpm, round = T.drums ? 256 : id === 'won' ? 12 * LULLABY.chords.length : T.beats * 16;
+    const T = TRACKS[id] ?? SCORES[id], each = T.drums ? 15 / T.bpm : 30 / T.bpm, round = T.drums ? barsIn(T) * 16 : id === 'won' ? 12 * LULLABY.chords.length : T.beats * 16;
     const steps = round * (id === 'won' ? 1 : Math.max(1, Math.round(115 / (round * each))));
     return { steps, of: steps * each };
   }
@@ -912,8 +907,10 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     const deep = state?.story === 'inward' && !state.tutorial && phase !== 'won' ? Math.min(1, (state.chapter || 0) / Math.max(1, (STORIES[state.story]?.acts?.length ?? 5) - 1)) : 0;
     if (deep !== depth) { depth = deep; wowDepth.gain.setTargetAtTime(deep * 0.0062, now, 1.2); echo.gain.setTargetAtTime(deep * 0.3, now, 1.2); }
     // The side arena and a guardian's second half are played harder.
-    hard = !!fight && (state.arena === 4 || (state.boss && state.boss.hp < state.boss.maxHp * 0.5));
-    setScore(!state ? listening ?? 'menu' : ['won', 'lost', 'shop', 'encounter'].includes(phase) ? phase : `${state.dream}.${!fight ? 'walk' : state.boss ? 'boss' : 'fight'}`);
+    const harder = !!fight && (state.arena === 4 || (state.boss && state.boss.hp < state.boss.maxHp * 0.5));
+    if (harder && !hard && state.boss && scoreId === `${state.dream}.boss` && !way) want = { id: scoreId, step: bookOf(scoreId, score).home * 16 }; // it is hurt: straight to the top of the piece
+    hard = harder;
+    setScore(!state ? listening ?? 'menu' : ['won', 'lost', 'shop', 'encounter'].includes(phase) ? phase : `${state.dream}.${!fight ? 'walk' : state.boss ? 'boss' : 'fight'}`, !!state);
     // When the music box catches, one tooth repeats and time holds its breath.
     const hold = phase === 'playing' && (state.rule?.id === 'beat' || state.rule?.id === 'skip') && state.rule.active;
     if (hold !== caught) {
@@ -936,8 +933,8 @@ export function createAudio({ context, load = fetchMusic } = {}) {
     recorded = players === 'ready';
     if (nextTime < now) nextTime = now + 0.05; // after a stall, carry on rather than catch up
     while (nextTime < now + LOOKAHEAD) {
+      if (score.drums) { const now = stepTime(); playStep(nextTime); nextTime += now; continue; }
       playStep(nextTime);
-      if (score.drums) { nextTime += stepTime(); continue; }
       // The last steps of every fourth bar drag a little.
       const four = score.beats * 8;
       nextTime += (30 / tempo()) * (score.tired && step % four > four - 3 ? 1 + score.tired : 1);
