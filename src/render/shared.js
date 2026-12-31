@@ -18,12 +18,14 @@ export const U = {
   uCold: { value: 0 },
   uSpot: { value: new THREE.Vector4(0, 0, 3.8, 0) }, // limelight: x, z, radius, strength
   uSet: { value: new THREE.Vector4(0, 0, 9, 0) }, // a lamp standing on the floor: x, z, radius, strength
+  uSea: { value: 0 }, // The Tide: how much daylight still comes down through the water
   uTrip: { value: new THREE.Vector4(0, 0, 0, 0) }, // The Way In: how alive the air is, how many times it is folded, its own time
   uLamp: { value: 0 }, // the Night Light widens the lit ground around it
 };
 
 export const BACKDROP_GLSL = /* glsl */`
-uniform vec2 uRes; uniform vec3 uTop, uMid, uBot, uGlow, uCam; uniform float uTime, uDark; uniform vec4 uTrip;
+uniform vec2 uRes; uniform vec3 uTop, uMid, uBot, uGlow, uCam; uniform float uTime, uDark, uSea; uniform vec4 uTrip;
+float seaNet(vec2 p){ float T=uTime*.55, v=0.; vec2 q=p*.5; for(int n=0;n<3;n++){ q=mat2(.8,.6,-.6,.8)*q*1.18+vec2(T*.3,-T*.22); v+=abs(sin(q.x+1.7*sin(q.y+T*.7+float(n)))+sin(q.y*1.1-1.3*sin(q.x*.9-T*.5))); } return pow(clamp(1.-v*.30,0.,1.),2.2); }
 vec3 tripHue(float t){ return vec3(.44,.34,.56)+vec3(.42,.32,.40)*cos(6.2832*(t+vec3(.0,.36,.62))); }
 vec3 tripGlass(vec2 p, float T){ // the end of the tube: six mirrors, and coloured glass that slides between them
   float r=length(p), s=3.14159/6., a=atan(p.y,p.x)+T*.11; a=abs(mod(a,2.*s)-s); vec2 q=vec2(cos(a),sin(a))*r*1.5+vec2(T*.055,-T*.035); float id=0., lead=1.;
@@ -65,6 +67,7 @@ vec3 backdrop(vec2 uv){
   float n = sin(q.x*1.7+sin(q.y*2.1+uTime*.06)*1.4)*sin(q.y*1.9+sin(q.x*1.3-uTime*.05)*1.6);
   c *= 1.+.10*n;
   if(uTrip.x>.004) c=tripSky(uv,c);
+  if(uSea>.004){ float a=atan(uv.x-.62-uCam.x*.002,1.35-uv.y); float s=sin(a*23.+uTime*.16)*.5+sin(a*41.-uTime*.23+1.3)*.32+sin(a*9.+uTime*.09)*.4; c+=mix(uTop,vec3(1.),.45)*smoothstep(.1,1.1,s)*smoothstep(-.1,1.05,uv.y)*uSea*.30; }
   return c*mix(1.,.16,uDark);
 }`;
 
@@ -111,7 +114,8 @@ export function patch(mat, opts = {}) {
           dk_ *= 1.-uSet.w*(1.-smoothstep(uSet.z*.55,uSet.z,distance(vWPos.xz,uSet.xy)));
           float lum_ = dot(li_,vec3(.3,.55,.15));
           ${doll ? 'dk_ *= .45;' : 'li_ = mix(li_, vec3(lum_)*vec3(.62,.76,1.02), uCold*.55);'}
-          li_ *= mix(vec3(1.), vec3(.055,.065,.11), dk_);`}
+          li_ *= mix(vec3(1.), vec3(.055,.065,.11), dk_);
+          if (uSea > .004) { float se_ = seaNet(vWPos.xz+vWPos.y*vec2(.45,-.3)); li_ *= 1.+uSea*(se_*1.5-.16); li_ += diffuseColor.rgb*mix(uTop,vec3(1.),.6)*se_*uSea*.30; }`}
           ${eye ? 'em_ += vec3(1.,.80,.50)*uDark*1.1;' : ''}
           outgoingLight = li_ + em_;
           ${noFog ? '' : `

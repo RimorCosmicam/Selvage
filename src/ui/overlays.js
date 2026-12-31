@@ -67,7 +67,7 @@ function setNote(choice, sets, kit) {
 
 export function charmCard(c, i, state, touch, onPick) {
   if (c.keepsake) return keepsakeCard(c, i, touch, onPick);
-  const max = CHARMS[c.id]?.max ?? 1;
+  const max = c.max ?? CHARMS[c.id]?.max ?? 1, grown = c.fusion && !c.isNew;
   const kind = c.fusion ? ' sv-fusion' : c.rare ? ' sv-rare' : '';
   const partners = c.fusion ? [] : (c.fusesWith ?? []);
   const parts = c.fusion ? (c.from ?? []).map(charmDef) : [];
@@ -80,16 +80,16 @@ export function charmCard(c, i, state, touch, onPick) {
       h('b', { class: 'sv-name' }, c.name),
       h('span', { class: 'sv-desc' }, c.desc),
       costLine(c.cost),
-      parts.length ? h('span', { class: 'sv-fuse' }, `Joins ${parts.map((p) => p.name).join(' and ')}`) : null,
-      partners.length ? h('span', { class: 'sv-fuse' }, `Can fuse with your ${partners.map((id) => charmDef(id).name).join(' or ')}`) : null,
+      parts.length && !grown ? h('span', { class: 'sv-fuse' }, `Joins ${parts.map((p) => p.name).join(' and ')}`) : null,
+      partners.length ? h('span', { class: 'sv-fuse' }, `Can fuse with ${partners.map((id) => charmDef(id).name).join(' or ')}`) : null,
       h('span', { class: 'sv-card-foot' },
-        c.isNew || c.fusion ? null : h('span', { class: 'sv-level' }, `Level ${c.level}`), max > 1 && !c.fusion ? pips(c.level, max) : null,
+        c.isNew ? null : h('span', { class: 'sv-level' }, `Level ${c.level} of ${max}`), max > 1 && (!c.fusion || grown) ? pips(c.level, max) : null,
         c.fusion ? null : setNote(c, state.sets, kitOf(state.dollId)))),
     key(i + 1, touch));
 }
 
 const STOPS = { shop: 'A shop on the way', encounter: 'Someone on the way' };
-export function routeDoor(d, i, touch, onPick, ruleText = d.ruleText) {
+export function routeDoor(d, i, touch, onPick, ruleText = d.ruleText, best = null) {
   return h('button', { type: 'button', class: d.danger ? 'sv-door danger' : 'sv-door', 'data-dream': d.id, style: `--i:${i}`, onclick: () => onPick(i) },
     h('span', { class: 'sv-door-icon' }, glyph(d.icon)),
     h('b', { class: 'sv-name' }, d.name),
@@ -98,7 +98,8 @@ export function routeDoor(d, i, touch, onPick, ruleText = d.ruleText) {
     h('span', { class: 'sv-door-signs' },
       d.danger ? h('span', { class: 'sv-sign harsh' }, 'Harder fights') : null,
       d.reward ? h('span', { class: 'sv-sign' }, d.reward) : null,
-      STOPS[d.stop] ? h('span', { class: 'sv-sign plain' }, STOPS[d.stop]) : null),
+      STOPS[d.stop] ? h('span', { class: 'sv-sign plain' }, STOPS[d.stop]) : null,
+      best ? h('span', { class: 'sv-sign time' }, best) : null),
     key(i + 1, touch));
 }
 
@@ -161,7 +162,7 @@ export function buildSummary(state) {
     ...(state.charms.length ? state.charms.map((c) => {
       const d = charmDef(c.id);
       return h('div', { class: 'sv-owned' }, h('span', { class: 'sv-patch', 'data-family': d.family }, glyph(d.icon)),
-        h('div', {}, h('b', {}, d.name), d.max > 1 ? pips(c.level, d.max) : null, h('p', {}, d.desc), costLine(d.cost)));
+        h('div', {}, h('b', {}, d.name), (d.max ?? 3) > 1 ? pips(c.level, d.max ?? 3) : null, h('p', {}, d.desc), costLine(d.cost)));
     }) : [h('p', { class: 'sv-quiet' }, 'No charms yet.')]),
     tied.length ? h('p', { class: 'sv-tied' }, h('b', {}, `${tied.length === 1 ? 'Knot' : 'Knots'} tied: `), tied.map((k) => k.name).join(', ')) : null,
   ].filter(Boolean);

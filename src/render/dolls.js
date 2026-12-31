@@ -6,6 +6,8 @@ import { THREAD, U, clamp, lerp, damp, smooth, angDamp } from './shared.js';
 import { styleOf } from './actors.js';
 import { PETS, PET_DEMO, PET_DEMO_TIME } from './pets.js';
 import { MINDS, MIND_DEMO, MIND_DEMO_TIME, MIND_REST, MINDTOOLS, mindEvent } from './minds.js';
+import { WORKERMODELS, WORKER_DEMO, WORKER_DEMO_TIME, WORKER_REST, WORKERTOOLS, workerEvent } from './shiftworkers.js';
+import { SWIMMERMODELS, SWIMMER_DEMO, SWIMMER_DEMO_TIME, SWIMMER_REST, SWIMMERTOOLS, swimmerEvent } from './tideswimmers.js';
 
 const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos;
 const SC = 0xf08a2c, SC2 = 0xd8741f, SC3 = 0xffc878; // everyone wears one warm orange thing
@@ -165,7 +167,7 @@ const PETTOOLS = {
   stick(p) { p.add(taper([[-.55, -.02, 0], [-.2, .03, .02], [.15, 0, -.02], [.55, .04, 0]], (t) => .058 - t * .014, 16, 8), { m: 'wood', c: 0x9a6a44, c2: 0x74482f, w: .03 }); p.add(taper([[.12, .01, 0], [.22, .12, .03], [.27, .22, .03]], (t) => .032 * (1 - t) + .012, 6, 6), { m: 'wood', c: 0x8a5a3c }); p.add(sph(.055, 10, 7), { c: 0x9ac26a, p: [.3, .26, .03], s: [.5, 1.2, .9], r: [0, 0, -.5] }); p.add(cyl(.053, .058, .012, 10), { m: 'wood', c: 0xf0d8a8, p: [-.56, -.02, 0], r: [0, 0, PI / 2] }); },
   rubberball(p) { p.add(sph(.22, 26, 18), { m: 'gloss', c: 0x3f9ac0 }); p.add(cyl(.2215, .2215, .09, 28, true), { m: 'gloss', c: 0xfff0d0 }); p.add(tor(.217, .012, 28, 5), { m: 'gloss', c: SC, p: [0, .05, 0], r: [PI / 2, 0, 0] }); p.add(tor(.217, .012, 28, 5), { m: 'gloss', c: SC, p: [0, -.05, 0], r: [PI / 2, 0, 0] }); p.add(sph(.06, 14, 8), { m: 'gloss', c: 0xffd45c, p: [0, .19, 0], s: [1, .5, 1] }); },
 };
-Object.assign(TOOLS, PETTOOLS, MINDTOOLS);
+Object.assign(TOOLS, PETTOOLS, MINDTOOLS, WORKERTOOLS, SWIMMERTOOLS);
 export function toolPart(id) { if (!TOOLS[id]) return null; if (!toolbox[id]) { const p = new Part(id); TOOLS[id](p); toolbox[id] = p.bake(); } return toolbox[id]; }
 
 /** The bear, curled up as tight as he goes: a unit ball that rolls about its x axis. */
@@ -219,7 +221,7 @@ const DOLLS = {
       for (let i = 0; i < 9; i++) { const q = v.fly * (.7 + i % 4 * .17) + i * 1.7, r = .16 + (i * 7 % 5) * .055, fall = (q * .21 + i * .13) % 1, y = lerp(.44 - fall * .4, .2 + S(q * 1.3 + i) * .22, v.flurry); P[`f${i}`].position.set(C(q) * r, y, S(q) * r); P[`f${i}`].scale.setScalar(.75 + v.flurry * .5); } } },
 };
 
-Object.assign(DOLLS, PETS, MINDS);
+Object.assign(DOLLS, PETS, MINDS, WORKERMODELS, SWIMMERMODELS);
 
 // ---------------------------------------------------------------- what each one does when it is looked at in the menu
 // Whole poses of their own, k seconds in: nothing here leans on a fight, and tools stay clear of bodies.
@@ -227,9 +229,9 @@ const ease = (a, b, k) => smooth(a, b, k), hold = (a, b, c, d, k) => smooth(a, b
 const aimTool = (P, h, o, pitch, yaw, q) => { o.rotation.x = lerp(o.rotation.x, pitch - P.ar.rotation.x - h.rotation.x, q); o.rotation.y = lerp(o.rotation.y, yaw, q); };
 const limb = (r, x, z, q) => { r.x = lerp(r.x, x, q); r.z = lerp(r.z, z, q); };
 const upQ = new THREE.Quaternion(), upV = new THREE.Vector3();
-export const DEMO_TIME = { sew: 1.9, fold: 2.1, guard: 2.7, beam: 2.4, tilt: 3.3, swing: 2.8, roll: 3.3, ...PET_DEMO_TIME, ...MIND_DEMO_TIME };
+export const DEMO_TIME = { sew: 1.9, fold: 2.1, guard: 2.7, beam: 2.4, tilt: 3.3, swing: 2.8, roll: 3.3, ...PET_DEMO_TIME, ...MIND_DEMO_TIME, ...WORKER_DEMO_TIME, ...SWIMMER_DEMO_TIME };
 // in the menu there is time to look: the arm is held out a little, [out, lean, roll], so that a tool touches nobody
-const REST = { sew: [-.38, -.2, 0], beam: [-.3, -.75, 0], tilt: [-.12, .1, 0], swing: [-.42, -.95, .75], ...MIND_REST };
+const REST = { sew: [-.38, -.2, 0], beam: [-.3, -.75, 0], tilt: [-.12, .1, 0], swing: [-.42, -.95, .75], ...MIND_REST, ...WORKER_REST, ...SWIMMER_REST };
 const DEMO = {
   sew(P, h, o, k, v, g) { // tosses the needle, and catches it
     const dip = hold(0, .25, .28, .42, k) + hold(1.18, 1.26, 1.3, 1.6, k), up = hold(.25, .42, 1.3, 1.75, k), f = clamp((k - .38) / .84, 0, 1);
@@ -262,7 +264,7 @@ const DEMO = {
   roll(P, h, o, k) { // out of the roll with open arms, and then a hug for nobody in particular
     const wide = hold(1.75, 1.95, 2.15, 2.4, k), hug = hold(2.15, 2.45, 2.75, 3.2, k); limb(P.al.rotation, -1.1, 1.15, wide); limb(P.ar.rotation, -1.1, -1.15, wide); limb(P.al.rotation, -1.2, -.42, hug); limb(P.ar.rotation, -1.2, .42, hug); h.rotation.x = lerp(h.rotation.x, -.14 * wide + .14 * hug, Math.max(wide, hug)); h.rotation.z += S(k * 9) * .07 * hug; h.position.y += wide * .1; P.head.rotation.x = lerp(P.head.rotation.x, .1, hug);
   },
-  ...PET_DEMO, ...MIND_DEMO,
+  ...PET_DEMO, ...MIND_DEMO, ...WORKER_DEMO, ...SWIMMER_DEMO,
 };
 
 export function createDoll(scene, start = 'cloth') {
@@ -290,7 +292,7 @@ export function createDoll(scene, start = 'cloth') {
   return {
     get group() { return g; }, get parts() { return parts; }, get id() { return cur; }, hand, v, use, mats, ids: Object.keys(DOLLS), DOLLS,
     holdNeedle(needle) { held = {}; for (const s of ['darner', 'heavy', 'bent', 'twin']) { const o = needle.needlePart(s).spawn((k) => material(k), {}); held[s] = o; o.scale.setScalar(.95); o.position.z = .42; heldRoot.add(o); } },
-    event(e) { mindEvent(v, e); if (e.type === 'throw') { v.thr = v.rec = 1; v.cat = 0; v.ax = e.dx || 0; v.az = e.dz || 0; } else if (e.type === 'caught') v.cat = 1; else if (e.type === 'pull') v.pull = 1; else if (e.type === 'playerHit') v.hurt = 1; else if (e.type === 'dash') v.dash = 1; else if (e.type === 'wink') v.wink = 1;
+    event(e) { mindEvent(v, e); workerEvent(v, e); swimmerEvent(v, e); if (e.type === 'throw') { v.thr = v.rec = 1; v.cat = 0; v.ax = e.dx || 0; v.az = e.dz || 0; } else if (e.type === 'caught') v.cat = 1; else if (e.type === 'pull') v.pull = 1; else if (e.type === 'playerHit') v.hurt = 1; else if (e.type === 'dash') v.dash = 1; else if (e.type === 'wink') v.wink = 1;
       else if (e.type === 'block') v.clang = 1; else if (e.type === 'dare') { v.clang = 1; v.cat = 1; } else if (e.type === 'thrust') { v.thr = v.rec = 1; v.ax = e.dx || 0; v.az = e.dz || 0; } else if (e.type === 'fold') { if ((e.dir || 1) > 0) v.pull = 1; else { v.thr = v.rec = 1; v.ax = v.az = 0; } } else if (e.type === 'flash') v.cat = 1; else if (e.type === 'landing') v.flop2 = 1; else if (e.type === 'rock') v.clang = 1; else if (e.type === 'letgo') { v.thr = v.rec = 1; v.ax = e.dx || 0; v.az = e.dz || 0; } else if (e.type === 'takeover') { v.thr = 1; v.ax = v.az = 0; } else if (e.type === 'hug') v.pull = 1; else if (e.type === 'flop') v.flop = 1;
       else if (e.type === 'toss') { v.thr = v.rec = 1; v.ax = e.dx || 0; v.az = e.dz || 0; } else if (e.type === 'squawk' || e.type === 'bat' || e.type === 'swipe' || e.type === 'crack') v.act = 1; else if (e.type === 'bark' || e.type === 'say' || e.type === 'collapse' || e.type === 'dropTail') v.yell = 1; else if (e.type === 'catch') v.catch = 1; else if (e.type === 'popOut' && !v.pop) v.pop = 1; },
     reset(state) { Object.assign(v, { thr: 0, pull: 0, hurt: 0, dash: 0, lost: 0, won: 0, wink: 0, walk: 0, rec: 0, cat: 0, tilt: 0, over: 0, flop2: 0, lampOut: 0, curl: 0, flop: 0, hop: 0, whirl: 0, guard: 0, clang: 0, shine: 0, act: 0, yell: 0, catch: 0, pop: 0, low: 0, lash: 0 }); if (ball) ball.g.visible = false; g.visible = true; if (state) use(state.dollId || 'cloth'); },

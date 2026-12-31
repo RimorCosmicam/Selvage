@@ -321,6 +321,7 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
     if (view === 'leave') return true;
     if (view === 'title') { if (e.key === 'Tab') return false; wake(); return true; }
     if (opened) { if (e.key !== 'Escape') return false; open(null); return true; }
+    if (view === 'music' && e.key === 'Escape' && player.key(e, onControl)) return true; // closes its list of stories first
     if (e.key === 'Escape') { if (view === 'pick' || view === 'story' || view === 'music') back(); return true; }
     if (view === 'music') return player.key(e, onControl);
     const [x, y] = WAYS[e.code] ?? [0, 0];
@@ -357,7 +358,6 @@ export function createMenu({ store, touch, settings, quilt, onStart, onRoom, onP
       const parts = [];
       if (meta?.runs > 0) {
         parts.push(plural(meta.runs, 'night'), `${plural(meta.wins, 'dreamer')} asleep`);
-        if (meta.bestTime != null) parts.push(`best ${formatTime(meta.bestTime)}`);
         if (meta.bestPull > 0) parts.push(`${meta.bestPull} things in one blow`);
       }
       record.textContent = parts.join(', ');

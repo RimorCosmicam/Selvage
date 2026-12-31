@@ -42,6 +42,12 @@ export function segsCross(a, b, c, d) {
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
 
+/** Angles round the edge of an arena, moved aside where a path leaves it: ways are the angles of the paths, wide is how much room a thing needs, in metres. */
+export function clearOf(a, ways, angles, wide) {
+  const room = wide / a.radius, free = (g, out) => ways.every((w) => Math.abs(angleDiff(g, w)) >= room) && out.every((o) => Math.abs(angleDiff(g, o)) >= room * 0.8);
+  const out = []; for (const g of angles) { let at = g; for (let k = 1; !free(at, out) && k < 90; k++) at = g + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.05; out.push(at); } return out;
+}
+
 export const emit = (s, type, data) => { s.events.push(data ? { type, ...data } : { type }); };
 export const uid = (s) => ++s._uid;
 // Effective level of a charm, including what a fusion keeps from its parts.

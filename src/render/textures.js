@@ -4,6 +4,8 @@ import { rng } from './shared.js';
 import { HOMEFIBRE, homeFloors } from './homefloors.js';
 import { MINDFIBRE, mindFloors } from './mindfloors.js';
 import { NEWFIBRE, newFloors } from './newfloors.js';
+import { SHIFTFIBRE, shiftFloors } from './shiftfloors.js';
+import { TIDEFIBRE, tideFloors } from './tideplaces.js';
 
 const canvas = (s) => { const c = document.createElement('canvas'); c.width = c.height = s; return c; };
 const TAU = Math.PI * 2;
@@ -382,8 +384,8 @@ const FLOORS = {
     for (let i = 0; i < 40; i++) { const a = r() * TAU, q = 230 + r() * 260; A.fillStyle = css(0xf0cf9e, .55); star(A, 500 + Math.cos(a) * q, 500 + Math.sin(a) * q, 5 + r() * 6, 5, .45, r()); A.fill(); }
   },
 };
-Object.assign(FLOORS, homeFloors({ groove, line, circ, css, mix, star, scrawl }), mindFloors({ groove, line, circ, css, mix, star }), newFloors({ groove, line, circ, css, mix, star }));
-const FIBRE = { ...HOMEFIBRE, ...MINDFIBRE, ...NEWFIBRE, theatre: 'paper', quilt: 'felt', papersea: 'paper', musicbox: 'paper', wardrobe: 'cloth', attic: 'paper', letter: 'paper', eyelid: 'felt', garden: 'paper', globe: 'paper', piano: 'paper', station: 'paper' };
+Object.assign(FLOORS, homeFloors({ groove, line, circ, css, mix, star, scrawl }), mindFloors({ groove, line, circ, css, mix, star }), newFloors({ groove, line, circ, css, mix, star }), shiftFloors({ groove, line, circ, css, mix, star }), tideFloors({ groove, line, circ, css, mix, star }));
+const FIBRE = { ...TIDEFIBRE, ...HOMEFIBRE, ...MINDFIBRE, ...NEWFIBRE, ...SHIFTFIBRE, theatre: 'paper', quilt: 'felt', papersea: 'paper', musicbox: 'paper', wardrobe: 'cloth', attic: 'paper', letter: 'paper', eyelid: 'felt', garden: 'paper', globe: 'paper', piano: 'paper', station: 'paper' };
 
 /** Returns { map, normalMap, dispose } for a dream's arena top. */
 let boardsNormal = null; // shared by every scene of the theatre and never thrown away

@@ -14,7 +14,7 @@ export function updateDoll(s, input, dt) {
     p.dashCd -= dt;
     if (p.dashCd <= 0) { p.dashCharges++; p.dashCd = p.dashCharges < p.dashChargesMax ? p.dashCdMax : 0; }
   } else p.dashCd = 0;
-  s._mendCd = Math.max(0, s._mendCd - dt);
+  s._mendCd = Math.max(0, s._mendCd - dt * [1, 1, 1.5, 2.2][charm(s, 'mend')]);
   s._spool = Math.max(0, s._spool - dt);
   s.thread.max = THREAD.max + (s._depth >= 2 ? 1 : 0) + charm(s, 'stitch') + 2 * charm(s, 'greedy') + (setTier(s, 'brass') > 1 ? 1 : 0) + (s._spool > 0 ? 2 : 0);
   s.thread.duration = (THREAD.duration + 2 * charm(s, 'long')) * (charm(s, 'greedy') ? 0.5 : 1);
@@ -48,12 +48,12 @@ export function updateDoll(s, input, dt) {
   } else if (p.dashing) {
     p.x += s._dash.x * PLAYER.dashSpeed * dt; p.z += s._dash.z * PLAYER.dashSpeed * dt;
     s._dash.t -= dt;
-    if (s._dash.t <= 0) { p.dashing = false; s._slide.x = s._dash.x * 9; s._slide.z = s._dash.z * 9; }
+    if (s._dash.t <= 0) { p.dashing = false; emit(s, 'dashEnd', { x: p.x, z: p.z }); s._slide.x = s._dash.x * 9; s._slide.z = s._dash.z * 9; }
     if (D.id === 'soldier') shove(s);
   } else {
     // Nothing to fight: long strides. They shorten at once when a fight begins.
     s._stride = s.fighting ? 0 : Math.min(1, (s._stride || 0) + dt * 2.5);
-    const speed = PLAYER.speed * (1 + 0.6 * s._stride) * D.speed * (1 + 0.08 * charm(s, 'feet')) * (charm(s, 'thorn') ? 0.88 : 1) * (s._throwFace > 0 ? PLAYER.throwSlow : 1) * (K?.rolling ? 0 : K?.hug != null ? 0.3 : K?.slow ?? 1) * f.slow;
+    const speed = PLAYER.speed * (1 + 0.6 * s._stride) * D.speed * (1 + 0.08 * charm(s, 'feet')) * (1 + (s._haste?.v ?? 0)) * (charm(s, 'thorn') ? 0.88 : 1) * (s._throwFace > 0 ? PLAYER.throwSlow : 1) * (K?.rolling ? 0 : K?.hug != null ? 0.3 : K?.slow ?? 1) * f.slow;
     if (icy(s)) {
       const g = 1 - Math.exp(-3.4 * dt);
       s._slide.x += (mx * speed - s._slide.x) * g; s._slide.z += (mz * speed - s._slide.z) * g;

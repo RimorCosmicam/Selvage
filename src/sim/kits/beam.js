@@ -53,7 +53,7 @@ function burn(s, T, dt) {
     if (!share) continue;
     e._lit = s.time;
     if (!K.dim) e.heat = Math.min(1, (e.heat || 0) + (dt / T.time) * (1 + 0.3 * charm(s, 'tinder')) * (dark(s) ? 1.5 : 1) * (e._def.boss ? 0.8 : 1));
-    if (!e._def.boss) { e._stuck = Math.max(e._stuck || 0, charm(s, 'dusk') ? 0.15 : 0); if (charm(s, 'dusk') > 1 && e.heat > 0.6) e.stun = Math.max(e.stun, 0.1); }
+    if (!e._def.boss) { e._stuck = Math.max(e._stuck || 0, charm(s, 'dusk') ? 0.15 : 0); if (charm(s, 'dusk') > 1 && e.heat > (charm(s, 'dusk') > 2 ? 0.3 : 0.6)) e.stun = Math.max(e.stun, 0.1); }
     K.hot = Math.max(K.hot, e.heat || 0);
     hits.push([e, share * (0.45 + 1.9 * (e.heat || 0)) * (K.dim ? 0.4 : 1)]);
   }

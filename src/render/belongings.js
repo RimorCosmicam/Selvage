@@ -3,6 +3,8 @@ import { sph, cyl, tor, taper, lathe, box, ext, shape, fold } from './build.js';
 import { clamp, smooth } from './shared.js';
 import * as PET from './petbelongings.js';
 import * as MIND from './mindbelongings.js';
+import * as SHIFT from './shiftbelongings.js';
+import * as TIDE from './tidebelongings.js';
 
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, BRASS = 0xf0c070, WOOD = 0x9a6844;
 
@@ -48,11 +50,13 @@ export const OF = { machine: 'machine', seam: 'machine', gale: 'fan', flag: 'fla
 
 Object.assign(MODELS, PET.MODELS); Object.assign(COUNT, PET.COUNT); Object.assign(SIZE, PET.SIZE); Object.assign(WAITS, PET.WAITS); Object.assign(OF, PET.OF);
 Object.assign(MODELS, MIND.MODELS); Object.assign(COUNT, MIND.COUNT); Object.assign(SIZE, MIND.SIZE); Object.assign(WAITS, MIND.WAITS); Object.assign(OF, MIND.OF);
+Object.assign(MODELS, SHIFT.MODELS); Object.assign(COUNT, SHIFT.COUNT); Object.assign(SIZE, SHIFT.SIZE); Object.assign(WAITS, SHIFT.WAITS); Object.assign(OF, SHIFT.OF);
+Object.assign(MODELS, TIDE.MODELS); Object.assign(COUNT, TIDE.COUNT); Object.assign(SIZE, TIDE.SIZE); Object.assign(WAITS, TIDE.WAITS); Object.assign(OF, TIDE.OF);
 
 const GLASS = [[1, .55, .5], [.5, .8, 1], [.6, .95, .6], [1, .85, .45], [.8, .65, 1]];
 // Sets one helper down. put(model, matrix, colour), mat(...) and lay(mark, ...) come from helpers.js.
 export function place(h, c) {
-  if (PET.place(h, c) || MIND.place(h, c)) return;
+  if (PET.place(h, c) || MIND.place(h, c) || SHIFT.place(h, c) || TIDE.place(h, c)) return;
   const { put, mat, A, B, O, lay, x, z, hy, t, ph, pop, f, k, dt, tone } = c, on = (m) => B.multiplyMatrices(A, m), end = 1 - smooth(.85, 1, t);
   switch (h.kind) {
     case 'machine': mat(A, x, Math.abs(sin(ph * 30)) * .07, z, 0, f, 0, 1.75 * pop); put('machine', A); break;

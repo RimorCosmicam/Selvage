@@ -1,6 +1,7 @@
 // The journey: groups, arenas, charm offers, doors, chapters, winks and endings.
 import { createTrick } from './tricks.js';
 import { DREAMS, ENEMIES, PLAYER, actsOf } from './defs.js';
+import { builtOf } from '../story.js';
 import { TAU, charm, dist, emit, pick, rand, range, setTier, shuffle } from './util.js';
 import { addPincushion, buildLayout, cushionCount, extraProps, placeButtons } from './layout.js';
 import { addWink, clearThread, diff, dropBeads, heal, spawnEnemy } from './combat.js';
@@ -21,7 +22,7 @@ export function dreamsOf(s, chapter) {
 }
 
 export function loadChapter(s, chapter, dream, door = null) {
-  s.chapter = chapter; s.dream = dream; s.route.push(dream);
+  s.chapter = chapter; s.dream = dream; s.route.push(dream); s._since = s.time;
   s._acts = actsOf(s.story).length; s._depth = (chapter * 4) / (s._acts - 1);
   s.danger = !!door?.danger; s._reward = door?._reward ?? null;
   s._dreamRule = DREAMS[dream].rule;
@@ -53,6 +54,8 @@ export function enterAt(s, i) {
 
 function startArena(s) {
   clearThread(s);
+  if (s.story === 'shift' && s.chapter === 4 && s.arena === 0) emit(s, 'cityOut', { x: s.player.x, z: s.player.z });
+  if (s.story === 'tide' && s.chapter === 4 && s.arena === 0) emit(s, 'daylightGone', { x: s.player.x, z: s.player.z }); // // three o'clock: every window there is
   s.fighting = true; s._cleared = 0; s._cushionT = []; s._echo = null;
   s._lined = charm(s, 'quilted') ? 2 : charm(s, 'lining'); s._ninth = false;
   s.enemies = []; s.shots = []; s.hazards = []; clearHelpers(s);
@@ -155,7 +158,7 @@ export function updateJourney(s, dt) {
     s._cleared -= dt;
     if (s._cleared > 0) return;
     for (const q of s.pickups.splice(0)) take(s, q);
-    if (s.chapter === actsOf(s.story).length - 1 && s.arena === BOSS) { s.ending = endingFor(s); s.phase = 'won'; emit(s, 'win', { x: p.x, z: p.z }); }
+    if (s.chapter === builtOf(s.story) - 1 && s.arena === BOSS) { s.ending = endingFor(s); s.phase = 'won'; emit(s, 'win', { x: p.x, z: p.z }); }
     else offerCharms(s);
     return;
   }

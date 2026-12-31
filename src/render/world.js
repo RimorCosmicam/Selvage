@@ -11,6 +11,12 @@ import { CLOSE, createClosing } from './closings.js';
 import { DREAMS } from '../sim/defs.js';
 import { makeDoorstep } from './doorstep.js';
 import { makeDaybreak } from './daybreak.js';
+import { makeSkyline } from './skyline.js';
+import { makeEbb } from './ebb.js';
+import { builtOf } from '../story.js';
+import { SHINE as SHIFTSHINE } from './shiftfloors.js';
+import { TIDESHINE } from './tideplaces.js';
+const SHINE = { ...SHIFTSHINE, ...TIDESHINE };
 import { GAP, createFence, createLand, createStaging } from './setting.js';
 
 const TAU = Math.PI * 2, RIM = .75;
@@ -28,16 +34,20 @@ function makeMotes() {
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: U.uTime, uDark: U.uDark, uCentre: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() }, uMode: { value: 0 }, uWind: { value: new THREE.Vector3() } },
     vertexShader: /* glsl */`attribute vec4 seed; uniform float uTime,uMode; uniform vec3 uCentre,uWind; varying vec2 vUv; varying float vA; varying float vS;
-      void main(){ vec3 B=vec3(46.,17.,42.); float sp=.5+seed.w; vec3 v=uMode==1.?vec3(.5,-.55,.25):uMode==2.?vec3(.25,-.8,.12):uMode==3.?vec3(.35,-.18,.1):vec3(.12,.13,.05);
-        vec3 p=seed.xyz*B+v*sp*uTime*1.3+uWind; p.x+=sin(uTime*.6*sp+seed.y*20.)*.9; p.z+=cos(uTime*.47*sp+seed.x*20.)*.7;
+      void main(){ vec3 B=vec3(46.,17.,42.); float sp=.5+seed.w; vec3 v=uMode==1.?vec3(.5,-.55,.25):uMode==2.?vec3(.25,-.8,.12):uMode==3.?vec3(.35,-.18,.1):uMode==4.?vec3(-1.6,-11.,.6):uMode==5.?vec3(.05,1.15,.03):vec3(.12,.13,.05);
+        vec3 p=seed.xyz*B+v*sp*uTime*1.3+uWind; if(uMode!=4.){ p.x+=sin(uTime*.6*sp+seed.y*20.)*.9; p.z+=cos(uTime*.47*sp+seed.x*20.)*.7; }
         vec3 c=uCentre+vec3(0.,5.5,2.); p=mod(p-c+B*.5,B)-B*.5+c;
         float h=(p.y-uCentre.y+3.)/17.; vA=smoothstep(0.,.18,h)*(1.-smoothstep(.75,1.,h)); vUv=uv; vS=seed.z;
-        float s=uMode==1.?.17+.16*seed.w:uMode==0.?.055+.05*seed.w:.10+.11*seed.w; vec3 q=vec3(position.xy*s,0.);
+        float s=uMode==1.?.17+.16*seed.w:uMode==0.?.055+.05*seed.w:uMode==5.?.09+.20*seed.w*seed.w:.10+.11*seed.w; vec3 q=vec3(position.xy*s,0.);
         if(uMode==1.){ q.y*=.7; float a=uTime*sp*1.6+seed.x*30.,b=uTime*sp*1.1+seed.y*30.; q.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.yz; q.xz=mat2(cos(b),sin(b),-sin(b),cos(b))*q.xz; gl_Position=projectionMatrix*viewMatrix*vec4(p+q,1.); }
+        else if(uMode==4.){ vec4 mv=viewMatrix*vec4(p,1.); vec3 d=normalize((viewMatrix*vec4(-1.6,-11.,.6,0.)).xyz); mv.xyz+=d*position.y*(.9+.7*seed.w); mv.xy+=normalize(vec2(-d.y,d.x))*position.x*.03; gl_Position=projectionMatrix*mv; }
         else { vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=q.xy; gl_Position=projectionMatrix*mv; } }`,
     fragmentShader: /* glsl */`uniform vec3 uColor; uniform float uMode,uDark,uTime; varying vec2 vUv; varying float vA,vS;
-      void main(){ float d=length(vUv-.5)*2.; float a=uMode==1.?.8:uMode==0.?(1.-smoothstep(.0,1.,d))*(.55+.45*sin(uTime*1.5+vS*40.)):(1.-smoothstep(.25,1.,d))*.62;
-        gl_FragColor=vec4(uColor*(uMode==0.?1.6:.95)*mix(1.,.3,uDark),a*vA);
+      void main(){ float d=length(vUv-.5)*2.; if(uMode==5.){ float g=smoothstep(.34,.0,length(vUv-vec2(.34,.68))*2.6); float b=smoothstep(1.,.92,d)*(smoothstep(.55,.93,d)*.62+.10+g*.9); gl_FragColor=vec4(mix(uColor,vec3(1.),g)*1.1*mix(1.,.3,uDark),b*vA*.8); if(b<.01) discard;
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+ return; } float a=uMode==4.?(1.-abs(vUv.x-.5)*2.)*smoothstep(0.,.5,vUv.y)*smoothstep(1.,.7,vUv.y)*.55:uMode==1.?.8:uMode==0.?(1.-smoothstep(.0,1.,d))*(.55+.45*sin(uTime*1.5+vS*40.)):(1.-smoothstep(.25,1.,d))*.62;
+        gl_FragColor=vec4(uColor*(uMode==0.?1.6:uMode==4.?1.5:.95)*mix(1.,.3,uDark),a*vA);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -47,7 +57,7 @@ function makeMotes() {
 }
 function makeBackdrop() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const u = {}; for (const k of ['uRes', 'uTop', 'uMid', 'uBot', 'uGlow', 'uCam', 'uTime', 'uDark', 'uTrip']) u[k] = U[k];
+  const u = {}; for (const k of ['uRes', 'uTop', 'uMid', 'uBot', 'uGlow', 'uCam', 'uTime', 'uDark', 'uTrip', 'uSea']) u[k] = U[k];
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false,
     vertexShader: 'void main(){ gl_Position=vec4(position.xy,1.,1.); }',
     fragmentShader: `${BACKDROP_GLSL}\nvoid main(){ gl_FragColor=vec4(backdrop(gl_FragCoord.xy/uRes),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
@@ -133,13 +143,15 @@ export function createWorld(scene) {
   const SUN = new THREE.Vector3(-13, 24, 6).normalize();
   scene.add(makeBackdrop());
   const motes = makeMotes(); scene.add(motes);
-  const great = makeEye(); great.group.visible = false; scene.add(great.group); let door = null, day = null, eye = great; // the door of the other story is only built once somebody is near it
+  const great = makeEye(); great.group.visible = false; scene.add(great.group); let door = null, day = null, city, town = null, eye = great; // the door of the other story is only built once somebody is near it
 
   // Fence: posts and ropes of the place's own kind rise round the arena while a fight holds the doll there.
   const POSTS = 48, fence = new THREE.Group(); let fenceKit = null, fenceFor = '', land = null, staging = null;
   fence.visible = false; scene.add(fence);
   let fenceUp = 0, fenceR = 0;
 
+  // The city at large, along the night shift: a few more blocks dark at every step, until Lights Out, where the rest goes at once.
+  const LIT = [1, .82, .64, .46, .34]; const cityLit = (s) => (s.chapter === 4 && (s.arena > 0 || s.fighting) ? 0 : LIT[s.chapter] ?? 0);
   let set = null, keepsake = null, stageSet = null, later = [], bridges = [], trash = [], floors = [], pal = paletteOf('quilt'), layoutId = null, built = '', hi = true, side = null;
   const own = (x) => { trash.push(x); return x; };
 
@@ -159,7 +171,7 @@ export function createWorld(scene) {
     const stage = built === 'theatre' && !a.side;
     const R = a.radius + RIM, odd = !!a.side;
     const top = new THREE.Mesh(own(new THREE.CircleGeometry(R - .05, 96)), odd ? darkMat : topMat);
-    top.rotation.set(-Math.PI / 2, 0, /theatre|piano|^yard|market|kaleido|beyond/.test(built) ? 0 : /letter|eyelid|street|corn|small/.test(built) ? (r() - .5) * .22 : i === 0 ? 0 : Math.floor(r() * 4) * Math.PI / 2 + (r() - .5) * .3); top.position.set(a.x, 0, a.z); top.receiveShadow = true; set.add(top); floors[i] = { x: a.x, z: a.z, radius: R - .05, r: R - .05, top, inverse: null, get map() { return top.material.map; }, get color() { return top.material.color; } };
+    top.rotation.set(-Math.PI / 2, 0, /theatre|piano|^yard|market|kaleido|beyond|bowling|diner/.test(built) ? 0 : /letter|eyelid|street|corn|small/.test(built) ? (r() - .5) * .22 : i === 0 ? 0 : Math.floor(r() * 4) * Math.PI / 2 + (r() - .5) * .3); top.position.set(a.x, 0, a.z); top.receiveShadow = true; set.add(top); floors[i] = { x: a.x, z: a.z, radius: R - .05, r: R - .05, top, inverse: null, get map() { return top.material.map; }, get color() { return top.material.color; } };
     if (built === 'piano') { const w = new THREE.Mesh(own(new THREE.CircleGeometry(1, 72)), waterMat()); w.scale.setScalar(R - .3); w.rotation.x = -Math.PI / 2; w.position.set(a.x, .026, a.z); w.renderOrder = 1; set.add(w); }
     // where a ribbon crosses the edge the hem lies flat beneath it, and a knob finishes it off on either side
     const lane = (t, pad = 0) => lanes.some((l) => Math.abs(Math.atan2(Math.sin(t - l.t), Math.cos(t - l.t))) < l.w + pad / R);
@@ -215,8 +227,8 @@ export function createWorld(scene) {
     clear(); const L = state.layout, r = rng(`${state.seed}-${state.layoutId}`), dream = built = state.dream; pal = paletteOf(dream); layoutId = state.layoutId;
     disposeDecor(dream);
     set = new THREE.Group(); scene.add(set);
-    U.uTop.value.set(pal.top); U.uMid.value.set(pal.mid); U.uBot.value.set(pal.bot); U.uGlow.value.set(pal.glow);
-    const stage = dream === 'theatre', f = own(floor(dream, hi)), topMat = own(patch(new THREE.MeshStandardMaterial({ map: f.map, normalMap: f.normalMap, roughness: stage ? .7 : dream === 'mirrors' ? .16 : .93 }), { fuzz: stage ? .05 : dream === 'mirrors' ? 0 : .15 })); topMat.normalScale.setScalar(dream === 'mirrors' ? .3 : .85); if (dream === 'mirrors') mirrorFloor(topMat);
+    U.uTop.value.set(pal.top); U.uMid.value.set(pal.mid); U.uBot.value.set(pal.bot); U.uGlow.value.set(pal.glow); U.uSea.value = pal.sea ?? 0;
+    const stage = dream === 'theatre', f = own(floor(dream, hi)), topMat = own(patch(new THREE.MeshStandardMaterial({ map: f.map, normalMap: f.normalMap, roughness: stage ? .7 : dream === 'mirrors' ? .16 : SHINE[dream]?.[0] ?? .93 }), { fuzz: stage ? .05 : dream === 'mirrors' || SHINE[dream] ? 0 : .15 })); topMat.normalScale.setScalar(dream === 'mirrors' ? .3 : SHINE[dream]?.[1] ?? .85); if (dream === 'mirrors') mirrorFloor(topMat);
     const darkMat = own(topMat.clone()); patch(darkMat, { fuzz: .15 }); darkMat.color.setRGB(.42, .36, .46); if (dream === 'mirrors') mirrorFloor(darkMat, .8);
     // each arena of the theatre is another scene: same boards, other paint. Painted over the next frames.
     const sideMat = stage && L.arenas.some((a) => a.side) ? own(darkMat.clone()) : darkMat; if (sideMat !== darkMat) patch(sideMat, { fuzz: .05 });
@@ -229,7 +241,7 @@ export function createWorld(scene) {
     const mat = rm(pal.ribbon), dark = L.bridges.some((b) => b.side) ? rm([0x3a2c40, 0x211826, 0x9a8696]) : null;
     L.bridges.forEach((b) => makeBridge(b, mat, b.side ? dark : null));
     if (fenceFor !== dream) { if (fenceKit) { fence.remove(fenceKit.group); fenceKit.dispose(); } fenceKit = createFence(dream, pal, POSTS); fence.add(fenceKit.group); fenceFor = dream; }
-    const lay = () => { land = createLand(dream, pal, L, `${state.seed}-${state.layoutId}`); if (land) scene.add(land.group); }; if (menu) later.push(lay); else lay();
+    const lay = () => { land = createLand(dream, pal, L, `${state.seed}-${state.layoutId}`); if (land) { scene.add(land.group); if (state.story === 'shift') land.lit = cityLit(state); } }; if (menu) later.push(lay); else lay();
     { // every place is a stage: lights along the front
       const lane = (i, t) => { const a = L.arenas[i]; return stage || L.bridges.some((b) => { if (b.from !== i && b.to !== i) return false; const o = b.from === i, u = Math.atan2((o ? b.z1 : b.z2) - a.z, (o ? b.x1 : b.x2) - a.x); return Math.abs(Math.atan2(Math.sin(t - u), Math.cos(t - u))) < ((b.width || 4) / 2 + .7) / (a.radius + RIM); }); }; // the theatre has footlights of its own
       staging = createStaging(dream, L, pal, lane); scene.add(staging.group);
@@ -256,9 +268,9 @@ export function createWorld(scene) {
     };
     for (const k in by) if (menu) later.push(() => scatter(k)); else scatter(k);
     sun.color.set(pal.key); hemi.color.set(pal.sky); hemi.groundColor.set(pal.ground); scene.environmentIntensity = pal.env;
-    const mm = motes.material.uniforms; mm.uMode.value = { dust: 0, paper: 1, snow: 2, fluff: 3 }[pal.mote[0]]; mm.uColor.value.set(pal.mote[1]);
-    eye.group.visible = false; if (dream === 'street' && !door) { door = makeDoorstep(); scene.add(door.group); } if (dream === 'matrix' && !day) day = makeDaybreak(), scene.add(day.group); eye = dream === 'street' ? door : dream === 'matrix' ? day : great; const end = !!DREAMS[dream]?.last; if (end) eye.prepare(state.kitId); for (const o of [great, door, day]) o?.reset(); for (const o of [great, door, day]) if (o) o.group.visible = false; eye.group.visible = end;
-    const last = L.arenas[Math.min(3, L.arenas.length - 1)]; eye.group.position.set(last.x, -9, last.z - last.radius - 20); if (eye === door) door.group.position.set(last.x, -.05, last.z - last.radius);
+    const mm = motes.material.uniforms; mm.uMode.value = { dust: 0, paper: 1, snow: 2, fluff: 3, rain: 4, bubble: 5 }[pal.mote[0]]; mm.uColor.value.set(pal.mote[1]);
+    eye.group.visible = false; if (dream === 'street' && !door) { door = makeDoorstep(); scene.add(door.group); } if (dream === 'matrix' && !day) day = makeDaybreak(), scene.add(day.group); const over = !menu && state.story === 'shift' && state.chapter === builtOf('shift') - 1; if (over && !city) { city = makeSkyline(); scene.add(city.group); } const dry = !menu && state.story === 'tide' && !!DREAMS[dream]?.last; if (dry && !town) { town = makeEbb(); scene.add(town.group); } eye = over ? city : dry ? town : dream === 'street' ? door : dream === 'matrix' ? day : great; const end = over || dry || !!DREAMS[dream]?.last; if (end) eye.prepare(state.kitId); for (const o of [great, door, day, city, town]) o?.reset(); for (const o of [great, door, day, city, town]) if (o) o.group.visible = false; eye.group.visible = end;
+    const last = L.arenas[Math.min(3, L.arenas.length - 1)]; eye.group.position.set(last.x, -9, last.z - last.radius - 20); if (eye === town) town.group.position.set(last.x, -2.5, last.z - last.radius - 13); if (eye === city) city.group.position.set(last.x, -2.5, last.z - last.radius - 13); if (eye === door) door.group.position.set(last.x, -.05, last.z - last.radius);
     fenceUp = 0; fence.visible = false;
   }
 
@@ -283,9 +295,11 @@ export function createWorld(scene) {
         }
         for (const l of fenceKit.posts) for (const m of l) m.instanceMatrix.needsUpdate = true; for (const m of fenceKit.ropes) { m.count = c; m.instanceMatrix.needsUpdate = true; }
       }
-      const dk = U.uDark.value, w = won;
-      sun.intensity = pal.keyI * (1 - w * .55); hemi.intensity = pal.hemi * (1 - w * .5); if (w > 0) { sun.color.set(pal.key).lerp(_warm, w * .8); }
+      if (land && state.story === 'shift') { const q = cityLit(state); if (land.lit > q) land.lit = Math.max(q, land.lit - dt * (.06 + .5 * land.lit)); else if (land.lit < q) land.lit = Math.min(q, land.lit + dt * .5); }
+      const dk = U.uDark.value, w = won, off = state.rule?.id === 'outage' ? smooth(0, .8, dk) : 0; // when the power goes, the lamps over the stage go with it
+      sun.intensity = pal.keyI * (1 - w * .55) * (1 - off * .62); hemi.intensity = pal.hemi * (1 - w * .5) * (1 - off * .4); if (w > 0) { sun.color.set(pal.key).lerp(_warm, w * .8); }
       scene.environmentIntensity = pal.env * (1 - .6 * dk) * (1 - w * .5);
+      if (eye.light > 0) { const q = eye.light; sun.intensity = lerp(sun.intensity, 3.1, q); hemi.intensity = lerp(hemi.intensity, 1.05, q); scene.environmentIntensity = lerp(scene.environmentIntensity, .72, q); sun.color.set(pal.key).lerp(_day, q); hemi.color.set(pal.sky).lerp(_air, q); hemi.groundColor.set(pal.ground).lerp(_sand, q); }
       // snap the shadow frustum to texels so soft edges don't crawl
       const tx = 50 / 2048 * 4, fx = Math.round(focus.x / tx) * tx, fz = Math.round(focus.z / tx) * tx;
       sun.target.position.set(fx, 0, fz); sun.position.copy(SUN).multiplyScalar(45).add(sun.target.position);
@@ -298,4 +312,4 @@ export function createWorld(scene) {
     },
   };
 }
-const _warm = new THREE.Color(0xff9a4c);
+const _warm = new THREE.Color(0xff9a4c), _day = new THREE.Color(0xfff0d0), _air = new THREE.Color(0xc4e8f8), _sand = new THREE.Color(0xc8a878);

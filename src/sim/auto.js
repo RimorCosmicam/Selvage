@@ -149,6 +149,25 @@ export function autoAttack(s, input, dt) {
       input.throw = dist(c, p) < 10.5 && (k.step !== 2 || (k.up > k.beat * 1.5 && !k._was));
       break;
     }
+    case 'lines': {
+      // Round and round whoever is nearest, until the line meets itself.
+      const c = crowd(foes, p, 9, 2.6) ?? near, g = s.time * 7.5, r = 1.9 + c.radius * 0.5; at({ x: c.x + Math.sin(g) * r, z: c.z + Math.cos(g) * r }); input.throw = true;
+      break;
+    }
+    case 'cab': {
+      at(k.stuck.length && s.boss ? foes.find((e) => e.uid === s.boss.uid) ?? near : near);
+      const x = input.ax + (input.mx || 0) * 0.5, z = input.az + (input.mz || 0) * 0.5, l = Math.hypot(x, z) || 1; input.ax = x / l; input.az = z / l; input.ad = 6;
+      input.throw = k.rolling ? k.breath > 0.05 && k.meter < 1 : k.breath > 0.6;
+      break;
+    }
+    case 'dough': at(crowd(foes, p, 9, 2.2) ?? near); input.throw = true; break;
+    case 'mop': at(crowd(foes, p, 7, 2.4) ?? near); input.throw = dist(near, p) < 8; break;
+    case 'cables': at(foes.filter((e) => !e.wired && dist(e, p) < T.range).sort((a, b) => dist(a, p) - dist(b, p))[0] ?? near); input.throw = true; break;
+    case 'bubble': at(crowd(foes.filter((e) => !e._pull), p, T.far, 2.4) ?? near); input.throw = dist(near, p) < T.far + 1; break;
+    case 'cast': { const far = T.far * 1.2, free = foes.filter((e) => !e.hooked && !e._pull && dist(e, p) < far); at(free.sort((a, b) => dist(a, p) - dist(b, p))[0] ?? near); input.throw = free.length > 0; break; }
+    case 'ring': at(crowd(foes, p, T.far, 2.4) ?? near); input.throw = dist(near, p) < T.far + 1; break;
+    case 'shells': at(k.shell === 'urchin' ? crowd(foes, p, 8, 2.2) ?? near : near); input.throw = dist(near, p) < ({ conch: 5.4, auger: 9, scallop: 3.6, urchin: 8.5 }[k.shell] ?? 2.8) + near.radius; break;
+    case 'streams': at(crowd(foes, p, T.len, 2.6) ?? near); input.throw = dist(near, p) < T.len + 1; break;
     case 'star': {
       const c = crowd(foes, p, 10, 3.4) ?? near; at(c); input.throw = dist(c, p) < 11;
       break;

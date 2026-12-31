@@ -33,6 +33,11 @@ const BASS = {
   samba: ['R..5,.5,R..O,.5,', 'R..5,.O,R..5,.a,', 'R..5,x5,O..5,x7,', 'R..3,.5,R..O7.a,'], steps: ['R,R,x.R,R,O,x.7,', 'R,R,5,R,O,7,5,a,', 'R,xR,xR,O,.x7,5,', 'R,R,3,R,5,R,7,a,'],
   swing: ['R...3...5...a...', 'R...5..rO...b...', 'O...7...5..3a...', 'R...3...5.7.a...'], chug: ['R,R,R,O,R,R,7,5,', 'R,rrR,O,R,rr7,a,', 'R,R,O,R,R,O,b,a,', 'RrR,R,7,RrR,5,O,'],
   growl: ['R..R,.r.,xO,7,a,', 'R...,xR,3,R,.x5,', 'R..R,.O.,.7,5,b,', 'R,R,.xR,...5,7a.'], march: ['R,..5,..R,..5,a,', 'R,..5,..O,x.7,5,', 'R,..d,..R,.x3,a,', 'R,r.5,r.R,5,7,a,'],
+  strut: ['R..R,.O,x.7O,.5,', 'R,.xR,.r5,x7,O,a', 'R,xO,.R,..7,5x3,', 'R..R,.O,7,xO7,5a'], tumble: ['R,.R,.5,.O,.R,7,', 'R,.O,.7,.5,.R,a,', 'R,.R,.3,.5,.O,x,', 'O,.7,.5,.3,.R,b,'],
+  robot: ['R,RrR,O,.xR,7,O,', 'R,RrR,O,.x7,5,a,', 'R,O,R,rR,O,rR7,O', 'R,RO,R7,O5,7,Oa,'], twang: ['R,rR,r5,rO,r5,r7', 'R,rR,r5,rO,r7,ra', 'R,rR,r3,r5,rO,r7', 'R,5,O,5,R,5,7,a,'],
+  twostep: ['R..,.xO,..7,.x5,', 'R,...xR,.O..,7,x', 'R..,.x5,..O,x.7,', 'R,.O,.xR,.7,5.a,'], skip: ['R,3,5,7,O,7,5,3,', 'R,5,O,5,R,3,5,a,', 'O,7,5,3,R,3,5,7,', 'R,3,5,O,7,5,3,a,'], tumbao: ['...5..O.,...R...', '...5..R.,...O...', '...3..5.,...O...', '...5..O...7.a...'],
+  afro: ['R,.R,x5,.O,.7,x.', 'R,.R,x5,..O7,5,.', 'R,x5,.O,.7,5,.R,', 'R,.R,x5,.7,O,xa,'], motor: ['R,R,R,R,R,R,O,R,', 'R,R,R,R,5,R,O,7,', 'R,R,O,R,R,R,5,R,', 'R,R,R,O,R,R,7,a,'], hop: ['R..r,..RO,.x7,..', 'R..,.rR,..7,5,xa', 'R..r,..RO,..,5,7', 'R..,.O7,5,.xR,b,'],
+  swell: ['R.....3...5.....', 'R.......O...7.5.', 'R.....5...O...a.', 'R...d...R...3.a.'], heave: ['R,..R,..5,..5,a,', 'R,.r5,..O,..7,5,', 'R,..3,..5,.xO,a,', 'O,..7,..5,..R,b,'],
   gallop: ['R,rrR,rrO,rr7,55', 'R,rrR,rr5,rrO,7a', 'R,RRR,rrO,OO7,75', 'R,rrO,rrR,rr3,5a'], stalk: ['R...a,R.....7,5,', 'R..,b,R...,.5,7,', 'R...a,R.O..,7.b,', 'R...,.3.b,R.5,a,'],
 };
 // When the chords fall. L let it ring, x short, o brushed on the way past, u a short one on the way up.
@@ -42,6 +47,10 @@ const COMP = {
   chop: ['o.x.ox.oo.xo.x.o', 'x.oxo.uoo.xo.xuo', 'o.x.ou.xo.xoou.x', 'x.o.xo.xo.ox.oxu'], bossa: ['x..u...x..x..u..', 'x..x...u..x.o.x.', '..x..x..x..u..x.', 'x..x..x...u..x.o'],
   charleston: ['x.....u.........', 'x.....x....u....', '...x......x..u..', 'x..o..L.......u.'], stab: ['x..x..x.........', 'x..x..x...x..x..', 'x..x....x..x..xx', 'x.....x..x..x...'],
   wah: ['o.xuo.xo.uxoo.xu', 'ooxo.uxoo.xuo.uo', 'xo.uo.xoxo.uo.xo', 'o.xoou.x.oxuoxxu'], held: ['L...............', 'L.......L.......', 'L...............', 'L...........u...'],
+  tumble: ['x..x..x..x..x...', 'x..x..x..x..x.u.', 'L.....x..x..x...', 'x..x..x..x..xoxo'], tremolo: ['x.oxx.oxx.oxx.ox', 'xooxxooxxooxxooo', 'x.x.xoxxx.x.xoxx', 'xoxxxoxxxoxxxxxx'],
+  montuno: ['x.xx.xx.x.xx.xx.', 'xx.x.xx.xx.x.xx.', 'x.xx.xx.xx.x.x.x', 'x.xx.xx.x.x.x.xx'], tick: ['oxo.oxooox.ooxo.', 'ox.xoox.oxo.ox.x', 'oxo.ox.xoxo.oxo.', 'oxoxox.xooxxo.xx'], bubble: ['.oxo.oxo.oxo.oxo', '.oxo.ox..oxo.oxu', '.ox..oxo.oxo.ox.', '.oxo.oxo.ox.xoxo'],
+  lap: ['L.....x...u.....', 'x..x..L.....u...', 'L.....x..x..o.u.', '..x...L.....x..u'],
+  counter: ['x..x....x.x...u.', '..x...x...x..x..', 'x..x....x.....x.', '..x..x....x.x.xx'],
   pump: ['..x...x...x...xx', '..x...x.o.x...x.', '..xo..xo..x...xu', '..x...x..ux.x.xx'], hit: ['x.....x.....x...', 'x.....x.....x.xx', 'x..x..x.........', 'x.....x...x...x.'],
 };
 // In a fight the low strings keep running. h a high one, l the root, m the fifth.
@@ -143,7 +152,7 @@ export function compose(id, T) {
 
   // ---- everybody else
   let hands = null, strings = null, wander = { hat: 0, snare: 0 };
-  const laid = ['lofi', 'trip', 'dub', 'stroll', 'brush', 'shuffle', 'break', 'heavy', 'funk'].includes(T.drums), busy = D.pick([0, 1, 2, 3]), seat = Math.floor(D.between(0, 9)), broken = kind === 'walk' && ['held', 'push', 'sit', 'charleston'].includes(T.comp) && ['rhodes', 'kalimba', 'pluck', 'banjo', 'pizz', 'vibes', 'piano', 'sunk', 'marimba'].includes(T.chordy);
+  const laid = ['lofi', 'trip', 'dub', 'stroll', 'brush', 'shuffle', 'break', 'heavy', 'funk', 'strut', 'boogaloo', 'boom', 'gogo', 'garage', 'pipes', 'afro', 'lapping', 'shanty', 'secondline', 'undertow', 'broken', 'whisper'].includes(T.drums), busy = D.pick([0, 1, 2, 3]), seat = Math.floor(D.between(0, 9)), broken = kind === 'walk' && ['held', 'push', 'sit', 'charleston'].includes(T.comp) && ['rhodes', 'kalimba', 'pluck', 'banjo', 'pizz', 'vibes', 'piano', 'sunk', 'marimba'].includes(T.chordy);
   const lead = (into, want) => { // the nearest way for three hands to get to the next chord
     if (!into) return null; let best = null, cost = Infinity;
     for (const a of want[0]) for (const b of want[1]) for (const c of want[2]) { const v = [a, b, c].sort((x, y) => x - y); if (v[1] - v[0] < 2 || v[2] - v[1] < 2 || v[2] - v[0] > 16) continue; const q = v.reduce((s, m, i) => s + Math.abs(m - into[i]) + Math.abs(m - (into.home?.[i] ?? m)) * 0.35, 0); if (q < cost) { cost = q; best = v; } }

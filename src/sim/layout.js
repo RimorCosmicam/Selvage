@@ -69,7 +69,7 @@ export function scatter(s, arenas, bridges) {
   return decor;
 }
 
-const RADIUS = { sew: 0.7, fold: 0.8, beam: 0.8, guard: 0.85, tilt: 0.95, swing: 0.75, roll: 0.85, fetch: 0.7, hunt: 0.75, burrow: 0.9, squawk: 0.8, tail: 0.9, spear: 0.85, palms: 0.8, phone: 0.8, giant: 0.9, star: 0.85 };
+const RADIUS = { sew: 0.7, fold: 0.8, beam: 0.8, guard: 0.85, tilt: 0.95, swing: 0.75, roll: 0.85, fetch: 0.7, hunt: 0.75, burrow: 0.9, squawk: 0.8, tail: 0.9, spear: 0.85, palms: 0.8, phone: 0.8, giant: 0.9, star: 0.85, lines: 0.75, dough: 0.8, mop: 0.75, cab: 0.55, cables: 0.85, bubble: 0.75, cast: 0.8, ring: 0.8, shells: 0.85, streams: 0.8 };
 // What stands in the arenas: brass buttons for the doll that sews, something of their own for everyone else.
 export function placeButtons(s) {
   s.layout.arenas.forEach((a, i) => {
@@ -95,7 +95,7 @@ export function addPincushion(s, kind = 'pincushion') {
   return false;
 }
 // More of the doll's own props for this fight only.
-export const extraProps = (s) => (setTier(s, 'brass') > 1 ? 1 : 0) + charm(s, 'prisms') + charm(s, 'drifts') + charm(s, 'bags') + charm(s, 'corners') + charm(s, 'squeaks') + charm(s, 'pots') + charm(s, 'molehills') + charm(s, 'chimes') + charm(s, 'stones') + charm(s, 'puffballs') + charm(s, 'bowls') + charm(s, 'signs') + charm(s, 'standingstones') + charm(s, 'moonrocks');
+export const extraProps = (s) => (setTier(s, 'brass') > 1 ? 1 : 0) + charm(s, 'prisms') + charm(s, 'drifts') + charm(s, 'bags') + charm(s, 'corners') + charm(s, 'squeaks') + charm(s, 'pots') + charm(s, 'molehills') + charm(s, 'chimes') + charm(s, 'stones') + charm(s, 'paintdrums') + charm(s, 'floursacks') + charm(s, 'buckets') + charm(s, 'parkingmeters') + charm(s, 'phoneboxes') + charm(s, 'airtanks') + charm(s, 'lobsterpots') + charm(s, 'beachballs') + charm(s, 'sandcastles') + charm(s, 'morebarrels') + charm(s, 'puffballs') + charm(s, 'bowls') + charm(s, 'signs') + charm(s, 'standingstones') + charm(s, 'moonrocks');
 export function cushionCount(s) {
   if (s.chapter === 0 && s.arena === 0) return charm(s, 'cushion');
   return (s.arena >= 3 || s.chapter > 0 ? 2 : 1) + charm(s, 'cushion');

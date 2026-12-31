@@ -1,7 +1,7 @@
 // The quilt of memories: one square for each entry in MEMORIES, act by act. It has no idea how many there are.
 import { glyph } from './glyphs.js';
 import { DREAMS } from '../sim/index.js';
-import { MEMORIES, STORIES, STORY, memoriesOf, storyOfAct } from '../story.js';
+import { MEMORIES, STORIES, STORY, builtOf, memoriesOf, storyOfAct } from '../story.js';
 import { h } from './dom.js';
 
 const CLOTHS = 5; // printed patterns, see .sv-square in style.css
@@ -37,7 +37,7 @@ export function createQuilt({ store, onClose }) {
     open(meta, story = 'night') {
       const found = known(meta, story), fresh = unseen(meta, story), ids = memoriesOf(story), tale = STORIES[story];
       count.textContent = `${found.length} of ${ids.length}`;
-      cloth.replaceChildren(...tale.acts.map((act) => h('section', { class: 'sv-act' },
+      cloth.replaceChildren(...tale.acts.slice(0, builtOf(story)).map((act) => h('section', { class: 'sv-act' },
         h('header', {}, h('h3', {}, act.name), h('small', {}, act.when), h('p', {}, act.line)),
         h('div', { class: 'sv-squares' },
           ...ids.filter((id) => MEMORIES[id].act === act.id).map((id) => (found.includes(id)

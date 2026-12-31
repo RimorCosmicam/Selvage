@@ -22,7 +22,7 @@ export function react(s, id) {
 export function interrupt(s, e) { e._st = 'move'; e._cd = Math.max(e._cd, 0.8); e.attackT = 0; dropHazards(s, e.uid); }
 
 // Guardians stand alone, which suits some ways of fighting better than others.
-const ALONE = { fold: 0.58, guard: 0.8, tilt: 1, beam: 0.9, swing: 1, roll: 1.05, fetch: 1, hunt: 1, burrow: 1, squawk: 1, tail: 1, spear: 0.8, palms: 1.1, phone: 1.25, giant: 1.15, star: 1.3 };
+const ALONE = { fold: 0.58, guard: 0.8, tilt: 1, beam: 0.9, swing: 1, roll: 1.05, fetch: 1, hunt: 1, burrow: 1, squawk: 1, tail: 1, spear: 0.8, palms: 1.1, phone: 1.25, giant: 1.15, star: 1.3, lines: 1.5, dough: 1, mop: 1, cab: 2.1, cables: 1.1, bubble: 1.15, cast: 1, ring: 1.15, shells: 1.1, streams: 1.1 };
 
 // hits: [enemy, share of the damage]. Things hit together are hurt more, and shake a guardian.
 export function blow(s, hits, { x, z, damage, soft = false, anchored = false, stun = 0, push = 0, stagger = 0.1, count = 0, gentle = false }) {

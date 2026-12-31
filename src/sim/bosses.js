@@ -453,6 +453,31 @@ const selfMoves = (kit) => {
 };
 const OWN = {};
 
+// ---- The Night Shift
+// The Mural lies down flat and slides about under everybody's feet: harmless, and very easily smudged.
+const smear = (dur) => ({
+  start(s, b) { b._flatOut = true; emit(s, 'liesFlat', { x: b.x, z: b.z }); },
+  tick(s, b, d, dt) {
+    const a = toDoll(s, b), away = dist(b, s.player) < 5.5 ? Math.PI : 0; b.anim = 'flatout'; b.attackT = clamp(d.t / dur, 0.01, 1); b.facing = turn(b.facing, a + away * 0.6 * b._side, 2.4 * dt);
+    moveBy(s, b, Math.sin(b.facing), Math.cos(b.facing), 2.5, dt); const at = inside(s, b.x, b.z, 2.4); b.x = at.x; b.z = at.z; return d.t >= dur;
+  },
+});
+// The Projector shows its film: a beam that does no harm, and turns slowly after the doll. See feature in tricks.js.
+export const BEAM = 11;
+const feature = (dur) => ({
+  start(s, b, d) { b.facing = toDoll(s, b); emit(s, 'filmStarts', { x: b.x, z: b.z }); },
+  tick(s, b, d, dt) { b.anim = 'feature'; b.attackT = clamp(d.t / dur, 0.01, 1); b.facing = turn(b.facing, toDoll(s, b) + Math.sin(d.t * 2.4) * 0.5, 0.95 * dt); return d.t >= dur; },
+});
+// The Oven opens its door and blows out rounds of heat. The door can be shut on it.
+const bake = (dur) => ({
+  start(s, b, d) { d.next = 0.7; emit(s, 'doorDrops', { x: b.x, z: b.z }); },
+  tick(s, b, d, dt) {
+    b.anim = 'open'; b.attackT = clamp(d.t / dur, 0.01, 1); b.facing = turn(b.facing, toDoll(s, b), 0.8 * dt);
+    if (d.t >= d.next && d.t < dur - 0.3) { d.next += 0.72; for (let k = -2; k <= 2; k++) fire(s, b, 'ember', b.facing + k * 0.34 + (d.i = (d.i ?? 0) + 1) % 2 * 0.1, 4.6, 3.6); emit(s, 'shoot', { x: b.x, z: b.z }); }
+    return d.t >= dur;
+  },
+});
+
 const MOVES = {
   fear: [[drift(1, 1.8), leap(1.5, 2.4), tired(2.6)]],
   capking: [
@@ -511,6 +536,170 @@ const MOVES = {
   toller: [
     [drift(0.7, 2.4, 5), toll(1), tired(1.4), thump(1, 4.3), leap(0.95, 2.9), tired(1.2)],
     [toll(1), leap(0.9, 2.9), tired(1.3), toll(1), thump(0.85, 4.7), leap(0.85, 2.9), tired(1.3)],
+  ],
+  // ---- The Night Shift
+  timeclock: [[drift(1, 1.8), leap(1.5, 2.4), tired(2.6)]],
+  ticketer: [
+    [drift(0.9, 2.6, 5), drops('stub', 'throw', 4, 0.42, 1), tired(1.4), strokes(2, 0.75, 1.05), thump(1, 4.2), tired(1.4)],
+    [strokes(3, 0.6, 0.98), leap(0.95, 2.9), tired(1.3), drops('stub', 'throw', 7, 0.3, 0.95), spatter(2, 6, 1.7, 5.4, 'stub'), tired(1.4)],
+  ],
+  urn: [
+    [drift(0.8, 2.4, 5), wax(4, 0.6, 1, 2.5), tired(1.4), thump(1, 4.3), wax(3, 0.55, 0.95, 2.5), tired(1.3)],
+    [wax(5, 0.5, 0.92, 2.6), tired(1.3), flames(2, 5, 0.85, 1.05), wax(4, 0.46, 0.9, 2.6), spatter(2, 6, 1.7, 5.4, 'drop'), tired(1.4)],
+  ],
+  spincycle: [
+    [drift(1, 2.8, 4), spinDash(0.98, 2.8), tired(1.5), spiral(2, 3, 5, 'sudball'), tired(1.3), leap(1, 2.9), tired(1.2)],
+    [spinDash(0.85, 2.8), spinDash(0.78, 2.8), tired(1.5), spiral(2.4, 4, 5.2, 'sudball'), pulse(1.7, 3.6, 4.2), leap(0.92, 3), tired(1.4)],
+  ],
+  highscore: [
+    [drift(0.9, 2.8, 5), scale(8, 0.95), tired(1.4), drops('coin', 'throw', 4, 0.42, 1), leap(1, 2.9), tired(1.3)],
+    [page(4, 0.28, 1.08), tired(1.3), scale(9, 0.86), spatter(3, 6, 1.8, 5.5, 'coin'), tired(1.3), drops('coin', 'throw', 7, 0.3, 0.95), leap(0.92, 3), tired(1.4)],
+  ],
+  // It rolls. That is all it has ever done, and it is very good at it.
+  perfectstrike: [
+    [drift(0.8, 2.8, 6), spinDash(1.02, 3), tired(1.5), drops('pinlet', 'throw', 4, 0.42, 1), spinDash(0.95, 3), tired(1.5)],
+    [spinDash(0.86, 3), spinDash(0.78, 3), tired(1.5), thump(0.92, 4.5), drops('pinlet', 'throw', 6, 0.3, 0.95), spinDash(0.8, 3), tired(1.5)],
+  ],
+  // It has you, or it has nothing.
+  wheelclamp: [
+    [drift(0.9, 2.6, 4), claws(2, 0.7, 1), tired(1.4), leap(1, 2.9), drops('boltnut', 'throw', 4, 0.42, 1), tired(1.4)],
+    [claws(3, 0.6, 0.94), leap(0.92, 3), tired(1.3), thump(0.9, 4.6), drops('boltnut', 'throw', 7, 0.3, 0.95), claws(2, 0.55, 0.9), tired(1.4)],
+  ],
+  // It is only paint, and now and then it remembers that.
+  mural: [
+    [drift(0.8, 2.6, 5), sweep(2, 0.75, 1), tired(1.2), smear(3.6), drops('paintblob', 'throw', 4, 0.42, 1), tired(1.3)],
+    [sweep(3, 0.6, 0.94), smear(3.6), tired(1.2), drops('paintblob', 'throw', 7, 0.3, 0.95), spiral(2, 3, 5.2, 'paintblob'), smear(3.4), tired(1.3)],
+  ],
+  // It goes up, and it comes down. It is not interested in where you were going.
+  elevator: [
+    [drift(0.8, 2.4, 5), leap(1.05, 3.1), tired(1.4), strokes(2, 0.75, 1.05), leap(0.98, 3.1), tired(1.4)],
+    [leap(0.92, 3.2), leap(0.86, 3.2), tired(1.4), page(4, 0.26, 1.05), thump(0.9, 4.6), spatter(2, 7, 1.8, 5.4, 'button'), tired(1.4)],
+  ],
+  projector: [
+    [drift(0.8, 2.4, 6), feature(3.4), tired(1.2), scale(9, 0.92), spatter(2, 5, 1.6, 5.2, 'filmframe'), tired(1.4)],
+    [glare(1.02), feature(3.4), tired(1.2), spiral(2.2, 4, 5.2, 'filmframe'), strokes(3, 0.58, 0.96), tired(1.4)],
+  ],
+  // A row of chairs. Your number is not up yet.
+  longwait: [
+    [drift(0.9, 2.6, 4), slaps(3, 0.7, 1), tired(1.5), drops('numberslip', 'throw', 4, 0.42, 1), thump(1, 4.3), tired(1.5)],
+    [slaps(4, 0.58, 0.92), leap(0.94, 3), tired(1.5), drops('numberslip', 'throw', 7, 0.3, 0.95), hour(6, 0.34, 0.95), tired(1.5)],
+  ],
+  lostparcel: [
+    [drift(0.9, 2.8, 4), leap(1, 3), tired(1.4), drops('parcelbox', 'throw', 4, 0.42, 1), cuts(2, 0.75, 1), tired(1.4)],
+    [leap(0.9, 3.1), leap(0.84, 3.1), tired(1.4), drops('parcelbox', 'throw', 7, 0.3, 0.95), petals(1), cuts(3, 0.6, 0.9), tired(1.4)],
+  ],
+  digger: [
+    [drift(0.8, 2.4, 6), spinDash(1.05, 3.1), tired(1.4), thump(1, 4.4), drops('rubblebit', 'throw', 4, 0.42, 1), tired(1.4)],
+    [spinDash(0.9, 3.1), spinDash(0.84, 3.1), tired(1.4), sweep(3, 0.62, 0.94), drops('rubblebit', 'throw', 7, 0.3, 0.95), spinDash(0.86, 3.1), tired(1.4)],
+  ],
+  lockgate: [
+    [drift(0.7, 2.2, 5), draught(2, 4, 0.95, 1.05), tired(1.4), thump(1, 4.4), flames(2, 4, 0.9, 1.05), tired(1.4)],
+    [draught(3, 5, 0.82, 0.98), tired(1.4), slaps(3, 0.6, 0.94), spiral(2.2, 3, 5.2, 'bubble'), flames(2, 5, 0.8, 1), tired(1.5)],
+  ],
+  // Nothing at all, and very loud.
+  deadair: [
+    [drift(0.8, 2.8, 5), chord(3, 1), tired(1.3), pulse(1.8, 3.6, 4.2), spatter(2, 6, 1.8, 5.2, 'crackle'), tired(1.4)],
+    [chord(4, 0.92), glide(0.7), tired(1.3), spiral(2.4, 4, 5.2, 'crackle'), chord(4, 0.86), pulse(1.6, 4, 4.6), tired(1.4)],
+  ],
+  bigoven: [
+    [drift(0.8, 2.4, 5), bake(2.8), tired(1.2), drops('bun', 'throw', 4, 0.42, 1), flames(2, 4, 0.9, 1.05), tired(1.4)],
+    [flames(3, 5, 0.78, 1), bake(2.6), tired(1.3), drops('bun', 'throw', 7, 0.3, 0.95), glare(1), tired(1.4)],
+  ],
+  dynamo: [
+    [drift(0.9, 2.8, 4), spinDash(0.98, 2.9), tired(1.4), spiral(2, 3, 5.2, 'sparkball'), flames(2, 5, 0.88, 1.05), tired(1.4)],
+    [spinDash(0.84, 2.9), spinDash(0.78, 2.9), tired(1.4), flames(3, 5, 0.76, 0.98), spiral(2.4, 4, 5.4, 'sparkball'), pulse(1.7, 4, 4.4), tired(1.4)],
+  ],
+  mainswitch: [
+    [drift(0.8, 2.6, 5), strokes(2, 0.72, 1.02), tired(1.4), leap(0.98, 3), spatter(2, 6, 1.7, 5.4, 'fuse'), tired(1.4)],
+    [page(5, 0.22, 1.02), tired(1.4), slaps(3, 0.58, 0.92), leap(0.88, 3.1), spatter(3, 7, 1.8, 5.6, 'fuse'), strokes(3, 0.55, 0.94), tired(1.4)],
+  ],
+  // It has eaten every light in the city, and it is still dark.
+  blackout: [
+    [drift(1, 2.8, 4), sweep(2, 0.72, 1), tired(1.4), drops('darkdrop', 'throw', 5, 0.38, 1), leap(1, 3.2), tired(1.4)],
+    [slaps(3, 0.6, 0.94), blooms(7, 0.2, 0.98), tired(1.4), glide(0.7), spiral(2.2, 4, 5.2, 'darkdrop'), leap(0.9, 3.3), tired(1.4)],
+    [petals(0.94), hour(7, 0.3, 0.92), tired(1.3), sweep(3, 0.55, 0.88), blooms(9, 0.16, 0.95), spatter(3, 7, 1.9, 5.6, 'darkdrop'), slaps(3, 0.5, 0.88), tired(1.4)],
+  ],
+  // ---- The Tide
+  deckchair: [[drift(1, 1.8), leap(1.5, 2.4), tired(2.6)]],
+  postbox: [
+    [drift(0.8, 2.6, 5), drops('wetletter', 'throw', 4, 0.42, 1), tired(1.4), thump(1, 4.2), spatter(2, 5, 1.6, 5.2, 'wetletter'), tired(1.4)],
+    [post(3, 5, 1.2, 6), leap(0.95, 2.9), tired(1.3), drops('wetletter', 'throw', 7, 0.3, 0.95), post(3, 5, 1.3, 6.2), tired(1.4)],
+  ],
+  // Everybody is here. It would only like to be sure.
+  register: [
+    [drift(0.8, 2.6, 5), strokes(3, 0.66, 1), tired(1.4), drops('chalk', 'throw', 4, 0.42, 1), leap(1, 2.9), tired(1.3)],
+    [page(5, 0.24, 1.05), tired(1.3), strokes(4, 0.52, 0.94), drops('chalk', 'throw', 7, 0.3, 0.95), leap(0.92, 3), tired(1.4)],
+  ],
+  deepend: [
+    [drift(0.9, 2.8, 4), sweep(2, 0.75, 1), tired(1.4), drops('bubble', 'spit', 4, 0.42, 1), pulse(1.8, 3.6, 4), tired(1.4)],
+    [sweep(3, 0.6, 0.94), pulse(1.6, 4, 4.4), tired(1.4), spiral(2.2, 4, 5.2, 'bubble'), leap(0.92, 3.1), tired(1.4)],
+  ],
+  // It has a very long neck, and nobody has asked it to leave.
+  swanboat: [
+    [drift(0.8, 3, 5), pecks(3, 0.55, 0.95), tired(1.4), spinDash(1, 2.9), drops('feather', 'shake', 4, 0.42, 1), tired(1.4)],
+    [pecks(5, 0.44, 0.86), spinDash(0.85, 2.9), tired(1.4), spiral(2, 3, 5.2, 'feather'), gust(0.95), pecks(3, 0.42, 0.84), tired(1.4)],
+  ],
+  pennymachine: [
+    [drift(0.8, 2.4, 5), scale(8, 0.95), tired(1.4), drops('penny', 'throw', 4, 0.42, 1), thump(1, 4.2), tired(1.3)],
+    [spatter(3, 6, 1.8, 5.5, 'penny'), scale(10, 0.86), tired(1.3), drops('penny', 'throw', 8, 0.28, 0.95), leap(0.92, 3), tired(1.4)],
+  ],
+  // It is dropped, and then it is hauled up, and then it is dropped.
+  anchor: [
+    [drift(0.8, 2.4, 6), leap(1.05, 3.3), tired(1.5), cuts(2, 0.75, 1), leap(1, 3.3), tired(1.5)],
+    [leap(0.92, 3.4), leap(0.86, 3.4), tired(1.4), cuts(4, 0.58, 0.9), thump(0.9, 4.7), spinDash(0.84, 2.9), tired(1.5)],
+  ],
+  tuba: [
+    [drift(0.8, 2.6, 5), gust(1), chord(3, 1), tired(1.4), spatter(2, 6, 1.7, 5.2, 'note'), tired(1.4)],
+    [chord(4, 0.9), gust(0.9), tired(1.3), flames(2, 5, 0.85, 1.05), spiral(2.2, 4, 5.2, 'note'), chord(4, 0.86), tired(1.4)],
+  ],
+  // Nobody can say how many are in it.
+  bigtank: [
+    [drift(0.8, 2.4, 5), draught(2, 4, 0.95, 1.05), tired(1.4), drops('littlefish', 'throw', 4, 0.42, 1), thump(1, 4.3), tired(1.4)],
+    [draught(3, 5, 0.82, 0.98), slaps(3, 0.6, 0.94), tired(1.4), spiral(2.2, 4, 5.2, 'littlefish'), leap(0.92, 3.1), tired(1.4)],
+  ],
+  periscope: [
+    [drift(0.8, 2.6, 6), glare(1.1), tired(1.4), strokes(2, 0.75, 1.05), drops('rivetshot', 'throw', 4, 0.42, 1), tired(1.4)],
+    [glare(0.98), strokes(3, 0.58, 0.95), tired(1.4), glare(0.92), spatter(3, 6, 1.8, 5.6, 'rivetshot'), leap(0.9, 3), tired(1.4)],
+  ],
+  latetrain: [
+    [drift(0.8, 2.6, 6), spinDash(1.05, 3.1), tired(1.5), drops('coralbit', 'shake', 4, 0.42, 1), spinDash(0.98, 3.1), tired(1.5)],
+    [spinDash(0.88, 3.1), spinDash(0.8, 3.1), tired(1.5), thump(0.9, 4.6), drops('coralbit', 'shake', 7, 0.3, 0.95), spinDash(0.82, 3.1), tired(1.5)],
+  ],
+  // Ninety years, at a penny a day.
+  overdue: [
+    [drift(0.9, 2.6, 4), page(4, 0.3, 1.08), tired(1.4), slaps(2, 0.75, 1), drops('pagebit', 'throw', 4, 0.42, 1), tired(1.4)],
+    [page(5, 0.22, 1), slaps(4, 0.58, 0.92), tired(1.4), spatter(3, 6, 1.8, 5.5, 'pagebit'), leap(0.9, 3.1), strokes(3, 0.55, 0.95), tired(1.4)],
+  ],
+  heartbeat: [
+    [drift(0.9, 2.4, 4), thump(1, 3.8), thump(0.7, 4.8), tired(1.5), petals(1.05), pulse(1.8, 3.6, 4.2), tired(1.4)],
+    [thump(0.86, 4), thump(0.62, 5.1), tired(1.4), petals(0.94), flames(2, 5, 0.85, 1), pulse(1.6, 4, 4.6), spiral(2.2, 4, 5.2, 'drop'), tired(1.4)],
+  ],
+  oldjaw: [
+    [drift(0.8, 2.8, 4), claws(2, 0.7, 1), leap(1, 3.1), tired(1.5), drops('bonebit', 'shake', 4, 0.42, 1), tired(1.4)],
+    [claws(3, 0.58, 0.92), leap(0.9, 3.2), leap(0.84, 3.2), tired(1.5), drops('bonebit', 'shake', 7, 0.3, 0.95), sweep(3, 0.58, 0.9), tired(1.4)],
+  ],
+  // She went first, wherever it was.
+  figurehead: [
+    [drift(0.8, 3, 5), cuts(3, 0.7, 0.96), tired(1.4), spinDash(0.95, 2.7), drops('doubloonshot', 'throw', 4, 0.42, 1), tired(1.4)],
+    [cuts(4, 0.56, 0.86), spinDash(0.8, 2.7), spinDash(0.74, 2.7), tired(1.4), petals(0.95), spatter(3, 6, 1.8, 5.6, 'doubloonshot'), tired(1.4)],
+  ],
+  anglerlight: [
+    [drift(1, 2.8, 4), glide(0.8), claws(2, 0.7, 1), tired(1.4), drops('glowdrop', 'throw', 4, 0.42, 1), leap(1, 3), tired(1.4)],
+    [glide(0.7), claws(3, 0.56, 0.9), tired(1.4), spiral(2.4, 4, 5.2, 'glowdrop'), blooms(7, 0.2, 0.97), leap(0.9, 3.1), tired(1.4)],
+  ],
+  theweight: [
+    [drift(0.7, 2.2, 5), leap(1.08, 3.6), tired(1.5), slaps(2, 0.75, 1), thump(1, 4.6), tired(1.5)],
+    [leap(0.94, 3.7), slaps(4, 0.56, 0.92), tired(1.5), hour(6, 0.34, 0.95), leap(0.88, 3.7), thump(0.88, 5), tired(1.5)],
+  ],
+  smoker: [
+    [drift(0.8, 2.4, 5), flames(2, 5, 0.9, 1.05), tired(1.4), drops('cindershot', 'shake', 5, 0.38, 1), thump(1, 4.3), tired(1.4)],
+    [flames(3, 5, 0.76, 0.98), drops('cindershot', 'shake', 8, 0.27, 0.95), tired(1.4), spiral(2.4, 4, 5.3, 'cindershot'), glare(0.98), tired(1.4)],
+  ],
+  // It has the whole sea on its back, and it does not want to let go of it.
+  undertow: [
+    [drift(1, 2.8, 4), pulse(1.8, 3.8, 4.2), sweep(2, 0.72, 1), tired(1.4), drops('bubble', 'throw', 5, 0.38, 1), leap(1, 3.2), tired(1.4)],
+    [slaps(3, 0.6, 0.94), draught(3, 5, 0.85, 1), tired(1.4), spiral(2.2, 4, 5.2, 'bubble'), hour(7, 0.3, 0.94), leap(0.9, 3.3), tired(1.4)],
+    [sweep(3, 0.55, 0.88), petals(0.94), pulse(1.5, 4.2, 4.8), tired(1.3), slaps(3, 0.5, 0.88), blooms(9, 0.16, 0.95), spatter(3, 7, 1.9, 5.6, 'bubble'), page(4, 0.24, 1), tired(1.4)],
   ],
   marrow: [
     [drift(0.9, 2.4, 3.2), leap(1, 3), tired(1.5), drops('clump', 'shake', 4, 0.42, 1), drift(1, 2.4, 3), thump(1, 4.2), tired(1.4)],

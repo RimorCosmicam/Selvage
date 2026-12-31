@@ -1,5 +1,5 @@
 // Dream rules. field() is how the dream moves or slows whatever stands at a point.
-import { TAU, clamp, emit, irange, rand, range, segDist, shuffle } from './util.js';
+import { TAU, angleDiff, clamp, emit, irange, rand, range, segDist, shuffle } from './util.js';
 import { openUp } from './tricks.js';
 import { harm, hitDoll, hurt, knock } from './combat.js';
 import { DREAMS } from './defs.js';
@@ -14,18 +14,23 @@ const KEY = 3.4, TRAIN = 9, CAR = 4.6; // width of one piano key, length of the 
 const LANE = 2.5, STREAM = 3.1, SWOLLEN = 5.4; // how far a lane is from the middle of the road, half the river's width, and when it swells
 const STEP = 0.52, SHOE = 0.95; // seconds between footsteps, and from its shadow to the shoe
 
-const ruleFor = (s, i = s.arena) => (!DREAMS[s.dream].last ? s._dreamRule : i < 3 ? s._visitedRules[i] ?? null : null);
+const ruleFor = (s, i = s.arena) => (!DREAMS[s.dream].last ? s._dreamRule : i < 3 ? s._visitedRules[i] ?? null : s._dreamRule ?? null);
 
 // What is built into a floor is there before anybody arrives and stays where it is: arena.lay = { id, ang, off }.
 // It runs as far as it can from the ribbons, so nobody steps off one onto a road.
-const LAID = ['train', 'cars', 'flow', 'glass', 'spray', 'magnet', 'ebb', 'sprout', 'glow', 'tear', 'facets', 'bloom'];
+const LAID = ['train', 'cars', 'flow', 'glass', 'spray', 'magnet', 'ebb', 'sprout', 'glow', 'tear', 'facets', 'bloom', 'sway', 'plates', 'soap', 'tiles', 'lanes',
+  'barriers', 'paint', 'outage', 'film', 'beds', 'belts', 'drills', 'locks', 'waves', 'ovens', 'coils', 'halves', 'relight',
+  'swell', 'desks', 'laps', 'kelp', 'planks', 'deckroll', 'bubbles', 'panes', 'bulkheads', 'coral', 'pageturn', 'gulp', 'ribs', 'cannons', 'jellies', 'pressure', 'geysers', 'drain'];
+const ENDS = { barriers: [-0.38, 0.38], beds: [-0.52, 0, 0.52], belts: [-0.52, 0, 0.52], coral: [-0.34, 0.34], ribs: [-0.66, -0.22, 0.22, 0.66], lanes: [-0.46, 0, 0.46], desks: [-0.5, 0, 0.5], deckroll: [-0.54, 0, 0.54], laps: [-0.68, -0.23, 0.23, 0.68] };
 function layDown(s) {
   s.layout.arenas.forEach((a, i) => {
     const id = ruleFor(s, i); if (a.lay || !LAID.includes(id)) return;
     const ways = s.layout.bridges.filter((b) => b.from === i || b.to === i).map((b) => (b.from === i ? Math.atan2(b.z1 - a.z, b.x1 - a.x) : Math.atan2(b.z2 - a.z, b.x2 - a.x)));
     let ang = 0, best = -1;
     const from = rand(s) * TAU; for (let k = 0; k < 24; k++) { const g = from + (k / 24) * TAU, room = Math.min(0.75, ...ways.map((w) => Math.abs(Math.sin(g - w)))) + rand(s) * 0.12; if (room > best) { best = room; ang = g; } }
-    a.lay = { id, ang, off: (id === 'train' || id === 'tear') && i !== 3 ? range(s, -4, 4) : 0, ...NEW[id]?.lay?.(s, a, i, ang) }; // the Stationmaster's own track lies on a turntable, through the middle
+    // What has something standing at both ends of its lines turns until none of that is on a path.
+    const offs = ENDS[id]; if (offs && ways.length) { let top = -1, to = ang; for (let k = 0; k < 90; k++) { const g = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.035, room = Math.min(...offs.flatMap((o) => [g + Math.asin(o), g + Math.PI - Math.asin(o)]).flatMap((e) => ways.map((w) => Math.abs(angleDiff(e, w))))) * a.radius; if (Math.min(room, 3.6) > top + 0.01) { top = Math.min(room, 3.6); to = g; } } ang = to; }
+    a.lay = { id, ang, off: (id === 'train' || id === 'tear') && i !== 3 ? range(s, -4, 4) : 0, ...NEW[id]?.lay?.(s, a, i, ang, ways) }; // the Stationmaster's own track lies on a turntable, through the middle
   });
 }
 
@@ -319,6 +324,7 @@ function runTrain(s) {
 export function updateRule(s, dt) {
   const r = s.rule;
   if (!r.id) return;
+  if (!s.fighting && r._ride) { r._ride = null; s.player.y = 0; }
   if (!s.fighting && r.fly) { r.fly = null; s.player.y = 0; s.player.zipping = false; }
   if (!s.fighting) { r.active = r.id === 'ice'; r.warn = r.shaking = false; r.lanes = []; r.t = r.u = 0; return; }
   if (NEW[r.id]) { runNew(s, dt); return; }
@@ -403,7 +409,7 @@ const out = { x: 0, z: 0, slow: 1 };
 export function field(s, x, z, doll = false) {
   out.x = out.z = 0; out.slow = 1;
   const r = s.rule;
-  if (!r.active) return out;
+  if (!r.active && !NEW[r.id]?.always) return out;
   if (NEW[r.id]) NEW[r.id].field?.(s, x, z, doll, out);
   else if (r.id === 'breath') { const dx = r.x - x, dz = r.z - z, d = Math.hypot(dx, dz); if (d > 1) { const v = r.u * 2.7 * Math.min(1, d / 4); out.x = (dx / d) * v; out.z = (dz / d) * v; } }
   else if (r.id === 'turn') { out.x = (z - r.z) * r.u; out.z = -(x - r.x) * r.u; }

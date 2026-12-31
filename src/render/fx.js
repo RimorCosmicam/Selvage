@@ -106,6 +106,10 @@ export function createFx(scene, enemies) {
         case 'trick': ring(x, z, 2.2, THREAD, .6, .1, 1); spray('spark', 14, x, .8, z, 4, 6, .6, .15, GOLD); break;
         case 'stagger': ring(x, z, 5, THREAD, .8, .1, 1); ring(x, z, 8, 0xffffff, .6); spray('stuff', 16, x, 2.5, z, 7, 6, 1.2, .4, CREAM); spray('spark', 26, x, 2.6, z, 8, 7, .7, .22, GOLD); shake = Math.max(shake, .4); break;
         case 'bossKill': { const d = MODELS[e.enemy] || MODELS.hare; for (let i = 0; i < 3; i++) { byKind(d.scrap, x, 1 + i * 1.4, z, 34, d.col); spray('stuff', 16, x, 1 + i * 1.3, z, 7, 7, 2.2, .5, CREAM); } spray('paper', 40, x, 3, z, 8, 9, 3.2, .34, SCRAPS); ring(x, z, 11, 0xfff0d8, 1.4); ring(x, z, 7.5, THREAD, 1.1, .1, 1); shake = .9; zoom = 1; break; }
+        case 'xWave': spray('spark', 8, x, .5, z, (e.radius || 2) * 2.6, 3.5, .34, .15, [e.col, 0xffffff]); shake = Math.max(shake, .06); break;
+        case 'xHit': spray('spark', 4, x, .9, z, 5, 4, .26, .13, [e.col, 0xffffff]); break;
+        case 'xZap': for (const q of e.pts.slice(1)) spray('spark', 4, q.x, .9, q.z, 5, 4, .24, .12, [e.col, 0xffffff]); break;
+        case 'lucky': spray('spark', 16, x, 1.1, z, 7, 9, .55, .2, GOLD); sc = 1; break;
         case 'keepsake': swirl = 1.2; sc = 1; ring(x, z, 2.2 + (e.level || 1) * .35, 0xffe0a0, .9, .1, 1); spray('spark', 10 + (e.level || 1) * 4, x, 1, z, 4, 7, .8, .13, GOLD); break;
         case 'ring': for (let i = 0; i < 10; i++) { const a = i * .628 + R() * .3, s = (e.radius || 4) * 1.6; B.spark.emit(x + Math.sin(a) * .6, .5, z + Math.cos(a) * .6, Math.sin(a) * s, 1.5, Math.cos(a) * s, .38, .1, GOLD[i % 3]); } break;
         case 'pinBurst': spray('spark', 14, x, .4, z, (e.radius || 2) * 4, 4.5, .4, .15, [0xffffff, 0xfff0d0, 0xffc060]); spray('stuff', 3, x, .4, z, 3, 3, .6, .2, CREAM); break;
@@ -210,6 +214,42 @@ export function createFx(scene, enemies) {
         case 'count': ring(x, z, 1.6 + e.n * .9, 0xffe0a0, .4, .12, 1); shake = Math.max(shake, .05 * e.n); break;
         case 'meet': ring(x, z, 7, 0xffffff, 1.6); ring(x, z, 4, 0xffe8b8, 1.2, .1, 1); break;
         case 'letIn': for (let i = 0; i < 5; i++) ring(x, z, 3 + i * 3.4, i & 1 ? 0xffffff : 0xffe6a8, 1 + i * .35, .08, 1); spray('spark', 60, x, 1.2, z, 12, 12, 2.2, .22, [0xffffff, 0xffe8b0, 0xd8b8ff, 0xb8ffd4]); break;
+        // the ones who work at night
+        case 'sprayHit': spray('spark', 2, x, .4, z, 3, 4, .3, .12, [0xffffff, 0xffc040]); break;
+        case 'shapeBang': spray('stuff', 14 + Math.min(10, (e.count || 0) * 2), x, .4, z, 4 + (e.radius || 2) * 1.6, 8, .8, .24, [0xffc040, 0xfffaf0, 0xff8a20]); spray('spark', 10, x, .8, z, 7, 7, .45, .16, [0xffffff, 0xffd060]); shake = Math.max(shake, e.count > 2 ? .24 : .14); break;
+        case 'doughThrow': spray('stuff', 2, x, 1, z, 2, 2, .3, .14, 0xfff4e0); break;
+        case 'doughLand': spray('stuff', 4, x, .5, z, 3, 3, .45, .2, 0xfff4e0); break;
+        case 'golden': spray('spark', 6, x, 1, z, 2.6, 5, .5, .14, GOLD); break;
+        case 'burnt': spray('stuff', 4, x, .8, z, 1.6, 3, .8, .26, [0x3c3444, 0x5c5064]); break;
+        case 'pin': spray('stuff', 6, x, .3, z, 6, 2, .5, .26, 0xfff4e0); shake = Math.max(shake, .05); break;
+        case 'doughBurst': if (e.gold) { spray('stuff', 11, x, .7, z, 7, 7, .8, .3, [0xffe0a0, 0xe89838, 0xfff4e0]); spray('spark', e.best ? 18 : 9, x, .8, z, 8, 7, .5, .19, GOLD); shake = Math.max(shake, e.best ? .16 : .1); } else spray('stuff', 5, x, .5, z, 4, 4, .5, .22, e.burnt ? [0x3c3444, 0x5c5064] : 0xfff4e0); break;
+        case 'batch': if (e.gold > 2) { spray('spark', 10 + e.gold * 3, x, 1, z, 10, 8, .7, .2, GOLD); shake = Math.max(shake, .14 + e.gold * .02); } break;
+        case 'mop': spray('stuff', 4, x + (e.dx || 0) * 1.5, .2, z + (e.dz || 0) * 1.5, 3, 2.6, .5, .2, [0xffffff, 0xb8ecff]); break;
+        case 'slip': spray('stuff', 5, x, .3, z, 3, 4, .5, .2, [0xffffff, 0xb8ecff]); break;
+        case 'shock': for (const q of (e.spots || []).slice(0, 14)) spray('spark', 4, q.x, .3, q.z, 5, 8, .4, .17, [0xffffff, 0xffe860, 0xa8ecff]); shake = Math.max(shake, .06 + Math.min(.2, (e.count || 0) * .03)); break;
+        case 'floodWave': spray('stuff', 24, x, .3, z, 11, 5, .8, .34, [0xffffff, 0xb8ecff, 0x7cd8f0]); shake = Math.max(shake, .16); break;
+        case 'fizz': spray('stuff', 12, x, .4, z, 6, 6, .7, .24, [0xffffff, 0xb8ecff]); break;
+        case 'pullOff': spray('stuff', 8, x, .2, z, 4, 1.8, .6, .32, [0xb8b0c8, 0xe4dcec]); break;
+        case 'getIn': spray('stuff', 5, x, .8, z, 4, 4, .5, .22, CREAM); spray('spark', 5, x, 1, z, 4, 5, .35, .14, GOLD); break;
+        case 'meterFull': spray('spark', 16, x, 2.6, z, 5, 5, .7, .16, GOLD); break;
+        case 'brake': for (let i = 0; i < 12; i++) { const s = 6 + R() * 6, q = (R() - .5) * 7; B.stuff.emit(x, .2, z, (e.dx || 0) * s - (e.dz || 0) * q, 1 + R() * 2, (e.dz || 0) * s + (e.dx || 0) * q, .5, .2 + R() * .16, CREAM); } shake = Math.max(shake, .1); break;
+        case 'faresLand': { const k = clamp((e.fares || 0) / 5, .25, 1.2) + (e.meter || 0) * .5; spray('stuff', Math.round(12 * k) + 5, x, .3, z, 8, 5, .8, .34, CREAM); spray('spark', Math.round(14 * k) + 5, x, .7, z, 10, 7, .5, .19, GOLD); shake = Math.max(shake, .1 + .12 * k); break; }
+        case 'honk': shake = Math.max(shake, .07); break;
+        case 'beltHeld': spray('spark', 16, x, 1, z, 7, 5, .4, .16, [0xffffff, 0xffe0a0]); shake = Math.max(shake, .14); break;
+        case 'plug': spray('spark', 6, x, 1.2, z, 4, 4, .32, .14, [0xffffff, 0xffe48c]); break;
+        case 'call': spray('spark', 8 + Math.min(18, (e.count || 0) * 4), x, 1.1, z, 9, 6, .45, .18, [0xffffff, 0xffe48c, 0xffb040]); shake = Math.max(shake, .06 + Math.min(.2, (e.count || 0) * .035)); break;
+        case 'buzz': case 'overheard': spray('spark', 3, x, 1.2, z, 3, 3, .25, .12, [0xffffff, 0xffe48c]); break;
+        case 'handset': spray('stuff', 6, x, .8, z, 5, 3, .4, .22, CREAM); break;
+        // and what their places do
+        case 'busTurn': shake = Math.max(shake, .2); break;
+        case 'intoSide': spray('stuff', 8, x, .6, z, 5, 4, .6, .28, CREAM); spray('spark', 7, x, .8, z, 6, 4, .4, .16, GOLD); shake = Math.max(shake, .12); break;
+        case 'plateBreak': spray('chip', 16, x, .4, z, 7, 6, .8, .22, [0xffffff, 0xf4e8dc, 0xd8505c]); shake = Math.max(shake, .1); break;
+        case 'plateKick': spray('spark', 9, x, .4, z, 6, 4, .4, .15, GOLD); break;
+        case 'washerBurst': spray('stuff', 26, x, .8, z, 10, 6, 1, .4, [0xffffff, 0xb8ecff, 0xffd8f0]); shake = Math.max(shake, .2); break;
+        case 'tilesShock': shake = Math.max(shake, .18); break;
+        case 'bowl': spray('spark', 8, x, .4, z, 5, 3, .4, .14, GOLD); break;
+        case 'pinsFly': spray('chip', 12, x, .8, z, 9, 8, .9, .26, [0xffffff, 0xf4e8dc, 0xe84c50]); shake = Math.max(shake, .22); break;
+        case 'strikeOut': spray('paper', 40, x, 3, z, 10, 6, 1.6, .26, [0xffc83c, 0x3cb8f0, 0xf05c8c]); shake = Math.max(shake, .3); break;
         // the way home
         case 'footstep': spray('stuff', 18, x, .2, z, 9, 2.4, .9, .42, CREAM); shake = Math.max(shake, .22); break;
         case 'through': spray('stuff', 6, x, .2, z, 3, 3, .5, .26, 0xffffff); break;

@@ -12,6 +12,8 @@ const def = (kind, id, hint, test) => {
 const dreams = (m) => m.seen.filter((id) => !DREAMS[id].lesson).length;
 const walks = (m) => Object.values(DOLLS).reduce((n, d) => n + (d.story === 'home' ? m.with[d.kit] ?? 0 : 0), 0);
 const sits = (m) => Object.values(DOLLS).reduce((n, d) => n + (d.story === 'inward' ? m.with[d.kit] ?? 0 : 0), 0);
+const shifts = (m) => Object.values(DOLLS).reduce((n, d) => n + (d.story === 'shift' ? m.with[d.kit] ?? 0 : 0), 0);
+const swims = (m) => Object.values(DOLLS).reduce((n, d) => n + (d.story === 'tide' ? m.with[d.kit] ?? 0 : 0), 0);
 const EARNED = [
   def('doll', 'soldier', 'Beat the Understudy.', (m) => m.slain.includes('understudy') || m.slain.includes('hare')),
   def('doll', 'puppet', 'Finish 2 runs, however they end.', (m) => m.runs >= 2),
@@ -24,6 +26,12 @@ const EARNED = [
   def('doll', 'modern', 'Beat the King Under The Caps.', (m) => m.slain.includes('capking')),
   def('doll', 'sleeper', 'Go down 2 times, however far you get.', (m) => sits(m) >= 2),
   def('doll', 'astronaut', 'Understand 4 different places on the way in.', (m) => m.memories.filter((id) => DREAMS[id].story === 'inward').length >= 4),
+  def('doll', 'cleaner', 'Beat the Ticket Machine.', (m) => m.slain.includes('ticketer')),
+  def('doll', 'driver', 'Clock on 2 times, however far you get.', (m) => shifts(m) >= 2),
+  def('doll', 'operator', 'Light 4 different places in the city again.', (m) => m.memories.filter((id) => DREAMS[id].story === 'shift').length >= 4),
+  def('doll', 'lifeguard', 'Beat the Postbox.', (m) => m.slain.includes('postbox')),
+  def('doll', 'hermitcrab', 'Wade in 2 times, however far you get.', (m) => swims(m) >= 2),
+  def('doll', 'bottle', 'Find 4 different memories under the sea.', (m) => m.memories.filter((id) => DREAMS[id].story === 'tide').length >= 4),
   def('dream', 'piano', 'Finish 2 runs, however they end.', (m) => m.runs >= 2),
   def('dream', 'station', 'Find 7 different memories.', (m) => m.memories.length >= 7),
   def('dream', 'garden', 'Find 9 different memories.', (m) => m.memories.length >= 9),
@@ -39,7 +47,7 @@ const EARNED = [
 export const UNLOCKS = EARNED.map(({ kind, id, name, hint, icon }) => ({ kind, id, name, hint, icon }));
 const LOCKED = new Set(EARNED.map((u) => u.id));
 
-export const newMeta = () => ({ v: 1, runs: 0, wins: 0, knots: 0, unlocked: [], seen: [], bestPull: 0, bestTime: null, farthest: 0, winsWith: [], slain: [], memories: [], taught: false, learned: [], with: {}, bests: {} });
+export const newMeta = () => ({ v: 1, runs: 0, wins: 0, knots: 0, unlocked: [], seen: [], bestPull: 0, times: {}, farthest: 0, winsWith: [], slain: [], memories: [], taught: false, learned: [], with: {}, bests: {} });
 
 // Some were given new weapons, and the Inkling made room for the Snow Globe: what was earned with the old ones counts for these.
 const NOW = { march: 'guard', shadow: 'beam', snuffer: 'storm', razor: 'lighthouse', inkling: 'snowglobe', ink: 'tilt', brush: 'shovel', quillpen: 'tray' };
@@ -56,10 +64,11 @@ export function normaliseMeta(any) {
   const count = (v, max = 1e9) => (Number.isFinite(v) && v > 0 ? Math.min(max, Math.floor(v)) : 0);
   const ids = (list, ok) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string' && ok(id)))] : []);
   m.runs = count(any.runs); m.wins = Math.min(count(any.wins), m.runs); m.knots = count(any.knots, KNOTS.length);
-  m.bestPull = count(any.bestPull); m.farthest = count(any.farthest, 7);
+  m.bestPull = count(any.bestPull); m.farthest = count(any.farthest, 9);
   m.unlocked = ids(any.unlocked, (id) => Object.values(BOOK).some((b) => Object.hasOwn(b, id)));
   m.seen = ids(any.seen, (id) => Object.hasOwn(DREAMS, id));
-  m.bestTime = Number.isFinite(any.bestTime) && any.bestTime > 0 ? any.bestTime : null;
+  // The quickest each doll has got through each map, in seconds.
+  if (any.times && typeof any.times === 'object') for (const d of Object.keys(DREAMS)) for (const who of Object.keys(DOLLS)) { const t = Object.hasOwn(any.times, d) ? any.times[d]?.[who] : null; if (Number.isFinite(t) && t > 0) (m.times[d] ??= {})[who] = t; }
   // Older saves did not keep these lists: fill in what must have happened.
   m.winsWith = ids(any.winsWith, (id) => Object.hasOwn(DOLLS, id));
   if (m.wins && !m.winsWith.length) m.winsWith.push('cloth');
@@ -79,8 +88,16 @@ export function normaliseMeta(any) {
   return m;
 }
 
+/** Keep the times of a run so far. Called as each guardian falls, so that leaving early loses nothing. */
+export function keepTimes(meta, s) {
+  if (s.tutorial) return meta;
+  const times = { ...meta.times };
+  for (const [d, { t }] of Object.entries(s.times)) { const best = times[d]?.[s.dollId]; if (best === undefined || t < best) times[d] = { ...times[d], [s.dollId]: t }; }
+  return { ...meta, times };
+}
+
 export function applyRun(before, s) {
-  const meta = normaliseMeta(before), won = s.phase === 'won', unlocked = [];
+  const meta = keepTimes(normaliseMeta(before), s), won = s.phase === 'won', unlocked = [];
   if (s.tutorial) return { meta, unlocked };
   meta.runs++; meta.with[s.kitId] = (meta.with[s.kitId] ?? 0) + 1;
   meta.seen = [...new Set([...meta.seen, ...s.route])];
@@ -92,7 +109,6 @@ export function applyRun(before, s) {
   if (won) {
     meta.winsWith = [...new Set([...meta.winsWith, s.dollId])];
     meta.wins++;
-    meta.bestTime = meta.bestTime === null ? s.time : Math.min(meta.bestTime, s.time);
   }
   for (const u of EARNED) if (!meta.unlocked.includes(u.id) && u.test(meta)) {
     meta.unlocked.push(u.id);

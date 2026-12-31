@@ -131,9 +131,11 @@ export function createHelpers(scene) {
   const aimed = decal(28, 'void main(){ float r=length(v); if(r>1.) discard; float l=smoothstep(.07,.03,abs(r-.92))*smoothstep(.2,.28,abs(fract(atan(v.x,v.y)*1.9099)-.5)); gl_FragColor=vec4(1.,.84,.46,(l*.7+.03)*k);');
   const seamMark = decal(8, 'void main(){ float w=abs(v.x), e=smoothstep(1.,.93,abs(v.y)), s=fract(v.y*9.); float mid=smoothstep(.09,.05,w); float teeth=step(abs(s-.5),.13)*step(w,.5); float edge=smoothstep(.09,.04,abs(w-.92)); gl_FragColor=vec4(1.,.66,.2,(max(max(mid,teeth),edge*.7)*.85+.12)*e*k);');
   const beam = decal(14, 'void main(){ float w=abs(v.x), u=v.y*.5+.5; if(w>1.) discard; float a=smoothstep(1.,.35,w)*smoothstep(0.,.05,u)*(1.-u*u*.6)*.7; float core=smoothstep(.3,.0,w)*(1.-u*.6); gl_FragColor=vec4(mix(vec3(1.,.74,.26),vec3(1.,.97,.8),core),min(1.,a+core*.3)*k);');
+  // the same light, but out of a lamp: narrow where it starts
+  const cone = decal(10, 'void main(){ float u=v.y*.5+.5, w=abs(v.x)/(.16+.84*u); if(w>1.) discard; float e=smoothstep(1.,.62,w)*smoothstep(1.,.72,length(vec2(v.x*.4,u))); float a=e*smoothstep(0.,.06,u)*(.86-.5*u); float core=smoothstep(.5,.0,w)*(1.-u*.8)*e; gl_FragColor=vec4(mix(vec3(1.,.78,.30),vec3(1.,.97,.8),core),min(1.,a*.8+core*.4)*k);');
   const frostMark = decal(36, 'void main(){ float a=atan(v.x,v.y)+ph*.3, r=length(v); if(r>1.) discard; float s=abs(fract(a*.95493+.5)-.5)*2., fern=smoothstep(.13,.03,s*r*1.05), side=smoothstep(.16,.05,abs(fract(r*5.-s*1.7)-.5))*step(s,.75)*smoothstep(1.,.8,r), rim=smoothstep(.10,.02,abs(r-.93)); float w=max(max(fern,side*.8),rim); gl_FragColor=vec4(mix(vec3(.38,.62,.95),vec3(1.),w),(w*.9+.42*smoothstep(1.,.5,r))*min(k,1.));');
   const sunMark = decal(6, 'void main(){ float r=length(v); if(r>1.) discard; float w=abs(v.x)<.05||abs(v.y)<.05?0.:1.; float a=smoothstep(1.,.72,r)*(.42+.08*sin(uTime*3.)); a=max(a,smoothstep(.06,.02,abs(r-.94))*.7); gl_FragColor=vec4(mix(vec3(1.,.62,.18),vec3(1.,.92,.55),1.-r),a*min(k,1.4)*mix(.75,1.,w));');
-  const own = { sun: [sunMark, 0], seam: [seamMark, 0], beam: [beam, 0], frost: [frostMark, 0] }, tone = new THREE.Color();
+  const own = { sun: [sunMark, 0], seam: [seamMark, 0], beam: [beam, 0], cone: [cone, 0], frost: [frostMark, 0] }, tone = new THREE.Color();
   const layOwn = (name, x, z, r, a, ry = 0, len = r) => { if (name === 'ring') lay(3, x, z, r, a); else if (name === 'gust') lay(2, x, z, r, a); else { const q = own[name]; if (q[1] < q[0].instanceMatrix.count) q[0].setMatrixAt(q[1]++, mat(O, x, .06 + (q[1] % 9) * .0006, z, 0, ry, 0, r, a, len)); } };
   const flats = [[web, 0], [goo, 0], [gust, 0], [aimed, 0]], lay = (i, x, z, r, a, ry = 0) => { const q = flats[i]; if (q[1] < q[0].instanceMatrix.count) q[0].setMatrixAt(q[1]++, mat(O, x, .056 + (q[1] % 6) * .0007, z, 0, ry, 0, r, a, r)); };
 
@@ -158,7 +160,7 @@ export function createHelpers(scene) {
 
   return {
     root,
-    clear() { seen.clear(); for (const s of side) { s.id = ''; s.x = null; s.act = 0; } for (const w of waves) { w.t = 1; w.m.visible = false; } for (const k in kits) for (const m of kits[k].ms) { m.count = 0; m.visible = false; } for (const m of [pool, sweep, wake, web, goo, gust, aimed, seamMark, sunMark, beam, frostMark]) { m.count = 0; m.visible = false; } },
+    clear() { seen.clear(); for (const s of side) { s.id = ''; s.x = null; s.act = 0; } for (const w of waves) { w.t = 1; w.m.visible = false; } for (const k in kits) for (const m of kits[k].ms) { m.count = 0; m.visible = false; } for (const m of [pool, sweep, wake, web, goo, gust, aimed, seamMark, sunMark, beam, cone, frostMark]) { m.count = 0; m.visible = false; } },
     event(e, state) {
       if (e.type === 'ring') { const l = levels(state).bell; wave(e.x, e.z, e.radius || 4, .75, 1 + Math.ceil(l / 2), l >= 5, false); act('bell'); }
       else if (e.type === 'pinBurst') wave(e.x, e.z, e.radius || 2, .42, 1, levels(state).tin >= 5, true);

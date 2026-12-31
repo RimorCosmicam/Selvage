@@ -46,19 +46,33 @@ export function createBot(skillName, seed, opts = {}) {
   const answers = (key) => { if (!rolls.has(key)) rolls.set(key, r() < K.dodge); return rolls.get(key); };
 
   // What the dream is about to do, as marks on the floor like any other.
-  let ruleFor = 0, ruleKey = '';
+  let ruleFor = 0, ruleKey = '', wantDrum = null;
   const LEAD = { page: 1.8, keys: 1.3, train: 1.7, cars: 1.6, bolt: 1.5 };
   
-  const NEWLEAD = { sprout: 1.5, bloom: 1.6, tear: 1.6 };
+  const NEWLEAD = { sprout: 1.5, bloom: 1.6, tear: 1.6, soap: 1.5, tiles: 1.6, lanes: 1.5 };
+  // The later places of The Night Shift all keep what is about to hurt in rule.lanes, with r.k running up to it; some of them strike a while after they begin.
+  const LATE = { barriers: [1.5, 0], paint: [1.6, 0], film: [1.6, 0], belts: [1.5, 0], drills: [1.7, 2.6], waves: [1.6, 0.75], ovens: [1.6, 2.2], coils: [1.6, 0], halves: [3, 0], relight: [1.5, 0], outage: [1.8, 0], locks: [1.9, 0],
+    swell: [1.6, 2], laps: [1.7, 0], kelp: [1.6, 0], planks: [1.6, 0], deckroll: [1.6, 1.8], bubbles: [1.6, 1.7], panes: [1.8, 0.8], bulkheads: [3, 0], coral: [1.6, 0], pageturn: [1.7, 0], gulp: [1.4, 1.5], ribs: [1.6, 0], cannons: [2.4, 0], jellies: [1.7, 0], pressure: [1.8, 2.7], geysers: [1.6, 0], drain: [1.6, 3.1] };
+  function lateMarks(s) {
+    const r = s.rule, shape = (l) => ({ kind: l.arc ? 'cone' : l.x2 === undefined ? 'ring' : 'line', ...l });
+    if (r.id === 'beds') return r.lanes.filter((l) => !l.rest && l !== r._ride).map((l) => ({ uid: `bed${l.i}.${Math.floor(clock / 2)}`, kind: 'line', t: 1, duration: 1.5, x: l.x, z: l.z, x2: l.x + l.dx * 4.5, z2: l.z + l.dz * 4.5, width: 2.9, rule: true }));
+    const dark = r.id === 'relight' ? r.out.flatMap((v, i) => (v ? [{ uid: `dark${i}.${Math.floor(clock / 4)}`, t: 1, duration: 1.6, rule: true, kind: 'cone', ...sim.NEW.relight.slice(s, i) }] : [])) : [];
+    if (!r.lanes.length) { ruleKey = ''; return dark; }
+    if (!ruleKey) { ruleKey = `rule${clock.toFixed(2)}`; ruleFor = clock; }
+    const [lead, stays] = LATE[r.id], t = clock - ruleFor; if ((r.id === 'halves' || r.id === 'bulkheads') && r.warn && t < 1.1) return dark;
+    return [...dark, ...r.lanes.map((l, i) => ({ uid: `${ruleKey}.${i}`, t: Math.min(t, lead + stays), duration: lead + stays + 0.01, rule: true, ...shape(l) }))];
+  }
   function ruleMarks(s) {
+    if (LATE[s.rule.id] || s.rule.id === 'beds') return lateMarks(s);
     const r = s.rule, lead = LEAD[r.id];
     if (r.id === 'magnet' && r.active) return r.lanes.map((l) => ({ uid: `drop${Math.floor(clock / 9)}`, kind: 'ring', t: 0.7, duration: 1.85, x: l.x, z: l.z, radius: l.radius, rule: true }));
+    if (r.id === 'plates') return r.lanes.filter((l) => !l.fly && !l.rest).map((l) => ({ uid: `plate${l.i}.${Math.floor(clock / 2)}`, kind: 'ring', t: 1, duration: 1.5, x: l.x, z: l.z, radius: 1.35, rule: true }));
     if (NEWLEAD[r.id]) {
-      const on = r.warn || (r.id === 'tear' && r.active); if (!on) { ruleKey = ''; return []; }
+      const on = r.warn || (['tear', 'lanes'].includes(r.id) && r.active); if (!on) { ruleKey = ''; return []; }
       if (!ruleKey) { ruleKey = `rule${clock.toFixed(2)}`; ruleFor = clock; }
-      const h = { uid: ruleKey, t: Math.min(clock - ruleFor, NEWLEAD[r.id] + 0.4), duration: NEWLEAD[r.id] + (r.id === 'tear' ? 0.9 : 0), rule: true };
+      const h = { uid: ruleKey, t: Math.min(clock - ruleFor, NEWLEAD[r.id] + 0.4), duration: NEWLEAD[r.id] + (r.id === 'tear' ? 0.9 : r.id === 'lanes' ? 0.6 : 0), rule: true };
       if (r.id === 'tear') return [{ ...h, kind: 'line', x: r.x - r.dx * r.radius, z: r.z - r.dz * r.radius, x2: r.x + r.dx * r.radius, z2: r.z + r.dz * r.radius, width: 3.6 }];
-      return r.lanes.map((l, i) => ({ ...h, uid: `${ruleKey}.${i}`, kind: r.id === 'bloom' ? 'ring' : 'line', ...l }));
+      return r.lanes.map((l, i) => ({ ...h, uid: `${ruleKey}.${i}`, kind: r.id === 'bloom' || r.id === 'tiles' ? 'ring' : 'line', ...l }));
     }
     if (r.id === 'whirl') return r.active ? [{ uid: `whirl${Math.floor(clock / 4)}`, kind: 'ring', t: 1, duration: 1.6, x: r.x, z: r.z, radius: r.radius + 0.6, rule: true }] : [];
     if (r.id === 'feet') {
@@ -78,7 +92,7 @@ export function createBot(skillName, seed, opts = {}) {
   }
 
   // How near each way of fighting likes to be.
-  const LIKES = { guard: 2.6, beam: 4.6, swing: 3.4, roll: 3, fold: 4.5, tilt: 5, fetch: 4.4, hunt: 4.6, burrow: 4.4, squawk: 3.8, tail: 4.2, spear: 5, palms: 2.7, phone: 5.2, giant: 4.8, star: 5 };
+  const LIKES = { guard: 2.6, beam: 4.6, swing: 3.4, roll: 3, fold: 4.5, tilt: 5, fetch: 4.4, hunt: 4.6, burrow: 4.4, squawk: 3.8, tail: 4.2, spear: 5, palms: 2.7, phone: 5.2, giant: 4.8, star: 5, bubble: 5, cast: 5.2, ring: 5, shells: 3.4, streams: 4.6, lines: 5, dough: 5, mop: 3.4, cab: 4.2, cables: 5.6 };
   // Where to stand for the guardian's trick, or null. A person sees it a little late and forgets it now and then.
   function trickSpot(s) {
     const T = s.boss?.trick, b = T && s.enemies.find((e) => e.uid === s.boss.uid);
@@ -101,11 +115,26 @@ export function createBot(skillName, seed, opts = {}) {
     if (b.type === 'yarddog') return s.rule.id === 'magnet' && !s.rule.active && s.rule.t > 0.4 && dist(p, b) > 4 ? { x: b.x, z: b.z, hot: 0.7 } : null;
     if (b.type === 'hermit') { const L = a.lay; return L && s.rule.t > 0.35 && s.rule.t < 0.86 ? { x: a.x + Math.cos(L.ang) * a.radius * 0.66, z: a.z + Math.sin(L.ang) * a.radius * 0.66 } : null; }
     if (b.type === 'rootorgan') { if (!s.rule.lanes?.length) return null; const l = s.rule.lanes[0], dx = l.x2 - l.x, dz = l.z2 - l.z, u = Math.max(0, Math.min(1, ((b.x - l.x) * dx + (b.z - l.z) * dz) / (dx * dx + dz * dz))); return opposite({ x: l.x + dx * u, z: l.z + dz * u }, 2); }
+    if (b.type === 'ticketer') { const L = a.lay?.poles; if (!L) return null; const on = s.rule.warn || s.rule.active, w = s.rule._way * (on || (s.rule._turns ?? 1) % 2 === 0 ? 1 : -1), dx = -Math.sin(s.rule.ang) * w, dz = Math.cos(s.rule.ang) * w, to = (q) => (q.x - a.x) * dx + (q.z - a.z) * dz; return on || s.rule.t > 0.4 ? { ...[...L].sort((x, y) => (to(y) - to(x)) + (dist(x, p) - dist(y, p)) * 0.3)[0], hot: on ? 1.4 : 0.8 } : null; }
+    if (b.type === 'urn') { const m = T.marks.filter((q) => !q.on).sort((x, y) => dist(x, p) - dist(y, p))[0]; return m ? { x: m.x, z: m.z, hot: 0.6 } : null; }
+    if (b.type === 'spincycle') return T._held ? { x: b.x, z: b.z, hot: 1.3 } : T.marks[0] ?? null;
+    if (b.type === 'highscore') return null;
+    if (b.type === 'perfectstrike') { const m = [...T.marks].sort((x, y) => dist(x, p) - dist(y, p))[0]; return m ? far(m, 3.4) : null; }
     if (b.type === 'papersun') { const r = s.rule; if (!(r.warn || r.active)) return null; const o = (b.x - r.x) * r.dz - (b.z - r.z) * r.dx, k = o > 0 ? -3.6 : 3.6, al = (b.x - r.x) * r.dx + (b.z - r.z) * r.dz; return { x: r.x + r.dx * al + r.dz * k, z: r.z + r.dz * al - r.dx * k }; }
     if (b.type === 'ringmaster') return T.marks[s.rule.face ?? 0] ?? null;
     if (b.type === 'glasswing') return opposite(a, Math.max(4.5, Math.min(7, dist(a, b))));
     if (b.type === 'greeter') return s.rule.warn && dist(p, b) > 4 ? { x: b.x, z: b.z, hot: 0.8 } : null;
     if (b.type === 'boar') { const g = (clock / 3.6) * Math.PI * 2, c = T._mid ??= { x: p.x, z: p.z }; if (dist(c, p) > 6) T._mid = null; return { x: c.x + Math.sin(g) * 2.9, z: c.z + Math.cos(g) * 2.9, hot: 1.6 }; }
+    const lineOff = (l, d) => { const dx = l.x2 - l.x, dz = l.z2 - l.z, u = Math.max(0, Math.min(1, ((b.x - l.x) * dx + (b.z - l.z) * dz) / (dx * dx + dz * dz))); return opposite({ x: l.x + dx * u, z: l.z + dz * u }, d); }, closest = (L) => [...L].sort((x, y) => dist(lineOff(x, 0), b) - dist(lineOff(y, 0), b))[0];
+    if (b.type === 'wheelclamp') return a.lay?.arms && s.rule.t > 0.3 && !s.rule.active ? lineOff(closest(s.rule.lanes.length ? s.rule.lanes : a.lay.arms), 2.4) : null;
+    if (b.type === 'dynamo') return s.rule.id === 'coils' && s.rule.t > 0.35 && !s.rule.active ? lineOff(closest(s.rule.lanes.length ? s.rule.lanes : sim.NEW.coils.figure(s, s.rule._n + 1)), 2.4) : null;
+    if (b.type === 'mural') return b.anim === 'flatout' ? { x: b.x + Math.sin(clock * 5) * 1.7, z: b.z + Math.cos(clock * 5) * 1.7, hot: 1.5 } : null;
+    if (b.type === 'longwait') { const l = s.rule.id === 'beds' && s.rule.lanes.find((q) => !q.rest && (b.x - q.x) * q.dx + (b.z - q.z) * q.dz > 1.5 && Math.abs((b.x - q.x) * q.dz - (b.z - q.z) * q.dx) < 2.6); return l ? { x: l.x + l.dx * 0.8, z: l.z + l.dz * 0.8, hot: 1.6 } : null; }
+    if (b.type === 'projector' || b.type === 'deadair') return T.marks[0] ? { x: T.marks[0].x, z: T.marks[0].z, hot: 0.9 } : null;
+    if (b.type === 'bigoven') return T.marks[0] ? { x: T.marks[0].x, z: T.marks[0].z, hot: 1.2 } : null;
+    if (b.type === 'digger') { const m = [...T.marks].sort((x, y) => dist(x, p) - dist(y, p))[0]; return m && b.anim !== 'dash' ? { x: m.x, z: m.z, hot: b.anim === 'windup' ? 0.4 : 0 } : null; }
+    if (b.type === 'mainswitch') { const w = T.marks.length && s.rule.warn && Math.sign(-(b.x - a.x) * Math.sin(a.lay.ang) + (b.z - a.z) * Math.cos(a.lay.ang)) !== s.rule._side ? [...T.marks].sort((x, y) => dist(x, p) - dist(y, p))[0] : null; return w ? { x: w.x, z: w.z, hot: 0.8 } : null; }
+    if (b.type === 'blackout') return T.marks[0] ? { x: T.marks[0].x, z: T.marks[0].z, hot: 1 } : null;
     if (b.type === 'toad' || b.type === 'toller') return null;
     const m = T.marks.filter((q) => !q.on).sort((x, y) => (x.n ? x.n - y.n : dist(x, p) - dist(y, p)))[0];
     return m ?? null;
@@ -390,6 +419,47 @@ export function createBot(skillName, seed, opts = {}) {
       if (q && (opts.spam || (q.age > 1.15 && q.n >= Math.min(about, 2 + Math.round(K.greed * 3))) || q.age > T.life * (0.75 - K.greed * 0.1))) pull(opts.spam ? 0.1 : 0.15);
     }
   }
+  // The five night workers.
+  function fightShift(s) {
+    const p = s.player, k = s.kit, foes = s.enemies.filter((e) => e.spawnT <= 0 && e.hp > 0 && !e.stuck), near = foes.reduce((b, e) => (!b || dist(e, p) < dist(b, p) ? e : b), null), props = s.props.filter((q) => q._arena === s.arena && !(q.empty > 0));
+    lastPull += K.think;
+    const may = !opts.noPull, pull = (gap) => { if (may && lastPull > gap * (0.8 + r())) { lastPull = 0; input.pull = true; } };
+    input.throw = false; if (!near) return;
+    if (s.kitId === 'lines') {
+      // Circles, more or less round whoever it is, and not always.
+      const c = crowd(foes, p, 9, 2.8) ?? near, lazy = Math.floor(clock / 3) % 5 >= 2 + Math.round(K.greed * 3), g = clock * (6 + K.greed * 2), rr = lazy ? 0.4 : 1.7 + c.radius * 0.6 + Math.sin(clock * 1.7) * K.sloppy;
+      if (props.length && r() < 0.02) wantDrum = props[0]; if (wantDrum && (wantDrum.empty > 0 || dist(wantDrum, p) > 9)) wantDrum = null;
+      if (wantDrum) point(s, wantDrum.x, wantDrum.z); else point(s, c.x + Math.sin(g) * rr, c.z + Math.cos(g) * rr); input.throw = true;
+      if (k.inside >= 1 + Math.round(K.greed) || (k.shapes.length && r() < 0.03)) pull(0.35); else if (dist(near, p) < 2 || r() < K.sloppy * 0.08) pull(0.9);
+    } else if (s.kitId === 'dough') {
+      const c = crowd(foes, p, 9, 2.2) ?? near; point(s, c.x + (c.vx || 0) * 0.3, c.z + (c.vz || 0) * 0.3); input.throw = true;
+      const gold = k.lumps.filter((q) => q.state === 'gold'), late = gold.length ? Math.max(...gold.map((q) => q.age)) - sim.NEEDLES[s.needleId].rise : 0;
+      if (gold.length > (k.lumps.length > 3 ? 1 : 0) && (gold.length >= 3 || late > 0.3 + K.greed * 0.3) || (dist(near, p) < 2.2 && r() < 0.2)) pull(0.6); else if (r() < K.sloppy * 0.12) pull(0.3);
+    } else if (s.kitId === 'mop') {
+      const c = crowd(foes, p, 7, 2.4) ?? near; point(s, c.x, c.z); input.throw = dist(c, p) < 7; const T = sim.NEEDLES[s.needleId];
+      const on = foes.filter((e) => k.wet.some((q) => dist(q, e) < q.r + e.radius)).length; if (on && k.linked >= Math.min(T.room * 0.45, 6 + K.greed * 5)) pull(0.55); else if (dist(near, p) < 1.8 && !k.linked) pull(0.3); else if (r() < K.sloppy * 0.1) pull(0.3);
+    } else if (s.kitId === 'cab') {
+      const free = foes.filter((e) => !e.stuck), c = s.boss && k.stuck.length ? s.enemies.find((e) => e.uid === s.boss.uid) ?? near : crowd(free, p, 14, 2.6) ?? near; point(s, c.x, c.z);
+      const full = k.stuck.length >= Math.min(k.hold, 1 + Math.round(K.greed * 3)) && k.meter > 0.35 + K.greed * 0.4; input.throw = k.rolling ? k.breath > 0.06 : k.breath > 0.5 || dist(near, p) < 3;
+      if (k.rolling && k.stuck.length && (full || k.breath < 0.12 || k.meter >= 1) && !(s.boss && dist(c, p) > 7)) pull(0.6); else if (!k.rolling && dist(near, p) < 2.3) pull(0.3);
+    } else {
+      const wired = k.line.filter((q) => !q.prop).length, T = sim.NEEDLES[s.needleId], loose = foes.filter((e) => !e.wired && dist(e, p) < T.range), c = loose.length ? loose.sort((a, b) => dist(a, p) - dist(b, p))[0] : r() < 0.15 && props.length && k.line.length < k.max ? props[0] : near; point(s, c.x, c.z); input.throw = true;
+      if (k.line.length >= Math.min(k.max, 1 + Math.round(K.greed * 4)) || (wired && !loose.length && r() < 0.35)) pull(0.5); else if (!wired && dist(near, p) < 2) pull(0.25);
+    }
+  }
+  // The five who go under the sea.
+  function fightTide(s) {
+    const p = s.player, k = s.kit, T = sim.NEEDLES[s.needleId], foes = s.enemies.filter((e) => e.spawnT <= 0 && e.hp > 0), near = foes.reduce((b, e) => (!b || dist(e, p) < dist(b, p) ? e : b), null), props = s.props.filter((q) => q._arena === s.arena && !(q.empty > 0));
+    lastPull += K.think; const pull = (gap) => { if (!opts.noPull && lastPull > gap * (0.8 + r())) { lastPull = 0; input.pull = true; } };
+    input.throw = false; if (!near) return;
+    if (s.kitId === 'bubble') { const out = foes.filter((e) => !e._pull), c = props.length && r() < 0.06 ? props[0] : crowd(out, p, T.far, 2.2) ?? near; point(s, c.x + (c.vx || 0) * 0.2, c.z + (c.vz || 0) * 0.2); input.throw = dist(near, p) < T.far + 1; const old = k.bubbles.some((b) => b.t > 2.2), want = Math.min(k.room * k.bubbles.length, 1 + Math.round(K.greed * 3), out.length + k.inside); if (k.inside && (k.inside >= want || old)) pull(0.4); else if (s.boss && k.bubbles.some((b) => b.air > 0.75 && dist(b, near) < b.r + 1.4)) pull(0.5); else if (!k.bubbles.length && dist(near, p) < 1.8) pull(0.7); else if (r() < K.sloppy * 0.05) pull(1); }
+    else if (s.kitId === 'cast') { const free = foes.filter((e) => !e.hooked && dist(e, p) < T.far).sort((a, b) => dist(a, p) - dist(b, p))[0], c = free ?? (props.length && r() < 0.1 ? props[0] : near); point(s, c.x + (c.vx || 0) * 0.2, c.z + (c.vz || 0) * 0.2); input.throw = !!free || c.kind !== undefined; const want = Math.min(k.max, foes.length, 1 + Math.round(K.greed * 2)); if (k.on >= want && (k.taut || r() < K.sloppy * 0.2)) pull(0.3); else if (k.on && k.taut && r() < 0.15) pull(0.3); else if (!k.on && dist(near, p) < 2) pull(0.6); }
+    else if (s.kitId === 'ring') { const c = props.length && r() < 0.08 ? props[0] : crowd(foes, p, T.far, 2.2) ?? near; point(s, c.x + (c.vx || 0) * 0.2, c.z + (c.vz || 0) * 0.2); input.throw = dist(c, p) < T.far + 1; if (!k.hand && k.rings.every((q) => q.state === 'float') && r() < 0.3 + K.greed * 0.5) pull(0.4); else if (k.hand === k.max && dist(near, p) < 2) pull(0.7); else if (r() < K.sloppy * 0.08) pull(0.6); }
+    else if (s.kitId === 'shells') { const c = k.shell === 'urchin' ? crowd(foes, p, 8, 2) ?? near : near, far = { conch: 5.4, auger: 9, scallop: 3.4, urchin: 8.5 }[k.shell] ?? 2.6; point(s, c.x, c.z); input.throw = dist(c, p) < far + near.radius; if (k.next.length && (k.wear > 0.55 + K.greed * 0.25 || (k.next.length >= k.room && r() < 0.2)) && dist(c, p) < 9) pull(0.5); else if (!k.shell) pull(0.3); }
+    else { const c = crowd(foes, p, T.len, 2.6) ?? near; point(s, c.x + (c.vx || 0) * 0.3, c.z + (c.vz || 0) * 0.3); input.throw = dist(c, p) < T.len + 1; const swept = foes.filter((e) => e.adrift > 0).length; if ((k.whirls.length && swept) || swept >= 1 + Math.round(K.greed * 2) || k.streams.length >= k.max) pull(1.1); else if (dist(near, p) < 2 && !k.streams.length) pull(0.6); }
+  }
+  const TIDES = ['bubble', 'cast', 'ring', 'shells', 'streams'];
+  const SHIFTS = ['lines', 'dough', 'mop', 'cab', 'cables'];
   const MIND = ['spear', 'palms', 'phone', 'giant', 'star'];
   const PETS = ['fetch', 'hunt', 'burrow', 'squawk', 'tail'];
   function walk(s) {
@@ -398,7 +468,7 @@ export function createBot(skillName, seed, opts = {}) {
     if (eliteAt !== s.chapter) { eliteAt = s.chapter; wantElite = null; }
     if (wantElite === null && ways.some((b) => b.side)) wantElite = opts.elites !== false && p.hp >= p.maxHp * 0.6 && r() < 0.55;
     const main = ways.find((b) => !b.side), side = wantElite ? ways.find((b) => b.side) : null, b = side ?? main;
-    let to = L.arenas[0];
+    let to = L.arenas[s.arena]; // no way open yet: wait here
     if (b) {
       const len = Math.hypot(b.x2 - b.x1, b.z2 - b.z1), ux = (b.x2 - b.x1) / len, uz = (b.z2 - b.z1) / len;
       const along = (p.x - b.x1) * ux + (p.z - b.z1) * uz, off = Math.abs((p.x - b.x1) * uz - (p.z - b.z1) * ux);
@@ -431,7 +501,7 @@ export function createBot(skillName, seed, opts = {}) {
         course -= DT;
         if (course <= 0) { course = K.plan * (0.7 + 0.6 * r()); move(s); }
         if (opts.idleNeedle && s.kit) input.throw = false;
-        else if (wait <= 0) { wait = K.think * (0.7 + 0.6 * r()); if (PETS.includes(s.kitId)) fightPet(s); else if (MIND.includes(s.kitId)) fightMind(s); else if (s.kit) fightKit(s); else fight(s); }
+        else if (wait <= 0) { wait = K.think * (0.7 + 0.6 * r()); if (PETS.includes(s.kitId)) fightPet(s); else if (MIND.includes(s.kitId)) fightMind(s); else if (SHIFTS.includes(s.kitId)) fightShift(s); else if (TIDES.includes(s.kitId)) fightTide(s); else if (s.kit) fightKit(s); else fight(s); }
         if (s.kitId === 'squawk' && !opts.idleNeedle) keepTime(s);
         dodge(s);
       } else if (wait <= 0) { wait = 0.1; walk(s); }
@@ -480,8 +550,10 @@ function audit(s) {
   if (s.fighting ? !ok(p, -0.4) : !s.layout.arenas.some((q) => dist(p, q) <= q.radius - 0.4) && !s.layout.bridges.some(onBridge)) bad('doll outside the path');
   if (!!s.kit !== (s.kitId !== 'sew') || (s.kit && s.thread.ids.length)) bad('wrong kit');
   for (const [k, v] of Object.entries(s.kit ?? {})) if (typeof v === 'number' && !Number.isFinite(v)) bad(`kit.${k} is ${v}`);
-  for (const e of s.enemies) if (e._pull && s.kit && !(e.held || e.puppet || e.stuck || e.floats || s.kit.folds?.some((f) => f.t < 1 || f._rest > 0))) bad(`${e.type} is held by nothing`);
+  for (const e of s.enemies) if (e._pull && s.kit && !(e.held || e.puppet || e.stuck || e.floats || (e._pull.bubble && s.kit.bubbles?.some((b) => b.list.some((q) => q.e === e))) || (e._pull.reel && s.kit.air?.some((a) => a.e === e)) || s.kit.folds?.some((f) => f.t < 1 || f._rest > 0))) bad(`${e.type} is held by nothing`);
   if (p.hp > p.maxHp || p.winks > 3) bad('too much life');
+  for (const c of s.charms) if (c.level > (sim.CHARMS[c.id]?.max ?? 3)) bad(`${c.id} is at level ${c.level}`);
+  if (s.extras.length > 80 || s.extras.some((o) => !Number.isFinite(o.x + o.y + o.z + o.t))) bad('an effect is broken');
 }
 
 // What every reward must look like.
@@ -491,6 +563,7 @@ function auditChoices(s) {
     const keeps = s.choices.filter((c) => c.keepsake), first = s.chapter === 0 && s.arena === 0;
     if (s.choices.length !== 3 || new Set(s.choices.map((c) => c.id)).size !== 3) bad('not 3 different choices');
     if (first ? keeps.length !== 3 || keeps.some((c) => !c.isNew) : keeps.length > 1 || keeps.some((c) => c.isNew)) bad('wrong keepsakes offered');
+    for (const c of s.choices) if (!c.keepsake && c.level > c.max) bad(`${c.id} offered at level ${c.level} of ${c.max}`);
     if (keeps.some((c) => c.desc !== sim.KEEPSAKES[c.id].levels[c.level - 1])) bad('wrong keepsake text');
   }
   if (s.phase === 'shop' && s.keepsakes.some((k) => k.level < 5) && s.shop.items.filter((q) => q.kind === 'keepsake').length !== 1) bad('no raise in the shop');
@@ -570,7 +643,7 @@ function checkStill(meta) {
   for (const id of Object.keys(MEMORIES)) if (!sim.DREAMS[id]) throw new Error(`memory ${id} has no dream`);
   for (const id of Object.keys(sim.DOLLS)) if (!DOLL_STORIES[id]) throw new Error(`doll ${id} has no story`);
   const locked = new Set(sim.UNLOCKS.map((u) => u.id));
-  for (const S of Object.values(STORIES)) for (const a of S.acts) if (!Object.values(sim.DREAMS).some((d) => d.act === a.id && !locked.has(d.id))) throw new Error(`act ${a.id} has no open dream`);
+  for (const S of Object.values(STORIES)) for (const a of S.acts.slice(0, S.built)) if (!Object.values(sim.DREAMS).some((d) => d.act === a.id && !locked.has(d.id))) throw new Error(`act ${a.id} has no open dream`);
   console.log('ok  every dream has an act, a memory and a guardian; every doll a story; every act an open dream');
   for (let seed = 1; seed <= 20; seed++) {
     const { s } = playRun({ seed, opts: { still: true }, limit: 120 });
@@ -671,8 +744,9 @@ function checkMain(meta) {
 
 function checkEvents(meta) {
   const seen = new Set(), dolls = Object.keys(sim.DOLLS);
-  for (let seed = 1; seed <= 42; seed++) for (const e of playRun({ seed, meta, skill: 'good', knots: seed % 9, needle: toolsOf(dolls[seed % dolls.length])[seed % 3], doll: dolls[seed % dolls.length], prepare: seed % 2 ? lives : undefined }).log.events) seen.add(e);
+  // Until everything has been heard: which maps and guardians come up is a draw.
   const all = 'throw stitch glance hit pull slam snap zip burst kill spawn shoot strike dash playerHit wink pickup arenaStart arenaClear bridge charmOffer charm routeOffer route chapter rule bossSpawn bossPhase stagger bossKill win lose bead shopOffer buy encounter encounterChosen fusion setBonus eliteStart eliteClear memory spotlit whistle keepsake ring helperHit pinBurst fold land flung weight flat beam scorch shut flash prism guard block thrust dare drum tumble ballBurst ballBounce overturn landing drift hook whip letgo crash takeover bow trick fullSwing curl stick bump flop hugStart hug shed blocks reaction'.split(' ');
+  for (let seed = 1; seed <= 200 && (seed <= 42 || all.some((e) => e !== 'lose' && !seen.has(e))); seed++) for (const e of playRun({ seed, meta, skill: 'good', knots: seed % 9, needle: toolsOf(dolls[seed % dolls.length])[seed % 3], doll: dolls[seed % dolls.length], prepare: seed % 2 ? lives : undefined }).log.events) seen.add(e);
   for (const e of playRun({ seed: 1, opts: { still: true }, limit: 120 }).log.events) seen.add(e); // somebody has to lose
   const missing = all.filter((e) => !seen.has(e));
   console.log(missing.length ? `!!  events never seen: ${missing}` : `ok  all ${all.length} events seen`);
@@ -682,9 +756,9 @@ function checkEvents(meta) {
   for (const junk of [null, 5, 'x', [], { runs: -3, unlocked: 'no', seen: [1, 'quilt', 'quilt'], knots: 99, bestTime: 'soon' }]) sim.createGame({ seed: 1, meta: sim.normaliseMeta(junk) });
   console.log('ok  junk save data is tolerated');
   // A save from before there were dolls and memories keeps everything it had.
-  const old = { v: 1, runs: 7, wins: 2, knots: 1, bestTime: 900, bestPull: 8, farthest: 4, seen: ['quilt', 'papersea', 'eyelid'], unlocked: ['bodkin'] };
+  const old = { v: 1, runs: 7, wins: 2, knots: 1, times: { quilt: { cloth: 90 } }, bestPull: 8, farthest: 4, seen: ['quilt', 'papersea', 'eyelid'], unlocked: ['bodkin'] };
   const kept = sim.normaliseMeta(JSON.parse(JSON.stringify({ ...old, unlocked: ['bodkin', 'fold'] }))); // fold is a charm that is gone
-  for (const [k, v] of Object.entries(old)) if (Array.isArray(v) ? !v.every((id) => kept[k].includes(id)) : kept[k] !== v) throw new Error(`old save lost ${k}`);
+  for (const [k, v] of Object.entries(old)) if (Array.isArray(v) ? !v.every((id) => kept[k].includes(id)) : JSON.stringify(kept[k]) !== JSON.stringify(v)) throw new Error(`old save lost ${k}`);
   if (!kept.taught || sim.newMeta().taught) throw new Error('taught is wrong');
   if (sim.createGame({ seed: 1, meta: kept, doll: 'snowglobe' }).dollId !== 'cloth') throw new Error('a locked doll was played');
   if (sim.createGame({ seed: 1, doll: 'crane' }).kitId !== 'fold') throw new Error('the Crane is not open from the start');

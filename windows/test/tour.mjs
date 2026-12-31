@@ -1,5 +1,5 @@
 // Plays every hero, or every place, guardian and the ending, of one story through DirectX, on a build made with `build.mjs --test`,
-// and fails on any page or shader error. Usage: node tour.mjs <Selvage.exe> <folder for pictures> <night|home|inward> <heroes|places>
+// and fails on any page or shader error. Usage: node tour.mjs <Selvage.exe> <folder for pictures> <night|home|inward|shift|tide> <heroes|places>
 // Both can be shared out between machines: places 0/3, 1/3, 2/3.
 import path from 'node:path';
 import { launch, wait } from './drive.mjs';
@@ -36,6 +36,15 @@ if (part === 'heroes') {
     await g.until(`__game.state.phase==='playing'&&__game.state.fighting&&__game.state.enemies.length`, 40, `${doll} to meet somebody`);
     for (const n of [1, 2]) { await wait(9000); await g.shot(`hero-${doll}-${n}`); }
     const hit = await g.js(`return __game.state.stats?.kills??-1`); say(`${doll} fights (${hit} beaten)`);
+    // Everything the newer charms can put on the floor and in the air, held still for a while.
+    await g.js(`const s=__game.state,p=s.player;let u=9000;const L=[],add=(o)=>L.push({uid:++u,kind:'patch',look:'',x:p.x,y:0,z:p.z,r:1.8,t:.3,col:0xa8e8ff,armed:true,facing:.5,vx:0,vz:0,_d:0,_age:1,_life:1e9,_in:1e9,_w:9,_n:0,_met:{},...o});
+      ['glow','fire','ice','liquid','smoke','thorns','foam'].forEach((look,i)=>add({look,x:p.x-7+(i%4)*4.4,z:p.z+(i>3?3:-2)}));
+      ['splinter','spark','flake','feather','ball','heart','drip','bubble','coin','fish'].forEach((look,i)=>add({kind:'seek',look,y:.9,x:p.x-7+i*1.6,z:p.z-5}));
+      ['thimble','frog','hairball','radish','cactus','seamine','barnacle','bun'].forEach((look,i)=>add({kind:'mine',look,x:p.x-6+i*1.8,z:p.z+.6}));
+      add({kind:'drop',x:p.x+6,y:4});add({kind:'suck',x:p.x-5,r:3});add({kind:'orb',x:p.x+2,y:.9});
+      const own=s.extras;Object.defineProperty(s,'extras',{configurable:true,get:()=>L.map(o=>({...o,_met:{}}))});window.__ownExtras=()=>Object.defineProperty(s,'extras',{configurable:true,writable:true,value:own});
+      s.events.push({type:'xWave',x:p.x,z:p.z,radius:4,col:0xffe0a0},{type:'xMark',x:p.x,z:p.z,radius:4,col:0xffe0a0,count:1},{type:'xZap',x:p.x,z:p.z,pts:[{x:p.x,z:p.z},{x:p.x+4,z:p.z}],col:0xa8e8ff,count:1},{type:'lucky',x:p.x,z:p.z});`);
+    await wait(4000); await g.shot(`charms-${doll}`); await g.js(`window.__ownExtras()`); say(`${doll} with the newer charms`);
     // Every second weapon, new and fully grown, carried through at least a second of play and five drawn frames.
     for (const id of subs) {
       const drawn = await g.js(`const K=await import('/sim/keepsakes.js'),out=[];for(const L of [1,5]){const s=__game.state;s.keepsakes.length=0;for(let i=0;i<L;i++)K.giveKeepsake(s,'${id}');

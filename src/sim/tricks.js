@@ -200,6 +200,162 @@ const TRICKS = {
       T.k = Math.min(1, on.length / 3); T.marks = next ? [Object.assign(T.marks[0] ?? { kind: 'lamp', on: false }, { x: next.x, z: next.z, r: 1.25 })] : [];
       if (on.length < 3) return false; for (const l of on) l.lit = 0; return true;
     } },
+  // ---- The Night Shift
+  // The side of the bus opens it: see sway in shiftrules.js.
+  ticketer: { hint: 'The bus always leans twice the same way: hold a pole on that side, and it slides into the wall',
+    tick(s, b, T) {
+      const r = s.rule, a = s.layout.arenas[s.arena]; if (r.id !== 'sway' || !(r.warn || r.active)) { T.k = 0; T.line = null; return false; }
+      const x = b.x - a.x, z = b.z - a.z, u = x * r.dx + z * r.dz, o = x * r.dz - z * r.dx, room = Math.sqrt(Math.max(0, (a.radius - b.radius) ** 2 - o * o)) - u;
+      T.k = clamp(1 - (room - 8.6) / 8, 0, 1); T.line = { x: b.x, z: b.z, x2: b.x + r.dx * room, z2: b.z + r.dz * room, on: room < 8.8 }; return false;
+    } },
+  urn: { hint: 'Three cups stand empty: stand next to one when it pours, until it has filled them all',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T.marks = [0, 1, 2].map((i) => ({ kind: 'cup', x: a.x + Math.sin(g + i * TAU / 3) * a.radius * 0.42, z: a.z + Math.cos(g + i * TAU / 3) * a.radius * 0.42, r: 1.6, on: false, n: i + 1 })); },
+    tick(s, b, T) {
+      for (const h of s.hazards) if (h._owner === b.uid && h.kind === 'ring' && h.duration - h.t < 0.05) for (const m of T.marks) if (!m.on && Math.hypot(h.x - m.x, h.z - m.z) < h.radius + 1.3) step(s, m, T.marks.filter((q) => q.on).length + 1);
+      T.k = T.marks.filter((m) => m.on).length / 3; return T.k >= 1;
+    } },
+  spincycle: { hint: 'One odd sock is all it takes: pick it up, and throw it in from close by',
+    tick(s, b, T, dt) {
+      const p = s.player;
+      if (T._held) { const d = dist(p, b); T.marks = []; T.line = { x: p.x, z: p.z, x2: b.x, z2: b.z, on: d < 5 }; T.k = clamp(1 - (d - 3.2) / 9, 0.2, 1); if (d > 3.2 + b.radius * 0.4 || b.y > 0.8) return false; T._held = false; T.line = null; T.held = false; return true; }
+      T._gone = Math.max(0, (T._gone ?? 0) - dt); T.k = 0;
+      if (!T.marks[0] && T._gone <= 0) { const g = Math.atan2(b.x - s.layout.arenas[s.arena].x, b.z - s.layout.arenas[s.arena].z) + Math.PI + range(s, -0.8, 0.8), a = s.layout.arenas[s.arena]; T.marks = [{ kind: 'sock', x: a.x + Math.sin(g) * a.radius * 0.62, z: a.z + Math.cos(g) * a.radius * 0.62, r: 1.2, on: false }]; }
+      if (T.marks[0] && touched(s, T.marks[0])) { step(s, T.marks[0], 0); T._held = T.held = true; T.marks = []; }
+      return false;
+    } },
+  highscore: { hint: 'Beat its score: keep hitting it without being hit once',
+    tick(s, b, T) {
+      if (T._harm !== s.stats.damageTaken || T._from === undefined) { T._harm = s.stats.damageTaken; T._from = b.hp; }
+      T.k = clamp((T._from - b.hp) / (b.maxHp * 0.13), 0, 1); T.n = Math.floor(T.k * 9999); if (T.k < 1) return false; T._from = undefined; return true;
+    } },
+  perfectstrike: { hint: 'Three sets of pins stand about: be behind one of them as it rolls',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T.marks = [0, 1, 2].map((i) => ({ kind: 'pins', x: a.x + Math.sin(g + i * TAU / 3) * a.radius * 0.45, z: a.z + Math.cos(g + i * TAU / 3) * a.radius * 0.45, r: 1.5, on: false })); },
+    tick(s, b, T) {
+      const p = s.player; T.line = null; T.k = 0;
+      for (const m of T.marks) { const x = p.x - b.x, z = p.z - b.z, l = Math.hypot(x, z) || 1, u = (m.x - b.x) * x / l + (m.z - b.z) * z / l, o = Math.abs((m.x - b.x) * z - (m.z - b.z) * x) / l; if (u > 0 && u < l + 3.5) T.k = Math.max(T.k, clamp(1 - (o - 1) / 4, 0, 1)); if (b.anim === 'dash' && dist(b, m) < b.radius + 1.3) { step(s, m, 0); emit(s, 'strikeOut', { x: m.x, z: m.z }); return true; } }
+      return false;
+    } },
+  // The barrier opens it: see barriers in laterules.js.
+  wheelclamp: { hint: 'Get it under a barrier just as it comes down',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'barriers' && r.warn ? clamp(1 - (Math.min(...r.lanes.map((l) => segDist(b.x, b.z, l.x, l.z, l.x2, l.z2))) - 1.6) / 7, 0, 1) : 0; return false; } },
+  mural: { hint: 'When it lies down flat, run about on top of it and smudge it',
+    tick(s, b, T, dt) {
+      const p = s.player, on = b.anim === 'flatout'; if (!on) { T.k = Math.max(0, T.k - dt * 0.05); T.marks = []; T._x = undefined; return false; }
+      const near = dist(p, b) < 3.2; T.marks[0] ??= { kind: 'smudge', x: 0, z: 0, r: 2.8, on: false }; Object.assign(T.marks[0], { x: b.x, z: b.z, on: near });
+      if (near && T._x !== undefined) T.k = clamp(T.k + Math.min(0.4, Math.hypot(p.x - T._x, p.z - T._z)) / 13, 0, 1); T._x = p.x; T._z = p.z; return T.k >= 1;
+    } },
+  elevator: { hint: 'Press up, then run and press down, before it has made up its mind',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T.marks = [0, 1].map((i) => ({ kind: i ? 'down' : 'up', x: a.x + Math.sin(g + i * Math.PI) * a.radius * 0.5, z: a.z + Math.cos(g + i * Math.PI) * a.radius * 0.5, r: 1.4, on: false, left: 0 })); },
+    tick(s, b, T, dt) {
+      for (const m of T.marks) { if (touched(s, m)) { if (!m.on) step(s, m, T.marks.filter((q) => q.on).length); m.left = 5; } else if (m.on && (m.left -= dt) <= 0) m.on = false; }
+      T.k = Math.max(...T.marks.map((m) => (m.on ? 0.5 * m.left / 5 : 0))) + (T.marks.every((m) => m.on) ? 0.5 : 0); return T.marks.every((m) => m.on);
+    } },
+  projector: { hint: 'While it shows its film, stand right in front of the lens, until your shadow is all there is',
+    tick(s, b, T, dt) {
+      if (b.anim !== 'feature') { T.k = Math.max(0, T.k - dt * 0.06); T.marks = []; return false; }
+      const p = s.player, m = T.marks[0] ??= { kind: 'lens', x: 0, z: 0, r: 1.7, on: false }; Object.assign(m, inside(s, b.x + Math.sin(b.facing) * 3.4, b.z + Math.cos(b.facing) * 3.4, 0.6)); m.on = touched(s, m); T.k = clamp(T.k + (m.on ? dt / 1.5 : 0), 0, 1); return T.k >= 1;
+    } },
+  // Riding a bed into it opens it: see beds in laterules.js.
+  longwait: { hint: 'Dash into a bed as it rolls past, and ride it into the chairs',
+    tick(s, b, T) { const r = s.rule; if (r.id !== 'beds') return false; let k = 0; for (const l of r.lanes) if (!l.rest) { const u = (b.x - l.x) * l.dx + (b.z - l.z) * l.dz, o = Math.abs((b.x - l.x) * l.dz - (b.z - l.z) * l.dx); if (u > 0) k = Math.max(k, clamp(1 - (o - 2) / 4, 0, 1)); } T.k = r._ride ? 1 : k * 0.8; return false; } },
+  lostparcel: { hint: 'Its address is in three pieces, going round on the belts: catch all three',
+    set(s, b, T) { const L = s.layout.arenas[s.arena].lay?.belts; if (!L) return; T.marks = L.map((l, i) => ({ kind: 'label', x: 0, z: 0, r: 1.2, on: false, n: i + 1, _u: range(s, 0.2, 0.8), _w: i % 2 ? -1 : 1 })); },
+    tick(s, b, T, dt) {
+      const L = s.layout.arenas[s.arena].lay?.belts; if (!L || !T.marks.length) return false;
+      T.marks.forEach((m, i) => { const l = L[i]; m._u += m._w * dt * 0.09; if (m._u > 0.86 || m._u < 0.14) { m._u = clamp(m._u, 0.14, 0.86); m._w *= -1; } m.x = l.x + (l.x2 - l.x) * m._u; m.z = l.z + (l.z2 - l.z) * m._u; if (!m.on && touched(s, m)) step(s, m, T.marks.filter((q) => q.on).length); });
+      T.k = T.marks.filter((m) => m.on).length / 3; return T.k >= 1;
+    } },
+  digger: { hint: 'Stand at the stop sign when it comes for you. It always stops for the sign',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T.marks = [0, 1].map((i) => ({ kind: 'stopsign', x: a.x + Math.sin(g + i * Math.PI) * a.radius * 0.5, z: a.z + Math.cos(g + i * Math.PI) * a.radius * 0.5, r: 1.8, on: false })); },
+    tick(s, b, T) { const m = T.marks.find((q) => touched(s, q)); for (const q of T.marks) q.on = q === m; T.k = m ? (b.anim === 'dash' ? 1 : b.anim === 'windup' ? 0.75 : 0.45) : 0; if (!m || b.anim !== 'dash') return false; emit(s, 'halts', { x: b.x, z: b.z }); return true; } },
+  lockgate: { hint: 'There are two winding wheels: stand at each until it is wound',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T.marks = [0, 1].map((i) => ({ kind: 'winch', x: a.x + Math.sin(g + i * 2.4) * a.radius * 0.6, z: a.z + Math.cos(g + i * 2.4) * a.radius * 0.6, r: 1.6, on: false, w: 0 })); },
+    tick(s, b, T, dt) { for (const m of T.marks) if (!m.on) { m.w = clamp(m.w + (touched(s, m) ? dt / 1.5 : -dt * 0.08), 0, 1); if (m.w >= 1) step(s, m, T.marks.filter((q) => q.on).length); } T.k = T.marks.reduce((n, m) => n + m.w, 0) / 2; return T.marks.every((m) => m.on); } },
+  deadair: { hint: 'One good signal is wandering about the floor: stay in it until it comes through',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T._g = g; T.marks = [{ kind: 'signal', x: a.x + Math.sin(g) * a.radius * 0.5, z: a.z + Math.cos(g) * a.radius * 0.5, r: 2.1, on: false }]; },
+    tick(s, b, T, dt) { const a = s.layout.arenas[s.arena], m = T.marks[0]; if (!m) return false; T._g += dt * 0.3; const d = a.radius * (0.42 + 0.2 * Math.sin(T._g * 2.3)); m.x = a.x + Math.sin(T._g) * d; m.z = a.z + Math.cos(T._g) * d; m.on = touched(s, m); T.k = clamp(T.k + (m.on ? dt / 2.6 : -dt * 0.05), 0, 1); return T.k >= 1; } },
+  bigoven: { hint: 'When its door drops open, dash into the door and slam it shut',
+    tick(s, b, T) {
+      const p = s.player; if (b.anim !== 'open') { T.k = 0; T.marks = []; return false; }
+      const m = T.marks[0] ??= { kind: 'ovendoor', x: 0, z: 0, r: 1.5, on: false }; m.x = b.x + Math.sin(b.facing) * 2.3; m.z = b.z + Math.cos(b.facing) * 2.3; const d = dist(p, m); T.k = clamp(1 - (d - 1.5) / 7, 0, 1);
+      if (!p.dashing || d > 2.3) return false; emit(s, 'doorSlams', { x: m.x, z: m.z }); p.invuln = Math.max(p.invuln, 0.5); return true;
+    } },
+  // The current opens it: see coils in laterules.js.
+  dynamo: { hint: 'Lead it between two coils as the current jumps',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'coils' && r.warn ? clamp(1 - (Math.min(...r.lanes.map((l) => segDist(b.x, b.z, l.x, l.z, l.x2, l.z2))) - 0.8) / 5, 0, 1) : 0; return false; } },
+  mainswitch: { hint: 'Tread on a switch so that its own half goes live, twice',
+    tick(s, b, T) { const r = s.rule, a = s.layout.arenas[s.arena], L = a.lay; T.marks = r.id === 'halves' && r.warn && L?.switches ? L.switches.map((q, i) => Object.assign(T.marks[i] ?? { kind: 'floorswitch' }, { x: q.x, z: q.z, r: 1.25, on: false })) : []; T.k = (T._zaps ?? 0) / 2; return false; } },
+  // A lamp lit next to it opens it: see relight in laterules.js.
+  blackout: { hint: 'Get it into a dark slice, and light the lamp there',
+    tick(s, b, T) {
+      const r = s.rule, a = s.layout.arenas[s.arena]; if (r.id !== 'relight' || !a.lay) { T.k = 0; return false; }
+      const at = Math.floor((((Math.atan2(b.x - a.x, b.z - a.z) - a.lay.ang) % TAU + TAU) % TAU) / TAU * 8) % 8, dark = r.out?.[at], g = a.lay.ang + ((at + 0.5) / 8) * TAU, m = { x: a.x + Math.sin(g) * a.radius * 0.76, z: a.z + Math.cos(g) * a.radius * 0.76 };
+      T.k = dark ? clamp(1 - (dist(s.player, m) - 1.7) / 12, 0.1, 1) : 0; T.marks = dark ? [Object.assign(T.marks[0] ?? { kind: 'lamppost', on: false }, m, { r: 1.5 })] : []; return false;
+    } },
+  // ---- The Tide
+  // The wave opens it: see swell in tiderules.js.
+  postbox: { hint: 'Its door is in front: have it face the wave as it comes in',
+    tick(s, b, T) { const r = s.rule; if (r.id !== 'swell' || !(r.warn || r.active)) { T.k = 0; return false; } const f = -(Math.sin(b.facing) * r.dx + Math.cos(b.facing) * r.dz), o = Math.abs(-(b.x - s.layout.arenas[s.arena].x) * r.dz + (b.z - s.layout.arenas[s.arena].z) * r.dx - (r.gap ?? 0)) > 2; T.k = clamp((f + 0.4) / 1.15, 0, 1) * (o ? 1 : 0.4); return false; } },
+  register: { hint: 'It is calling the names: run to the desk that is lit, three times',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T._n = 0; T.marks = [0, 1, 2, 3].map((i) => ({ kind: 'rolldesk', x: a.x + Math.sin(g + i * TAU / 4) * a.radius * 0.6, z: a.z + Math.cos(g + i * TAU / 4) * a.radius * 0.6, r: 1.6, on: i === 0, n: 0 })); T._at = 0; },
+    tick(s, b, T) { const m = T.marks[T._at]; T.k = (T._n ?? 0) / 3; if (!m || !touched(s, m)) return false; T._n++; emit(s, 'trick', { x: m.x, z: m.z, n: T._n }); m.on = false; if (T._n >= 3) return true; T._at = (T._at + 1 + Math.floor(rand(s) * 3)) % 4; T.marks[T._at].on = true; return false; } },
+  // The wall opens it: see laps in tiderules.js.
+  deepend: { hint: 'Be sure it is at the end of its lane when the whistle blows',
+    tick(s, b, T) { const r = s.rule, L = r.id === 'laps' && r.warn ? r.lanes : []; T.k = 0; for (const l of L) { const u = (b.x - l.x) * l.ux + (b.z - l.z) * l.uz, o = Math.abs((b.x - l.x) * l.uz - (b.z - l.z) * l.ux); if (o < l.width / 2) T.k = clamp(1 + Math.min(0, u) / 9, 0, 1); } return false; } },
+  swanboat: { hint: 'Hide in the kelp, not far from it, until it puts its head in to look',
+    tick(s, b, T, dt) { const r = s.rule, on = r.id === 'kelp' && r.hid && dist(s.player, b) < 11; T.k = clamp(T.k + (on ? dt / 2.3 : -dt * 0.12), 0, 1); T.line = on ? { x: s.player.x, z: s.player.z, x2: b.x, z2: b.z, on: true } : null; return T.k >= 1; } },
+  pennymachine: { hint: 'It has dropped four pennies: pick them all up without being hit',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU; T._harm = s.stats.damageTaken; T.marks = [0, 1, 2, 3].map((i) => ({ kind: 'bigpenny', x: a.x + Math.sin(g + i * TAU / 4) * a.radius * (i % 2 ? 0.4 : 0.66), z: a.z + Math.cos(g + i * TAU / 4) * a.radius * (i % 2 ? 0.4 : 0.66), r: 1.2, on: false, n: i + 1 })); },
+    tick(s, b, T) { if (s.stats.damageTaken > T._harm) { T._harm = s.stats.damageTaken; for (const m of T.marks) m.on = false; } for (const m of T.marks) if (!m.on && touched(s, m)) step(s, m, T.marks.filter((q) => q.on).length + 1); T.k = T.marks.filter((m) => m.on).length / 4; return T.k >= 1; } },
+  anchor: { hint: 'It drags its chain behind it: run once all the way round it, and close',
+    tick(s, b, T) { const p = s.player, d = dist(p, b), g = Math.atan2(p.x - b.x, p.z - b.z); if (d > 7.5 || T._g === undefined) { T._g = d > 7.5 ? undefined : g; T._sum = (T._sum ?? 0) * 0.985; } else { T._sum = (T._sum ?? 0) + angleDiff(g, T._g); T._g = g; } T.k = clamp(Math.abs(T._sum) / (TAU * 0.92), 0, 1); T.line = d < 7.5 ? { x: b.x, z: b.z, x2: p.x, z2: p.z, on: T.k > 0.6 } : null; if (T.k < 1) return false; T._sum = 0; T._g = undefined; return true; } },
+  // The bubble opens it: see bubbles in tiderules.js.
+  tuba: { hint: 'Lead it over a grating, and let the bubble go up inside it',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'bubbles' && r.lanes.length ? clamp(1 - (Math.min(...r.lanes.map((l) => dist(l, b))) - 2) / 7, 0, 1) : 0; return false; } },
+  bigtank: { hint: 'Please do not tap on the glass. Tap on it in three places',
+    tick(s, b, T) { T.marks[2] ?? (T.marks = [0, 1, 2].map((i) => ({ kind: 'tap', x: 0, z: 0, r: 1.15, on: false, n: i + 1 }))); T.marks.forEach((m, i) => { const at = inside(s, b.x + Math.sin(i * TAU / 3) * 2.7, b.z + Math.cos(i * TAU / 3) * 2.7, 0.4); m.x = at.x; m.z = at.z; if (!m.on && b.y < 0.6 && touched(s, m)) step(s, m, T.marks.filter((q) => q.on).length + 1); }); T.k = T.marks.filter((m) => m.on).length / 3; return T.k >= 1; } },
+  // The water opens it: see bulkheads in tiderules.js.
+  periscope: { hint: 'Turn the wheel until the water comes into the room that it stands in',
+    tick(s, b, T) { const r = s.rule; T.k = 0; if (r.id !== 'bulkheads' || !r.warn || !r.lanes[0]) return false; const l = r.lanes[0], d = Math.abs(angleDiff(Math.atan2(b.x - l.x, b.z - l.z), l.facing)); T.k = clamp(1 - (d - 0.7) / 2, 0.05, 1); return false; } },
+  // The pieces open it: see coral in tiderules.js.
+  latetrain: { hint: 'Have a wall of coral between you, and dash right through it',
+    tick(s, b, T) { const r = s.rule, p = s.player; T.k = 0; if (r.id !== 'coral') return false; for (const q of r.blocks ?? []) { const x = b.x - q.x, z = b.z - q.z, d = Math.hypot(x, z) || 1, u = q.x - p.x, w = q.z - p.z, l = Math.hypot(u, w) || 1, c = (x * u + z * w) / (d * l); T.k = Math.max(T.k, clamp(c, 0, 1) * clamp(1 - (d - 5.5) / 6, 0, 1) * clamp(1 - (l - 2) / 6, 0, 1)); } return false; } },
+  // The books open it: see pageturn in tiderules.js.
+  overdue: { hint: 'Get it to the middle before the books shut',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'pageturn' && (r.warn || r.active) ? clamp(1 - (dist(b, s.layout.arenas[s.arena]) - 3.6) / 8, 0, 1) : 0; return false; } },
+  heartbeat: { hint: 'It has four doors: shut them in order',
+    set(s, b, T) { const a = s.layout.arenas[s.arena], g = rand(s) * TAU, L = [0, 2, 1, 3]; T.marks = [0, 1, 2, 3].map((i) => ({ kind: 'valve', x: a.x + Math.sin(g + L[i] * TAU / 4) * a.radius * 0.52, z: a.z + Math.cos(g + L[i] * TAU / 4) * a.radius * 0.52, r: 1.45, on: false, n: i + 1 })); },
+    tick(s, b, T) { const i = T.marks.findIndex((m) => !m.on), m = T.marks[i]; if (m && touched(s, m)) step(s, m, i + 1); T.k = T.marks.filter((q) => q.on).length / 4; return T.k >= 1; } },
+  // The ribs open it: see ribs in tiderules.js.
+  oldjaw: { hint: 'Leave it standing where the ribs are about to close',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'ribs' && r.warn ? clamp(1 - (Math.min(...r.lanes.map((l) => segDist(b.x, b.z, l.x, l.z, l.x2, l.z2))) - 1.6) / 4, 0, 1) : 0; return false; } },
+  figurehead: { hint: 'Pick up the burning match, and get it to her before it goes out',
+    tick(s, b, T, dt) {
+      const p = s.player, a = s.layout.arenas[s.arena];
+      if (T._held) { T._left -= dt; const d = dist(p, b); T.line = { x: p.x, z: p.z, x2: b.x, z2: b.z, on: d < 5 }; T.k = clamp(T._left / 4.5, 0.02, 1); if (d < b.radius + 1.7 && b.y < 0.8) { T._held = T.held = false; T.line = null; emit(s, 'matchTakes', { x: b.x, z: b.z }); return true; } if (T._left <= 0) { T._held = T.held = false; T.line = null; T._gone = 1.5; T.k = 0; emit(s, 'matchOut', { x: p.x, z: p.z }); } return false; }
+      T._gone = Math.max(0, (T._gone ?? 0) - dt); T.k = 0;
+      if (!T.marks[0] && T._gone <= 0) { const g = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI + range(s, -0.8, 0.8); T.marks = [{ kind: 'match', x: a.x + Math.sin(g) * a.radius * 0.6, z: a.z + Math.cos(g) * a.radius * 0.6, r: 1.2, on: false }]; }
+      if (T.marks[0] && touched(s, T.marks[0])) { step(s, T.marks[0], 0); T._held = T.held = true; T._left = 4.5; T.marks = []; } return false;
+    } },
+  anglerlight: { hint: 'Its little light hangs out in front: touch it, three times',
+    tick(s, b, T, dt) { const m = T.marks[0] ??= { kind: 'lure', x: b.x, z: b.z, r: 1.35, on: false }, g = b.facing + Math.sin(s.time * 1.3) * 0.7, at = inside(s, b.x + Math.sin(g) * 4, b.z + Math.cos(g) * 4, 0.6), k = Math.min(1, 4 * dt); m.x += (at.x - m.x) * k; m.z += (at.z - m.z) * k; T._dark = Math.max(0, (T._dark ?? 0) - dt); m.on = T._dark > 0; T.k = (T._n ?? 0) / 3; if (m.on || !touched(s, m)) return false; T._n = (T._n ?? 0) + 1; T._dark = 1.6; emit(s, 'trick', { x: m.x, z: m.z, n: T._n }); if (T._n < 3) return false; T._n = 0; return true; } },
+  // The dark opens it: see pressure in tiderules.js.
+  theweight: { hint: 'It is heavy, but the dark is heavier: leave it outside when that closes in',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'pressure' && r.warn ? clamp(1 - (r.radius - dist(b, r)) / 6, 0, 1) : 0; return false; } },
+  // The vent opens it: see geysers in tiderules.js.
+  smoker: { hint: 'Lead it on to a vent, and let that blow',
+    tick(s, b, T) { const r = s.rule; T.k = r.id === 'geysers' && r.lanes.length ? clamp(1 - (Math.min(...r.lanes.map((l) => dist(l, b))) - 1.8) / 6, 0, 1) : 0; return false; } },
+  undertow: { hint: 'The chain is fast to it: take hold of the end, and pull',
+    tick(s, b, T, dt) {
+      const p = s.player;
+      if (T._held) {
+        if (s.stats.damageTaken > T._harm) { T._held = T.held = false; T._t = 0; T._up = false; T.line = null; T.k = 0; return false; }
+        T._run += Math.hypot(p.x - T._x, p.z - T._z); T._x = p.x; T._z = p.z; T.k = clamp(T._run / 16, 0, 1); T.line = { x: b.x, z: b.z, x2: p.x, z2: p.z, on: true, chain: true };
+        if (T.k < 1) return false; T._held = T.held = false; emit(s, 'chainTight', { x: b.x, z: b.z }); return true;
+      }
+      const m = T.marks[0] ??= { kind: 'handle', x: b.x, z: b.z, r: 1.3, on: false }, back = b.facing + Math.PI, at = inside(s, b.x + Math.sin(back) * 4.6, b.z + Math.cos(back) * 4.6, 1.2), k = Math.min(1, 3 * dt); m.x += (at.x - m.x) * k; m.z += (at.z - m.z) * k; T.line = { x: b.x, z: b.z, x2: m.x, z2: m.z, on: false, chain: true };
+      if (touched(s, m)) { step(s, m, 0); Object.assign(T, { _held: true, held: true, _run: 0, _x: p.x, _z: p.z, _harm: s.stats.damageTaken, marks: [] }); } return false;
+    } },
   papersun: { hint: 'Stand across the tear from it as the floor opens: it falls in',
     tick(s, b, T) { const r = s.rule; T.k = r.id === 'tear' && (r.warn || r.active) ? clamp(1 - (Math.abs(offTear(s, b.x, b.z)) - 1.6) / 7, 0, 1) : 0; return false; } },
   ringmaster: { hint: 'Three masks lie on the floor: tread on the one it is wearing',

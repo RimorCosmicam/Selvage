@@ -4,7 +4,7 @@ import { TAU, charm, clamp, emit, rand, uid } from './util.js';
 import { clampArena } from './layout.js';
 import { throughGlass, windScale } from './rules.js';
 import { brightAt } from './newrules.js';
-import { absorbed } from './kits/index.js';
+import { absorbed, overheard } from './kits/index.js';
 
 const tied = Array.from({ length: 9 }, (_, k) => {
   const d = { ...DIFFICULTY.normal };
@@ -74,21 +74,38 @@ export function snapThread(s, x, z) {
 }
 
 // ---- harm
+// What the charms everybody shares make of one hit.
+function edge(s, e) {
+  let m = 1; const on = (id) => charm(s, id), p = s.player;
+  if (on('headstart') && e.hp >= e.maxHp * 0.999) m += 0.4 * on('headstart');
+  if (on('lastword') && e.hp < e.maxHp / 3) m += 0.3 * on('lastword');
+  if (on('untouched') && p.hp >= p.maxHp) m += 0.2 * on('untouched');
+  if (on('giantkiller') && (e._def.boss || e.elite)) m += 0.2 * on('giantkiller');
+  if (on('crowded')) m += 0.03 * on('crowded') * Math.min(15, s.enemies.length);
+  if (on('grudge') && s.time < (s._hitAt ?? -9) + 4) m += 0.3 * on('grudge');
+  if (on('duel') && e._def.boss && e.stun > 0) m *= 1.5;
+  if (on('perfectday') && s._age < 6) m *= 2;
+  if (on('luckycut') && rand(s) < 0.05 * on('luckycut')) { m *= 3; emit(s, 'lucky', { x: e.x, z: e.z, uid: e.uid }); }
+  return m;
+}
 // Returns the health actually taken.
 export function hurt(s, e, amount, needle = false) {
   if (e.hp <= 0) return 0;
   if (e._def.boss) amount *= e.stun > 0 ? 2.2 : s.boss?.trick ? 0.7 : e.anim === 'tired' ? 1.25 : 1;
+  if (s.rule?.id === 'kelp' && s.rule.hid) amount *= 1.25; // it never saw that coming
   if (brightAt(s, e.x, e.z)) amount *= 1.4; // in the bright slice of the kaleidoscope
   // Marked by the stamp, set in wax, or still pressed flat.
   if (e.marked > 0) amount *= 1 + e._mark;
   if (e._sealed > 0) amount *= 1.4;
   if (e._flat > 0) amount *= 1 + 0.15 * charm(s, 'press');
+  if (s.charms.length) amount *= edge(s, e);
   // The last one does not fall. It stops, and waits to be let in.
   if (e.type === 'self') { const least = e.maxHp * 0.08; if (e.hp - amount < least) { amount = Math.max(0, e.hp - least); if (!e._meet) { e._meet = true; emit(s, 'meet', { x: e.x, z: e.z }); } if (amount <= 0) return 0; } }
   const done = Math.min(e.hp, amount);
   e.hp -= amount; e.hitFlash = 1;
   s.stats.damage += done;
   emit(s, 'hit', { amount: Math.max(1, Math.round(amount)), x: e.x, z: e.z, uid: e.uid, needle });
+  if (e.wired) overheard(s, e, done);
   if (e.hp <= 0) kill(s, e);
   throughGlass(s, e, amount);
   return done;
@@ -108,6 +125,7 @@ function kill(s, e) {
     if (!s.tutorial) {
       s.memory = { id: s.dream, isNew: !s._meta.memories.includes(s.dream) };
       s.memories.push(s.dream);
+      s.times[s.dream] = { t: s.time - (s._since ?? 0), was: s._meta.times?.[s.dream]?.[s.dollId] ?? null };
       emit(s, 'memory', { id: s.dream, x: e.x, z: e.z });
     }
     dropBeads(s, e, 7);
@@ -116,6 +134,7 @@ function kill(s, e) {
     s.enemies.length = 0; s.hazards.length = 0; s.shots.length = 0;
     return;
   }
+  if (charm(s, 'lastfall') && s.fighting && s.extras.length < 60) s.extras.push({ uid: uid(s), kind: 'wave', x: e.x, y: 0, z: e.z, r: 2.4, t: 0, look: '', col: 0xffe0b0, _d: Math.min(e.maxHp, 200 * depth(s, 'hp')) * 0.09 * charm(s, 'lastfall'), _in: 0.1, _o: { push: 3 } });
   if (e._def.splits) {
     const a = rand(s) * TAU;
     for (const k of [0, Math.PI]) {
@@ -129,11 +148,11 @@ function kill(s, e) {
   if (s.knots >= 7 && !e._add) addHazard(s, 'ring', 0, 0.9, { x: e.x, z: e.z, radius: 2.6 });
   // Hearts are likelier when you are low.
   const p = s.player, need = p.hp <= p.maxHp / 2 ? 1.8 : p.hp < p.maxHp ? 1 : 0.2;
-  const heart = 0.015 * need * diff(s).heart * (s.knots >= 3 ? 0.4 : 1) * (e._add ? 0.6 : 1);
+  const heart = 0.015 * (1 + 0.5 * charm(s, 'leftovers')) * need * diff(s).heart * (s.knots >= 3 ? 0.4 : 1) * (e._add ? 0.6 : 1);
   if ((rand(s) < heart || (e.elite && rand(s) < (s.knots >= 4 ? 0.06 : 0.25)))) drop(s, 'heart', e);
   else if (s.kitId === 'sew' && rand(s) < (e.elite ? (s.knots >= 4 ? 0.1 : 0.4) : e._add ? 0 : 0.03)) drop(s, 'spool', e);
   if (e.elite) dropBeads(s, e, s.knots >= 4 ? 1 : 2);
-  else if (!e._add && !e._def.small && rand(s) < 0.13) dropBeads(s, e, 1);
+  else if (!e._add && !e._def.small && rand(s) < 0.13 * (1 + 0.6 * charm(s, 'purse'))) dropBeads(s, e, 1);
 }
 
 export function drop(s, kind, at) {
@@ -177,10 +196,12 @@ export const harm = (s, kind) => ((kind === 'strike' && s.knots >= 1 && s._depth
 export function hitDoll(s, amount, x, z) {
   const p = s.player;
   if (p.invuln > 0 || p.dashing || p.zipping || s.kit?.under || !s.fighting || p.hp <= 0) return false;
-  p.invuln = PLAYER.hitInvuln;
+  p.invuln = PLAYER.hitInvuln + 0.6 * charm(s, 'thickskin');
   if (absorbed(s, x, z)) return false;
   if (s._lined > 0) { s._lined--; amount = 0; } else amount += charm(s, 'glass') + charm(s, 'brittle');
   if (amount >= p.hp && charm(s, 'ninelives') && !s._ninth) { s._ninth = true; amount = p.hp - 1; p.invuln = 2.2; emit(s, 'ninelives', { x: p.x, z: p.z }); } // once in each arena
+  if (amount >= p.hp && charm(s, 'unbreakable') && !s._ninth) { s._ninth = s._saved = true; amount = p.hp - 1; p.invuln = 2.2; emit(s, 'ninelives', { x: p.x, z: p.z }); }
+  s._struck = true; s._hitAt = s.time;
   p.hp = Math.max(0, p.hp - amount);
   s.stats.damageTaken += amount;
   const d = Math.hypot(p.x - x, p.z - z) || 1;

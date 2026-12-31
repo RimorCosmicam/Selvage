@@ -32,7 +32,18 @@ export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
 
   // ------------------------------------------------------------------ the page
   const wash = h('div', { class: 'sv-wash', 'aria-hidden': 'true' });
-  const pivots = lists.map((l) => h('button', { type: 'button', class: 'sv-pivot', onclick: () => { if (l !== list) { sound('page'); show(l); } } }, l.name));
+  // The stories hang from their own title: one button, and a list under it.
+  const picks = lists.map((l) => h('button', { type: 'button', class: 'sv-lists-one', role: 'option', tabindex: -1, onclick: () => { drop(false); if (l !== list) { sound('page'); show(l); } } },
+    h('img', { src: cover(l.albums[0].id).url, alt: '' }), h('span', {}, l.name), h('small', {}, l.id === 'between' ? `${l.albums[0].tracks.length} pieces` : `${l.albums.length} records`), h('i', { 'aria-hidden': 'true' })));
+  const title = h('span'), shelf = h('div', { class: 'sv-lists-open', role: 'listbox', 'aria-label': 'Stories', hidden: true }, ...picks);
+  const opener = h('button', { type: 'button', class: 'sv-lists-title', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', onclick: () => drop(shelf.hidden) }, title, line('chevron', 'M6 9.500L12 15.500L18 9.500'));
+  const picker = h('div', { class: 'sv-lists' }, opener, shelf);
+  const outside = (e) => { if (!picker.contains(e.target)) drop(false, false); };
+  function drop(open, refocus = true) {
+    if (open === !shelf.hidden) return;
+    shelf.hidden = !open; opener.setAttribute('aria-expanded', String(open)); sound('move');
+    if (open) { addEventListener('pointerdown', outside, true); picks[lists.indexOf(list)].focus({ preventScroll: true }); } else { removeEventListener('pointerdown', outside, true); if (refocus) opener.focus({ preventScroll: true }); }
+  }
   const flow = h('div', { class: 'sv-flow', role: 'group', 'aria-label': 'Records' });
   const name = h('h2', { 'aria-live': 'polite' }), about = h('p', { class: 'sv-about' });
   const songs = h('ol', { class: 'sv-songs' });
@@ -52,7 +63,7 @@ export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
   const volume = h('div', { class: 'sv-loud' }, hush, level);
   level.setAttribute('aria-label', 'Music volume');
   const el = h('div', { class: 'sv-music' }, wash,
-    h('header', {}, h('button', { type: 'button', class: 'sv-link', onclick: onBack }, 'Back'), h('nav', { class: 'sv-pivots', 'aria-label': 'Playlists' }, ...pivots), soundtrack),
+    h('header', {}, h('button', { type: 'button', class: 'sv-link', onclick: onBack }, 'Back'), picker, soundtrack),
     h('div', { class: 'sv-stage' }, flow, h('div', { class: 'sv-record' }, name, about)),
     h('div', { class: 'sv-list' }, songs),
     h('footer', {},
@@ -142,7 +153,8 @@ export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
   function paint() {
     el.classList.toggle('playing', playing);
     main.setAttribute('aria-label', playing ? 'Pause' : 'Play'); main.title = playing ? 'Pause' : 'Play';
-    pivots.forEach((b, i) => b.setAttribute('aria-pressed', String(lists[i] === list)));
+    title.textContent = list.name; opener.setAttribute('aria-label', `Story: ${list.name}`);
+    picks.forEach((b, i) => { b.setAttribute('aria-selected', String(lists[i] === list)); b.classList.toggle('playing', lists[i] === now?.list); });
     mix.setAttribute('aria-pressed', String(shuffle)); loop.setAttribute('aria-pressed', String(again));
     for (const [id, b] of Object.entries(rows)) { b.classList.toggle('on', id === now?.id); if (id === now?.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
     for (const [id, s] of Object.entries(sleeves)) s.classList.toggle('on', id === now?.album.id);
@@ -161,10 +173,18 @@ export function createPlayer({ soundtrack, loud, music, sound, onBack }) {
     set onChange(fn) { onChange = fn; },
     /** Opens on what is playing, or on the first record of a story. */
     open(story) { if (now) show(now.list, now.album); else show(lists.find((l) => l.id === story) ?? lists[0]); cancelAnimationFrame(raf); spin(); main.focus({ preventScroll: true }); },
-    close() { cancelAnimationFrame(raf); raf = 0; },
+    close() { drop(false, false); cancelAnimationFrame(raf); raf = 0; },
     /** The game has begun and has music of its own. */
     rest() { clearInterval(timer); if (now) music.listen(null); now = null; playing = false; },
     key(e, onControl) {
+      if (!shelf.hidden) {
+        const n = picks.length, i = Math.max(0, picks.indexOf(document.activeElement)), to = { ArrowUp: i - 1, KeyW: i - 1, ArrowDown: i + 1, KeyS: i + 1, Home: 0, End: n - 1 }[e.code];
+        if (to !== undefined) { sound('move'); picks[(to + n) % n].focus({ preventScroll: true }); picks[(to + n) % n].scrollIntoView({ block: 'nearest' }); return true; }
+        if (e.key === 'Escape' || e.key === 'Tab') { drop(false); return true; }
+        if (e.key === 'Enter' || e.code === 'Space') { picks[i].click(); return true; }
+        return true;
+      }
+      if (document.activeElement === opener && (e.key === 'Enter' || e.code === 'Space' || e.code === 'ArrowDown')) { drop(true); return true; }
       if (e.target?.type === 'range' && /^Arrow|^Home|^End|^Page/.test(e.key)) return false;
       if (e.code === 'Space') { toggle(); return true; }
       if (e.key === 'Enter') { if (onControl) return false; if (now?.album === front) toggle(); else play(front.tracks[0]); return true; }

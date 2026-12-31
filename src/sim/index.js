@@ -1,4 +1,5 @@
 // Selvage simulation: pure state in, state out. See DESIGN.md for the contract.
+import { updateExtras } from './extras.js';
 import { DIFFICULTY, DOLLS, KNOTS, NEEDLES, PLAYER, THREAD } from './defs.js';
 import { charm, clamp } from './util.js';
 import { updateCushions, updateDoll, updateNeedle, updateThread } from './doll.js';
@@ -10,12 +11,19 @@ import { loadLesson, updateLesson } from './lesson.js';
 import { updateHelpers } from './keepsakes.js';
 import { createKit, updateKit } from './kits/index.js';
 import { normaliseMeta, openDoll, openDreams, openTool } from './meta.js';
+import { NEW } from './newrules.js';
+import { SHIFTRULES } from './shiftrules.js';
+import { LATERULES } from './laterules.js';
+import { TIDERULES } from './tiderules.js';
+
+export { NEW };
+Object.assign(NEW, SHIFTRULES, LATERULES, TIDERULES); // the places of The Night Shift and The Tide; here, because those files all know each other
 
 export { CHARMS, DOLLS, DREAMS, ENEMIES, FUSIONS, KEEPSAKES, KITS, KNOTS, NEEDLES, SETS, setsFor } from './defs.js';
 export { chooseCharm, chooseRoute, leaveStop, rerollCharms } from './journey.js';
 export { autoAttack } from './auto.js';
 export { buyItem, chooseEncounter } from './stops.js';
-export { UNLOCKS, applyRun, newMeta, normaliseMeta } from './meta.js';
+export { UNLOCKS, applyRun, keepTimes, newMeta, normaliseMeta } from './meta.js';
 
 export function createGame({ seed = 1, difficulty = 'normal', meta = null, needle = 'darner', knots = 0, doll = 'cloth', tutorial = false, assist = 1, story = null } = {}) {
   if (!Object.hasOwn(DIFFICULTY, difficulty)) difficulty = 'normal';
@@ -33,9 +41,10 @@ export function createGame({ seed = 1, difficulty = 'normal', meta = null, needl
       dashing: false, invuln: 0, zipping: false, throwCd: 0, aimX: 0, aimZ: -1 },
     needle: { active: false, x: 0, y: 0.9, z: 0, dx: 0, dz: -1, returning: false, lane: 0 },
     thread: { ids: [], max: THREAD.max, t: 0, duration: THREAD.duration, pulling: false },
-    enemies: [], props: [], shots: [], hazards: [], pickups: [], helpers: [], boss: null, decoy: null, // what enemies go after instead of the player
+    enemies: [], props: [], shots: [], hazards: [], pickups: [], helpers: [], extras: [], boss: null, decoy: null, // what enemies go after instead of the player
     keepsakes: [], charms: [], choices: [], rerolls: 2, sets: { felt: 0, paper: 0, wood: 0, brass: 0 }, beads: 0, shop: null, encounter: null,
     stats: { kills: 0, damage: 0, damageTaken: 0, bestPull: 0, pulls: 0, winksLost: 0, byKeepsake: {} },
+    times: {}, // how long each map took, once its guardian is down: { dream: { t, was } }, was: the best before this run
     slain: [], memories: [], // guardians beaten and memories found this run
     memory: null, ending: null,
     events: [],
@@ -65,9 +74,10 @@ export function step(s, input, dt) {
     if (e._flat > 0) e._flat -= slow;
     if (e._stuck > 0) e._stuck -= slow;
   }
-  updateHelpers(s, dt);
+  updateExtras(s, dt);
+  updateHelpers(s, dt * (1 + 0.1 * charm(s, 'wellwound')));
   updateEnemies(s, slow);
-  updateShots(s, dt, slow);
+  updateShots(s, dt, slow * (1 - 0.15 * charm(s, 'syrup')));
   updateHazards(s, slow);
   updateCushions(s, dt);
   updatePickups(s, dt);

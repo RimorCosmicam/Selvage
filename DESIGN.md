@@ -172,7 +172,7 @@ New phases: 'shop', 'encounter'. New events: `bead`, `shopOffer`, `buy {id}`, `e
 
 ## Between runs (sim owns the rules, main stores the JSON)
 - `newMeta() -> meta` (plain JSON, versioned: `{ v:1, runs, wins, knots /*highest unlocked*/, unlocked:[ids], seen:[dream ids],
-  bestPull, bestTime, farthest }`), `normaliseMeta(any) -> meta` tolerates junk and null.
+  bestPull, times, farthest }`), `normaliseMeta(any) -> meta` tolerates junk and null.
 - `applyRun(meta, state) -> { meta /*new object*/, unlocked: [{ kind:'charm'|'needle'|'knot', id, name, desc, icon }] }`; pure.
 - `UNLOCKS`: ordered `[{ kind, id, name, hint /*how to earn it*/, icon }]`. Unlocks add variety, never raw power. The first runs,
   even lost ones, should usually unlock something.
@@ -550,3 +550,28 @@ The game is one HTML file. Each app is a thin window around it, and the page tal
 - Walking, fighting and the guardian of one place are one piece of music. `setScore(id, live)` asks for the next one, `bridge()` in `played.js` writes the bar between (a pickup and a climbing bass into a fight, one last blow and slowing down out of it), and the change lands on the beat. A guardian at half health sends the piece to its last section. `entries` keeps a second fight from starting with the same bar. The music player never bridges.
 - Speeds: `PACE` in `scores.js` keeps every fight at 118 or more and every guardian at 128 or more.
 - `ui/dancers.js`: what bounces in the music player, a set for every place. A new place needs a line in `SETS`.
+
+# THE NIGHT SHIFT (2026-12-30; all ten steps built, not released)
+- Fourth story, id `shift`. A city's lights go out street by street; the people who work at night go after them; it ends at sunrise. Ten maps a run from a pool of 18: the first and last are fixed, each of the eight steps between is a pick of two. Always ask `builtOf(story)` for how many steps can be played. Lesson: The Staff Room.
+- Maps, with the hazard (`rule.id`) and guardian: Last Bus (`sway`, The Ticket Machine) / Diner (`plates`, The Coffee Urn), Laundrette (`soap`, The Spin Cycle) / Arcade (`tiles`, The High Score), Bowling Alley (`lanes`, The Perfect Strike) / Car Park (`barriers`), Underpass (`paint`) / Tower Block (`outage`), Late Show (`film`) / Hospital Corridor (`beds`: dash onto one to ride it), Sorting Office (`belts`) / Roadworks (`drills`), Canal (`locks`) / Radio Mast (`waves`), Bakery (`ovens`) / Power Station (`coils`: dash into one to use it), Control Room (`halves`: a floor switch turns the danger over) / First Light (its first three arenas play hazards met on the way; its guardian's, `relight`, is slices of dark you light again; The Blackout).
+- Hazards stand in fixed places given by `arena.lay`; only which of them acts next changes. Red still marks only what hurts.
+- Halfway, at Lights Out, `cityOut` is emitted and the whole skyline goes dark (`cityLit` in `render/world.js`). It stays dark until the ending in `render/skyline.js`: windows come back street by street and the sun is hauled up on two ropes.
+- Heroes, one mechanic each: Road Painter `lines` (paint lines and close shapes, which go off), Baker `dough` (sticks, rises, strike it when it is golden), Cleaner `mop` (soap the floor, shock whatever is joined up), Taxi Driver `cab` (scoop, drive, brake), Switchboard Operator `cables` (one hit reaches everybody on the line). A Courier on a bicycle came first and was thrown out: the button moved the hero, so with auto attack on they rode into things by themselves. No main button moves a hero again.
+- Code: `sim/{shiftdefs,shiftrules,shiftthings,laterules}.js`, `kits/{lines,dough,mop,cab,cables}.js`; `render/shift*.js` for the first five maps, `render/late{decor,floors,hazards,foes,guardians}.js` for the thirteen after; `ui/shiftglyphs.js`.
+- Look: black, amber, electric blue, neon, wet streets. Music: funk and jazz. Grooves of its own: `strut boogaloo tumble electro surf bop garage boom pipes toms monitor parade gogo ska motorik mambo volt afro`.
+- Best times are kept per map and per hero: `meta.times = { dream: { doll: seconds } }`. There is no best time for a whole run.
+
+# THE TIDE (2026-12-30; built, not released)
+- Fifth story, id `tide`. A sea covers a town; walk down through it and pull the plug; it ends drained, in sunlight. Ten maps a run from a pool of 18, first and last fixed. Lesson: The Beach Hut, with The Deckchair.
+- Maps, with the hazard and guardian: High Street (`swell`, postbox), Drowned School (`desks`, register) / Swimming Pool (`laps`, deepend), Kelp Park (`kelp`: hide in it, swanboat) / Pier (`planks`, pennymachine), Ferry (`deckroll`, anchor) / Bandstand (`bubbles`: they lift whatever they catch, tuba), Aquarium (`panes`, bigtank) / Submarine (`bulkheads`: the wheel empties a room, periscope), Coral Station (`coral`, latetrain) / Library (`pageturn`, overdue), Whale (`gulp`, heartbeat) / Bone Reef (`ribs`, oldjaw), Wreck (`cannons`, figurehead) / Lantern Field (`jellies`, anglerlight), Trench (`pressure`, theweight) / Vents (`geysers`, smoker), The Plug (hazards met on the way, then `drain`; The Undertow).
+- Halfway, `daylightGone`: no more sun until the ending in `render/ebb.js`, where the plug goes up on its chain and the sea runs out of the town.
+- Heroes: Diving Bell `bubble` (blow one bubble, roll it with your breath, it swallows the small ones, pop it), Angler `cast` (hook one, land it on the others), Lifeguard `ring` (rings out, whistle them home), Hermit Crab `shells` (each shell is another weapon and cracks), Bottled Message `streams` (lay currents, surge along them).
+- Code: `sim/tide{defs,rules,things}.js`, `kits/{hose,cast,ring,shells,streams}.js`; `render/tide*.js`, `render/deepfoes.js`, `render/ebb.js`; `ui/tideglyphs.js`.
+- Music: a ukulele at the top, crews and bands on the way, something very low at the bottom. Grooves of its own: `lapping swim calypso shanty secondline sonar broken whisper undertow bones hornpipe cannons`; basses `swell heave`; hand `lap`. The Plug walks to the Beach Hut's tune.
+- Sounds: `blub`, `wash`, `splash`, `creak`, `deepen` in `ui/audio.js`. Places ring their own warnings, so their `WARNINGS` entries are empty.
+
+# MORE PERKS (30 December; overrides everything above that conflicts)
+- `src/sim/moreperks.js`: 17 charms everybody shares (`SHARED`), 8 shared fusions, and for each kit 2 more charms and 2 more fusions (`own(kit, …)`). `poolOf(kit, had)` makes `DOLLS[id].perks`: about 35 each, with about 13 fusions possible. Ids must differ from sub-weapon ids: both are told apart by id alone in the choices.
+- A kit's own newer charms answer events of that kit (`answersOf[kit]`: `on`, `if`, `every`) with effects from `src/sim/extras.js`: wave, seek, patch, mines, chain, rain, orbit, suck, freeze, mark, haste, shield. State: `state.extras [{ uid, kind: wave|seek|patch|mine|drop|orb|suck, x, y, z, r, t, look, col }]`, at most about 70. Drawn by `src/render/extras.js`. Never red: they are the hero's own. Events: `xWave xHit xZap xPatch xSuck xFreeze xMark xShield lucky dashEnd`.
+- Levels: `levelsOf` sets every charm's `max`: damage 5, most 4, counts and waits 3, rare 1 or 2. Nothing is ever offered past its `max` (tools/bot.js checks). A fusion has 3 levels; each one raises both of its parts, up to their own `max`. A part inside one fusion still counts for another.
+- `dealCharms` favours what is already owned and the missing half of a fusion.

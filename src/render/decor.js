@@ -5,6 +5,8 @@ import { Part, box, sph, cyl, cap, tor, lathe, tube, taper, ext, shape, fold } f
 import { rng } from './shared.js';
 import { homeDecor } from './homedecor.js';
 import { newDecor } from './newdecor.js';
+import { shiftDecor } from './shiftdecor.js';
+import { tideDecor } from './tidedecor.js';
 import { mindDecor } from './minddecor.js';
 
 const PI = Math.PI, TAU = PI * 2, cos = Math.cos, sin = Math.sin;
@@ -154,7 +156,7 @@ export const DECOR = {
     [-.6, (k) => { hang(k, 1.1, 0xf0cf9e); k.add(lathe([[0, 1], [.12, .8], [.55, -.1], [.6, -.5], [.35, -.95], [0, -1.05]], 24), { m: 'gloss', c: 0xb8c0dc, c2: 0x8a80b4 }); for (const [x, y, q] of [[.9, -1.6, .6], [-.8, -2.6, .45]]) { k.add(lathe([[0, 1], [.12, .8], [.55, -.1], [.6, -.5], [.35, -.95], [0, -1.05]], 18), { m: 'gloss', c: 0xc4c4dc, c2: 0x9a86b4, p: [x, y, 0], s: q }); k.add(cyl(.014, .014, 4, 4), { m: 'thread', c: 0xf0cf9e, p: [x, y + q + 2, 0] }); } }],
   ],
 };
-Object.assign(DECOR, homeDecor({ ring, arc, hang, isle, starPts }), mindDecor({ ring, hang, isle, starPts }), newDecor({ ring, arc, hang, isle, starPts }));
+Object.assign(DECOR, homeDecor({ ring, arc, hang, isle, starPts }), mindDecor({ ring, hang, isle, starPts }), newDecor({ ring, arc, hang, isle, starPts }), shiftDecor({ ring, arc, hang, starPts }), tideDecor({ ring, arc, hang, starPts }));
 const baked = new Map();
 export function decorModel(dream, kind) {
   const set = DECOR[dream] || DECOR.quilt, i = ((kind | 0) % 6 + 6) % 6, key = `${DECOR[dream] ? dream : 'quilt'}${i}`;

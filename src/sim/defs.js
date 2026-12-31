@@ -1,5 +1,8 @@
 // Static definitions and tuning numbers.
+import { NEWFUSIONS, NEWPERKS, levelsOf, poolOf } from './moreperks.js';
 import { MEMORIES, STORIES, storyOfAct } from '../story.js';
+import * as shift from './shiftdefs.js';
+import * as tide from './tidedefs.js';
 
 const byId = (list) => Object.fromEntries(list.map((d) => [d.id, d]));
 
@@ -31,7 +34,7 @@ export const DEPTH = {
 // A story may be longer or shorter: _depth runs from 0 in its first place to 4 in its last, and everything between is found in between.
 const GROWS = new Set(['hp', 'bossHp']);
 // In a longer story there is time to find more, so it also has to give more back: this much more by its last place.
-export const LONG = { 5: { hp: 1, bossHp: 1 }, 6: { hp: 1.06, bossHp: 1.04 }, 8: { hp: 1.5, bossHp: 2.05 } };
+export const LONG = { 5: { hp: 1, bossHp: 1 }, 6: { hp: 1.06, bossHp: 1.04 }, 8: { hp: 1.5, bossHp: 2.05 }, 10: { hp: 2.1, bossHp: 3.9 } };
 const grow = (L, i, u) => L[i] * (L[i + 1] / L[i]) ** u;
 /** How much harder the player's own blows land by now. It follows the enemies, but not what LONG adds to them. */
 export const might = (s) => { const x = s._depth ?? 0, i = Math.min(3, Math.floor(x)); return (grow(DEPTH.hp, i, x - i) / DEPTH.hp[0]) ** 0.7; };
@@ -116,6 +119,8 @@ export const NEEDLES = byId([
   { id: 'smallsun', kit: 'star', name: 'The Small Sun', desc: 'Warm, round and steady.', icon: 'smallsun', damage: 17, pull: 4.4, life: 5, heat: 2.6 },
   { id: 'redgiant', kit: 'star', name: 'The Red Giant', desc: 'Reaches far, burns slowly, and goes out with a roar.', icon: 'redgiant', damage: 23, pull: 5.6, life: 5.5, heat: 1.7 },
   { id: 'bluedwarf', kit: 'star', name: 'The Blue Dwarf', desc: 'Small and terribly hot.', icon: 'bluedwarf', damage: 12.5, pull: 3.5, life: 4.4, heat: 4.6 },
+  ...shift.TOOLS,
+  ...tide.TOOLS,
 ]);
 for (const n of Object.values(NEEDLES)) n.kit ??= 'sew';
 
@@ -138,6 +143,8 @@ export const KITS = {
   phone: { id: 'phone', name: 'The picture', tool: 'Lens', main: 'Frame it, hold', other: 'Throw the picture', prop: 'neon signs', best: 'Most in one picture' },
   giant: { id: 'giant', name: 'The giant behind', tool: 'Giant', main: 'Fists, left and right', other: 'Open your eyes', prop: 'standing stones', best: 'Most hit at once' },
   star: { id: 'star', name: 'A small star', tool: 'Star', main: 'Drop a star, hold to steer', other: 'Let it collapse', prop: 'moon rocks', best: 'Biggest collapse' },
+  ...shift.WAYS,
+  ...tide.WAYS,
 };
 
 // speed, hearts and needle reach are changes to the usual; the rest of each doll's nature is in doll.js and kits/.
@@ -213,6 +220,8 @@ export const DOLLS = byId([
     hearts: 0, speed: 1, reach: 0, charges: 1,
     subs: ['satellite', 'meteors', 'blankflag', 'rover', 'longcomet'],
     perks: ['heart', 'feet', 'second', 'lining', 'mend', 'brittle', 'wedge', 'corona', 'gravity', 'collapse', 'fusioncore', 'binary', 'longburn', 'weightless', 'moonrocks'] },
+  ...shift.WORKERS,
+  ...tide.SWIMMERS,
 ]);
 
 // as: how it fights (foes.js). Every dream has a cast of its own, but shares these ways of moving, so what was learned in one helps in the next.
@@ -436,6 +445,8 @@ export const ENEMIES = byId([
   { id: 'hands', name: 'The Hands Without A Player', radius: 1.4, heavy: true, boss: true },
   { id: 'master', name: 'The Stationmaster', radius: 1.3, heavy: true, boss: true },
   { id: 'unpicker', name: 'The Unpicker', radius: 1.7, heavy: true, boss: true },
+  ...shift.crowdOf(foe),
+  ...tide.crowdOf(foe),
 ]);
 
 // foes: who lives there, in the order they turn up. adds: what a guardian calls in to be stitched. tough: guardian health factor. calm: how long everything rests
@@ -523,6 +534,9 @@ export const DREAMS = byId([
     ruleText: 'Now and then the whole floor turns, and takes everyone with it.', icon: 'stairs', boss: 'counter', foes: ['footstep', 'wingkey', 'doorling', 'minute'], adds: ['footstep', 'wingkey'], tough: 1, calm: 0.9 },
   { id: 'matrix', name: 'The Pattern', line: 'This is what the pictures were painted on.', rule: null,
     ruleText: 'The places you came through come back, one by one.', icon: 'matrix', boss: 'self', foes: ['bit', 'glyphling', 'cube'], adds: ['bit'], tough: 1.2, calm: 0.62, last: true },
+  // ---- The Night Shift
+  ...shift.PLACES,
+  ...tide.PLACES,
 ]);
 // Each dream belongs to an act of the story, and so to one chapter of a run. The lesson's belongs to none.
 for (const d of Object.values(DREAMS)) d.act = MEMORIES[d.id]?.act ?? null;
@@ -538,8 +552,8 @@ export const CHARMS = byId([
   c('felt', 'heart', 'Spare Stuffing', 'heart', 3, 'You have 1 more heart, and heal 2.'),
   c('felt', 'feet', 'Light Feet', 'feet', 2, 'You walk faster, and your dash is ready sooner.'),
   c('felt', 'hush', 'Held Breath', 'hush', 1, 'On your last 2 hearts, enemies slow down.'),
-  c('felt', 'mend', 'Mending Blow', 'mend', 1, 'Hit 4 or more things with one blow to heal 1 heart. Works every 15 seconds.', { rare: true }),
-  c('felt', 'lining', 'Soft Lining', 'lining', 1, 'The first hit in each arena does not hurt.', { rare: true }),
+  c('felt', 'mend', 'Mending Blow', 'mend', 1, 'Hit 4 or more things with one blow to heal 1 heart. Works every 15 seconds, and sooner with each level.', { rare: true }),
+  c('felt', 'lining', 'Soft Lining', 'lining', 1, 'The first hit in each arena does not hurt. At level 2, the first 2 hits.', { rare: true }),
   c('felt', 'second', 'Second Eyelid', 'second', 1, 'You gain 1 wink.', { rare: true }),
   // paper: needle, speed, range
   c('paper', 'quick', 'Quick Hand', 'quick', 2, 'Your needle flies faster and is ready sooner.'),
@@ -575,7 +589,7 @@ export const CHARMS = byId([
   c('paper', 'tall', 'Tall Glass', 'tall', 2, 'Your beam is 25% longer and 20% wider.'),
   c('paper', 'tinder', 'Dry Tinder', 'tinder', 2, 'Things heat up 30% faster in your beam.'),
   c('wood', 'layers', 'Through and Through', 'layers', 2, 'The beam does 25% more damage while it is on 2 or more things.'),
-  c('wood', 'dusk', 'Held in the Light', 'dusk', 2, 'Small enemies slow down in your beam. At level 2, the hottest ones stop.'),
+  c('wood', 'dusk', 'Held in the Light', 'dusk', 2, 'Small enemies slow down in your beam. At level 2, the hottest ones stop, and at level 3 they stop sooner.'),
   c('brass', 'oilcan', 'Oil Can', 'oilcan', 2, 'Your oil lasts 35% longer.'),
   c('brass', 'prisms', 'Cut Glass', 'prisms', 2, 'There is 1 more prism in each arena, and prisms burn harder.'),
   c('brass', 'afterglow', 'Afterglow', 'afterglow', 1, 'After a full flash, your beam needs no oil for 3 seconds.', { rare: true }),
@@ -706,7 +720,12 @@ export const CHARMS = byId([
   c('brass', 'longburn', 'Long Burn', 'longburn', 2, 'Stars last 30% longer, and are ready sooner.'),
   c('felt', 'weightless', 'Weightless', 'weightless', 1, 'For 1.5 seconds after a collapse nothing can hurt you, and you walk faster.', { rare: true }),
   c('brass', 'moonrocks', 'More Moon Rocks', 'moonrocks', 2, 'There is 1 more moon rock in each arena, and they burst harder.'),
+  ...shift.perksOf(c),
+  ...tide.perksOf(c),
+  ...NEWPERKS,
 ]);
+for (const q of Object.values(CHARMS)) q.max = levelsOf(q);
+for (const d of Object.values(DOLLS)) d.perks = poolOf(d.kit, d.perks);
 
 // The bonuses for owning several charms of one family. Sewing dolls use SETS; the rest read theirs with setsFor(kit).
 export const SETS = {
@@ -722,7 +741,7 @@ const OTHER = {
   wood: { id: 'wood', name: 'Turned and Heavy', two: 'Your blows stun for longer.', four: 'Your blows daze everything nearby.' },
   brass: { id: 'brass', name: 'Fixed in Place', two: '', four: '' },
 };
-const PROPS = { fold: 'paperweight', beam: 'glass prism', guard: 'toy drum', tilt: 'snow drift', swing: 'sandbag', roll: 'tower of blocks', fetch: 'squeaky toy', hunt: 'flower pot', burrow: 'molehill', squawk: 'wind chime', tail: 'warm stone', spear: 'puffball', palms: 'singing bowl', phone: 'neon sign', giant: 'standing stone', star: 'moon rock' };
+const PROPS = { fold: 'paperweight', beam: 'glass prism', guard: 'toy drum', tilt: 'snow drift', swing: 'sandbag', roll: 'tower of blocks', fetch: 'squeaky toy', hunt: 'flower pot', burrow: 'molehill', squawk: 'wind chime', tail: 'warm stone', spear: 'puffball', palms: 'singing bowl', phone: 'neon sign', giant: 'standing stone', star: 'moon rock', lines: 'paint drum', dough: 'flour sack', mop: 'bucket', cab: 'parking meter', cables: 'phone box', bubble: 'air tank', cast: 'lobster pot', ring: 'beach ball', shells: 'sandcastle', streams: 'barrel' };
 const SETS_BY_KIT = { sew: SETS };
 for (const [kit, prop] of Object.entries(PROPS)) SETS_BY_KIT[kit] = { ...OTHER, brass: { ...OTHER.brass, two: `Each ${prop} does 40% more damage.`, four: `There is 1 more ${prop} in each arena, and your dash is ready 25% sooner.` } };
 export const setsFor = (kit) => SETS_BY_KIT[kit] ?? SETS;
@@ -765,6 +784,9 @@ export const FUSIONS = byId([
   { id: 'earthquake', name: 'The Ground Remembers', desc: 'Aftershocks set off every standing stone they cross.', icon: 'earthquake', family: 'brass', from: ['aftershock', 'standingstones'], keeps: [2, 2] },
   { id: 'blackhole', name: 'Black Hole', desc: 'A collapsing star drags in everything in the arena first.', icon: 'blackhole', family: 'wood', from: ['gravity', 'collapse'], keeps: [2, 2] },
   { id: 'galaxy', name: 'Galaxy', desc: 'When a star collapses, small ones fly out and find enemies.', icon: 'galaxy', family: 'paper', from: ['corona', 'fusioncore'], keeps: [2, 2] },
+  ...shift.BLENDS,
+  ...tide.BLENDS,
+  ...NEWFUSIONS,
 ]);
 
 // Sub-weapons. levels: what each level adds; the numbers behind them live in keepsakes.js.
@@ -940,6 +962,8 @@ export const KEEPSAKES = byId([
     levels: ['A small rover drives about and runs enemies over.', 'It is 25% bigger.', 'It drives 30% faster.', 'It hits 35% harder.', '2 rovers.'] },
   { id: 'longcomet', name: 'The Comet', icon: 'longcomet', desc: 'It comes by on a very long loop.', line: 'It comes round once in a life. Tonight it is in a hurry.',
     levels: ['Every 3.4 seconds, a comet swings through the arena in a long curve.', 'It is 30% bigger.', 'It leaves fire behind it.', 'Every 2.5 seconds.', '2 comets.'] },
+  ...shift.THINGS,
+  ...tide.THINGS,
 ]);
 
 export const KNOTS = [

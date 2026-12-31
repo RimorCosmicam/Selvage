@@ -5,6 +5,8 @@ import { U, clamp, damp, lerp, smooth } from './shared.js';
 import { Part, makeMaterial, sph, tor, tube, taper, cap } from './build.js';
 import { Rope } from './thread.js';
 import { MIND_KITS, MIND_EVENTS } from './mindkits.js';
+import { SHIFT_KITS, SHIFT_EVENTS } from './shiftkits.js';
+import { TIDE_KITS, TIDE_EVENTS } from './tidekits.js';
 
 const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos, R = Math.random;
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler(), K0 = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
@@ -156,11 +158,11 @@ function createTail(scene, waves) {
 }
 
 export function createPetKits(scene) {
-  const waves = createWaves(scene), kits = { fetch: createFetch(scene, waves), hunt: createHunt(scene, waves), burrow: createBurrow(scene, waves), squawk: createSquawk(scene, waves), tail: createTail(scene, waves) }, MINE = {}; for (const k in MIND_KITS) { kits[k] = MIND_KITS[k](scene, waves); for (const n of MIND_EVENTS[k].split(' ')) MINE[n] = k; } for (const [k, list] of Object.entries({ fetch: 'bonk catch gooddog bark again missed', hunt: 'eyes claw swipe bat smash pounce zoomies', burrow: 'dive ringed popOut collapse', squawk: 'squawk learned say said', tail: 'crack thunder tailBurst grown dropTail' })) for (const n of list.split(' ')) MINE[n] = k;
+  const waves = createWaves(scene), kits = { fetch: createFetch(scene, waves), hunt: createHunt(scene, waves), burrow: createBurrow(scene, waves), squawk: createSquawk(scene, waves), tail: createTail(scene, waves) }, MINE = {}; for (const k in MIND_KITS) { kits[k] = MIND_KITS[k](scene, waves); for (const n of MIND_EVENTS[k].split(' ')) MINE[n] = k; } for (const k in SHIFT_KITS) { kits[k] = SHIFT_KITS[k](scene, waves); for (const n of SHIFT_EVENTS[k].split(' ')) MINE[n] = k; } for (const k in TIDE_KITS) { kits[k] = TIDE_KITS[k](scene, waves); for (const n of TIDE_EVENTS[k].split(' ')) MINE[n] = k; } for (const [k, list] of Object.entries({ fetch: 'bonk catch gooddog bark again missed', hunt: 'eyes claw swipe bat smash pounce zoomies', burrow: 'dive ringed popOut collapse', squawk: 'squawk learned say said', tail: 'crack thunder tailBurst grown dropTail' })) for (const n of list.split(' ')) MINE[n] = k;
   let was = '';
   return {
     clear() { waves.clear(); for (const k in kits) kits[k].clear(); },
-    event(e) { const k = MINE[e.type]; if (k) kits[k].event(e); else if (e.type === 'goOff') waves.ring(e.x, e.z, e.radius || 3, 0xffc060, .45); },
+    event(e) { const k = e.type === 'plop' ? (was === 'ring' ? 'ring' : 'cast') : MINE[e.type]; if (k) kits[k].event(e); else if (e.type === 'goOff') waves.ring(e.x, e.z, e.radius || 3, 0xffc060, .45); },
     update(state, dt, time, id, doll, enemies) { if (was && was !== id) kits[was]?.clear(); was = id; kits[id]?.update(state.kit, state, dt, time, true, doll, enemies); waves.update(dt); },
   };
 }

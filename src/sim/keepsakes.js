@@ -1,12 +1,14 @@
 // Keepsakes: small belongings that follow the doll and fight by themselves.
 import { CAPS, DEPTH, depth, DOLLS, might, KEEPSAKES } from './defs.js';
-import { TAU, angleDiff, clamp, dist, emit, rand, shuffle, turn, uid } from './util.js';
+import { TAU, angleDiff, charm, clamp, dist, emit, rand, shuffle, turn, uid } from './util.js';
 import { hurt, knock } from './combat.js';
 import { clampArena } from './layout.js';
 import { stitch } from './doll.js';
 import belongings from './belongings.js';
 import petthings from './petthings.js';
 import mindthings from './mindthings.js';
+import shiftthings from './shiftthings.js';
+import tidethings from './tidethings.js';
 
 export const MAX_KEEPSAKES = 2, MAX_LEVEL = 5;
 export const levelOf = (s, id) => s.keepsakes.find((k) => k.id === id)?.level ?? 0;
@@ -42,8 +44,10 @@ const MIGHT = 1.15; // they help: how the hero is played decides a fight
 function strike(s, id, kind, e, damage, push = 1.2) {
   if (e.hp <= 0) return;
   if (push) knock(e, s.player.x, s.player.z, push);
-  s.stats.byKeepsake[id] += hurt(s, e, damage * MIGHT * power(s));
+  const all = damage * MIGHT * power(s) * (1 + 0.25 * charm(s, 'spareparts'));
+  s.stats.byKeepsake[id] += hurt(s, e, all);
   emit(s, 'helperHit', { kind, x: e.x, z: e.z });
+  if (charm(s, 'clockwork')) { const o = s.enemies.filter((q) => q !== e && q.hp > 0 && q.spawnT <= 0 && dist(q, e) < 5).sort((a, b) => dist(a, e) - dist(b, e))[0]; if (o) { emit(s, 'xZap', { x: e.x, z: e.z, pts: [{ x: e.x, z: e.z }, { x: o.x, z: o.z }], col: 0xffd890, count: 1, soft: true }); s.stats.byKeepsake[id] += hurt(s, o, all * 0.5); } }
 }
 // Has this enemy been left alone by `key` for `gap` seconds?
 function ready(s, e, key, gap) {
@@ -70,7 +74,7 @@ function companions(s, kind, n, extra) {
 }
 // Everything that was thrown, launched or lit is gone when a fight starts or ends.
 export function clearHelpers(s) { s.helpers = s.helpers.filter((h) => STAYS.has(h.kind)); for (const h of s.helpers) h._leap = 0; }
-const STAYS = new Set(['scissors', 'bird', 'moth', 'cannon', 'top', 'mirror', 'skate', 'cub', 'fish', 'sun', 'kitten', 'perch', 'cricket', 'lampspot', 'fireember', 'smoke', 'bead', 'koi', 'drone', 'moonbeam', 'whisper', 'satellite', 'rover']);
+const STAYS = new Set(['propeller', 'blowfish', 'octopus', 'spinner', 'gull', 'megaphone', 'urchinball', 'shrimp', 'paperboat', 'inkcloud', 'scissors', 'bird', 'moth', 'cannon', 'top', 'mirror', 'skate', 'cub', 'fish', 'sun', 'kitten', 'perch', 'cricket', 'lampspot', 'fireember', 'smoke', 'bead', 'koi', 'drone', 'moonbeam', 'whisper', 'satellite', 'rover', 'minirolla', 'amberlamp', 'whisk', 'ginger', 'duster', 'spraybottle', 'robovac', 'airtree', 'headlight', 'switchlamp', 'answerphone']);
 
 // ---- what each one does
 const DO = {
@@ -408,7 +412,7 @@ function puddles(s, kind, id, life, damage, dt) {
 }
 
 const TOOLS = { foes, strike, ready, helper, remove, companions, of, every, crowds, splash, daze, inArena };
-Object.assign(DO, belongings(TOOLS), petthings(TOOLS), mindthings(TOOLS));
+Object.assign(DO, belongings(TOOLS), petthings(TOOLS), mindthings(TOOLS), shiftthings(TOOLS), tidethings(TOOLS));
 
 export function updateHelpers(s, dt) {
   if (!s.keepsakes.length) return;

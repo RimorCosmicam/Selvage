@@ -69,14 +69,20 @@ const CAST = {
   allotment: { banjo: 'banjo' }, 'allotment.boss': { reed: 'bassoon' }, 'scrapyard.walk': { far: 'mute' }, harbour: { whistle: 'harmonica' }, 'harbour.boss': { far: 'brass' },
   roots: { flute: 'recorder' }, 'roots.boss': { organ: 'organ' }, glowing: { rhodes: 'harp' }, papersky: { pluck: 'nylon', whistle: 'ocarina' }, masks: { accordion: 'accordion' }, 'masks.boss': { accordion: 'harpsi' },
   kaleido: { clav: 'harpsi' }, 'kaleido.boss': { organ: 'harpsi' }, beyond: { rhodes: 'harp' }, statics: { synth: 'sax' }, 'statics.fight': { synth: 'organ' },
+  bus: { rhodes: 'vibes' }, 'bus.walk': { far: 'mute' }, diner: { rhodes: 'organ' }, laundrette: { rhodes: 'vibes' }, 'laundrette.boss': { clav: 'harpsi' }, arcade: { clav: 'harpsi', synth: 'organ' }, 'arcade.boss': { synth: 'sax' }, bowling: { whistle: 'flute' }, staffroom: { rhodes: 'piano' },
+  carpark: { organ: 'organ' }, underpass: { rhodes: 'vibes' }, towerblock: { reed: 'bassoon', pizz: 'pizz' }, 'towerblock.fight': { pizz: 'marimba' }, lateshow: { rhodes: 'harp' }, 'lateshow.boss': { organ: 'organ' }, hospital: { rhodes: 'nylon' }, 'hospital.fight': { rhodes: 'organ' }, 'hospital.boss': { far: 'oboe' },
+  canal: { melodica: 'accordion' }, 'canal.boss': { accordion: 'accordion' }, mast: { box: 'chimes' }, 'mast.boss': { box: 'glock' }, bakery: { whistle: 'recorder' }, powerstation: { buzz: 'zither' }, 'powerstation.fight': { synth: 'organ', clav: 'chop' }, controlroom: { rhodes: 'guitar' }, firstlight: { rhodes: 'harp' },
+  beachhut: { rhodes: 'nylon' }, highstreet: { rhodes: 'vibes' }, 'highstreet.boss': { far: 'brass' }, school: { flute: 'recorder', rhodes: 'piano' }, 'school.boss': { reed: 'bassoon' }, pool: { rhodes: 'vibes' }, kelppark: { rhodes: 'harp' },
+  pier: { clav: 'harpsi' }, ferry: { melodica: 'harmonica' }, bandstand: { rhodes: 'banjo' }, aquarium: { rhodes: 'harp' }, 'aquarium.fight': { rhodes: 'vibes' }, submarine: { box: 'chimes', rhodes: 'vibes' }, 'submarine.boss': { box: 'glock' }, coralstation: { rhodes: 'guitar' }, library: { rhodes: 'harp' }, 'library.boss': { reed: 'bassoon' },
+  bigwhale: { rhodes: 'harp' }, bonereef: { rhodes: 'marimba' }, wreck: { rhodes: 'guitar' }, lanternfield: { rhodes: 'harp' }, 'lanternfield.boss': { box: 'chimes' }, trench: { rhodes: 'harp' }, 'trench.boss': { reed: 'bassoon' }, vents: { rhodes: 'nylon' }, plug: { rhodes: 'harp' }, 'plug.fight': { rhodes: 'guitar' },
   ember: { flute: 'recorder' }, yard: { whistle: 'recorder' }, 'matrix.boss': { flute: 'flute' }, street: { whistle: 'ocarina' },
 };
 // The second voice, when the tune comes back with company.
 const SECOND = { glock: 'harp', piano: 'clarinet', glass: 'violas', nylon: 'flute', chimes: 'violas', sunk: 'cellos', mute: 'clarinet', clarinet: 'violin', violin: 'clarinet', pizz: 'bassoon', oboe: 'clarinet', bassoon: 'clarinet',
   guitar: 'vibes', organ: 'violas', brass: 'trombone', marimba: 'flute', vibes: 'clarinet', harmonica: 'violin', sax: 'mute', ocarina: 'accordion', recorder: 'clarinet', banjo: 'violin', accordion: 'clarinet', kalimba: 'flute', bells: 'violas', flute: 'clarinet', zither: 'violas', voice: 'violas' };
-const PLUGGED = new Set(['lofi', 'dub', 'house', 'funk', 'disco', 'steppers', 'trip', 'drive', 'heavy', 'acid', 'jungle', 'break', 'stomp', 'gallop', 'amen']); // electric bass; the rest have an upright
+const PLUGGED = new Set(['lofi', 'dub', 'house', 'funk', 'disco', 'steppers', 'trip', 'drive', 'heavy', 'acid', 'jungle', 'break', 'stomp', 'gallop', 'amen', 'strut', 'tumble', 'electro', 'surf', 'garage', 'boom', 'gogo', 'ska', 'motorik', 'volt', 'afro', 'monitor', 'lapping', 'swim', 'sonar', 'broken', 'undertow', 'cannons']); // electric bass; the rest have an upright
 const HANDS = new Set(['heart', 'circle']), BRUSHED = new Set(['brush']);
-const DRONE = new Set(['roots', 'glowing', 'ember', 'matrix', 'melt', 'eyes']);
+const DRONE = new Set(['roots', 'glowing', 'ember', 'matrix', 'melt', 'eyes', 'bigwhale', 'trench']);
 
 /** Who is needed for one piece. */
 export function planFor(id, T) {

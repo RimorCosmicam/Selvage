@@ -4,6 +4,7 @@ import { charm, clamp, dist, emit, range, segDist, turn } from './util.js';
 import { clampArena } from './layout.js';
 import { addHazard, addShot, diff, dropHazards, findThing, harm, hitDoll, hurt, restScale, snapThread, wind } from './combat.js';
 import { field, frozen, icy } from './rules.js';
+import { NEW } from './newrules.js';
 import { updateBoss } from './bosses.js';
 
 export function updateEnemies(s, dt) {
@@ -86,7 +87,7 @@ const LUNGE = { charge: 15.5, spin: 6.2, button: 12.5, nestling: 13, nester: 11.
 const REST = { charge: 1.1, hop: 0.9, burst: 1.2, sweep: 0.9, spin: 0.2, button: 0.5, nestling: 0.45, nester: 0.7, moth: 0.4, snipper: 0.6, lamp: 1.8, thimble: 0.3, bolster: 1 };
 
 function think(s, e, dt) {
-  const p = s.decoy ?? s.player, t = e._as, rest = restScale(s);
+  const p = ((s.rule.active || NEW[s.rule.id]?.always) && NEW[s.rule.id]?.lure?.(s, e)) || (s.decoy ?? s.player), t = e._as, rest = restScale(s);
   const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1e-3, ux = dx / d, uz = dz / d;
   const speed = e._def.speed * diff(s).speed * depth(s, 'speed') * (s.knots >= 2 ? 1.1 : 1) * (s.kit?.dared > 0 && t !== 'lamp' ? 1.5 : 1);
   e._cd = Math.max(0, e._cd - dt);

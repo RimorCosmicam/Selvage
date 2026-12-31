@@ -8,6 +8,13 @@ import { actOf, createQuilt, memorySquare } from './memories.js';
 import { DOLL_STORIES, MEMORIES, STORIES, STORY } from '../story.js';
 
 const tale = (s) => STORIES[s?.story] ?? STORY; // the story being played
+/** How long this map took, and how that compares with the best this doll has done on it: [time, note, is it a record]. */
+function timeOn(s, id) {
+  const q = s.times?.[id]; if (!q) return [];
+  const diff = q.was === null ? 0 : Math.round(q.was - q.t);
+  return [formatTime(q.t), q.was === null ? 'first time' : diff > 0 ? `${formatTime(diff)} quicker` : `best ${formatTime(q.was)}`, q.was === null || diff > 0];
+}
+const bestOn = (s, id) => { const t = s._meta?.times?.[id]?.[s.dollId]; return t ? `${DOLLS[s.dollId].name}'s best, ${formatTime(t)}` : null; };
 const dreamTale = (id) => STORIES[DREAMS[id]?.story] ?? STORY, dollTale = (id) => STORIES[DOLLS[id]?.story] ?? STORY; // the story a prize belongs to
 import { createSettings } from './settings.js';
 import { createCurtain } from './curtain.js';
@@ -118,7 +125,8 @@ export function createUI(root, handlers, { display } = {}) {
   const cardName = h('h2');
   const cardLine = h('p', { class: 'sv-card-line' });
   const cardRule = h('p', { class: 'sv-card-rule' });
-  const card = h('div', { class: 'sv-title-card', hidden: true }, cardAct, cardName, cardLine, cardRule);
+  const cardBest = h('p', { class: 'sv-card-best' });
+  const card = h('div', { class: 'sv-title-card', hidden: true }, cardAct, cardName, cardLine, cardRule, cardBest);
   const hurt = h('div', { class: 'sv-hurt' });
   // Pausing belongs to the lead's input, which listens for Escape; touch has no key, so press it for them.
   const pauseButton = touch ? h('button', { type: 'button', class: 'sv-pause-button', 'aria-label': 'Pause', onclick: () => {
@@ -140,7 +148,8 @@ export function createUI(root, handlers, { display } = {}) {
   const doors = h('div', { class: 'sv-doors' });
   const routeTitle = h('h2');
   const routeLine = h('p', { class: 'sv-route-line' });
-  const routeOverlay = overlay('Choose the next dream', routeTitle, routeLine, doors);
+  const routeTime = h('p', { class: 'sv-route-time' });
+  const routeOverlay = overlay('Choose the next dream', routeTime, routeTitle, routeLine, doors);
 
   // What a fallen guardian was keeping. It comes before anything else, and waits to be read.
   const memoryHead = h('p', { class: 'sv-memory-head' });
@@ -213,7 +222,9 @@ export function createUI(root, handlers, { display } = {}) {
       const act = tale(s).acts[s.chapter + 1];
       routeTitle.textContent = act?.name ?? 'Which dream next?';
       routeLine.textContent = act ? `${act.when}. ${act.line}` : '';
-      doors.replaceChildren(...s.routeChoices.map((d, i) => routeDoor(d, i, touch, pickRoute, ruleTextFor(DREAMS[d.id] ?? d, kitOf(s.dollId)))));
+      doors.replaceChildren(...s.routeChoices.map((d, i) => routeDoor(d, i, touch, pickRoute, ruleTextFor(DREAMS[d.id] ?? d, kitOf(s.dollId)), bestOn(s, d.id))));
+      const [time, note, record] = timeOn(s, s.dream);
+      routeTime.replaceChildren(...(time ? [`${DREAMS[s.dream].name}, ${time} `, note ? h('small', { class: record ? 'record' : '' }, note) : ''] : []));
       lock();
     }],
     [shopOverlay, (s) => s.phase === 'shop' && !!s.shop && `${s.chapter}.${s.beads}.${s.shop.items.map((i) => i.id + i.price + !!i.sold).join()}`, (s, fresh) => {
@@ -417,6 +428,7 @@ export function createUI(root, handlers, { display } = {}) {
         cardName.textContent = d.name;
         cardLine.textContent = state.tutorial ? tale(state).lesson.line : d.line;
         cardRule.textContent = d.rule ? ruleTextFor(d, kitOf(state.dollId)) : '';
+        cardBest.textContent = state.tutorial ? '' : bestOn(state, state.dream) ?? '';
         cardLeft = d.rule ? 6 : 4.5;
       }
     }
@@ -438,7 +450,7 @@ export function createUI(root, handlers, { display } = {}) {
         if (e.level >= levels.length) say(`${name} has reached its last level. ${levels.at(-1)}`, 5);
       } else if (e.type === 'setBonus' && sets[e.family]) say(`${sets[e.family].name}. ${e.tier >= 4 ? sets[e.family].four : sets[e.family].two}`, 4.5);
       else if (e.type === 'reaction') teacher.react(e.id);
-      else if (e.type === 'win') say(state.tutorial ? `That is all you need. The rest is a long ${{ home: 'walk', inward: 'way down' }[state.story] ?? 'night'}.` : state.story === 'home' ? 'The light goes on.' : state.story === 'inward' ? 'There you are.' : 'Hush now.', state.story === 'inward' ? 1.6 : 5);
+      else if (e.type === 'win') say(state.tutorial ? `That is all you need. The rest is a long ${{ home: 'walk', inward: 'way down', tide: 'way down' }[state.story] ?? 'night'}.` : state.story === 'home' ? 'The light goes on.' : state.story === 'shift' ? 'The lights come on again.' : state.story === 'tide' ? 'The tide goes out.' : state.story === 'inward' ? 'There you are.' : 'Hush now.', state.story === 'inward' ? 1.6 : 5);
     }
     const running = state.phase === 'playing' && !paused;
     if (running || state.phase === 'won') {
@@ -568,19 +580,16 @@ export function createUI(root, handlers, { display } = {}) {
           h('button', { type: 'button', class: 'sv-link', onclick: () => quilt.open(meta, state.story) }, tale(state).words.see)),
       ].filter(Boolean));
 
+      endRoute.classList.toggle('two', state.route.length > 8); // a long night is told in two lines
       endRoute.replaceChildren(...state.route.map((id, i) => h('li', { class: i === state.chapter && !won ? 'stopped' : '' },
-        h('span', { class: 'sv-stop past', 'data-dream': id }, glyph(DREAMS[id]?.icon)), h('span', {}, DREAMS[id]?.name ?? id))));
+        h('span', { class: 'sv-stop past', 'data-dream': id }, glyph(DREAMS[id]?.icon)), h('span', {}, DREAMS[id]?.name ?? id),
+        ...(([time, note, record]) => (time ? [h('b', {}, time), note ? h('small', { class: record ? 'record' : '' }, note) : null] : []))(timeOn(state, id)))));
 
-      const best = prev?.bestTime;
-      const diff = best != null ? Math.round(best - state.time) : 0;
-      let timeNote = best != null ? `best ${formatTime(best)}` : '', timeRecord = false;
-      if (won && best == null) { timeNote = 'your first'; timeRecord = true; }
-      else if (won && diff > 0) { timeNote = `${formatTime(diff)} quicker than your best`; timeRecord = true; }
       const bestSoFar = prev?.bests?.[kitOf(state.dollId)] ?? 0, pullRecord = bestSoFar > 0 && s.bestPull > bestSoFar;
       endStats.replaceChildren(...[
         DOLLS[state.dollId] ? [tale(state).words.who, DOLLS[state.dollId].name, won && prev?.wins > 0 && prev.winsWith && !prev.winsWith.includes(state.dollId) ? tale(state).words.night : '', true] : null,
         won ? null : ['Reached', tale(state).acts[state.chapter]?.name ?? '', further ? 'furthest yet' : '', further],
-        ['Time', formatTime(state.time), timeNote, timeRecord],
+        ['Time', formatTime(state.time), '', false],
         [kitWords(kitOf(state.dollId)).best, `${s.bestPull} thing${s.bestPull === 1 ? '' : 's'}`, pullRecord ? `up from ${bestSoFar}` : bestSoFar ? `best ${bestSoFar}` : '', pullRecord],
         ['Winks lost', String(s.winksLost), '', false],
         state.knots > 0 ? ['Knots tied', String(state.knots), '', false] : null,

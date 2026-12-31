@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        story: [night, home, inward]
+        story: [night, home, inward, shift, tide]
         part: [heroes 0/2, heroes 1/2, places 0/3, places 1/3, places 2/3]
     steps:
       - uses: actions/checkout@v7

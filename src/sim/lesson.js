@@ -86,9 +86,19 @@ const KIT = {
   palms: { one: (s) => saw(s, 'bloom'), two: (s) => saw(s, 'handsJoin', (e) => e.full > 0) || (s._lesson.t > 25 && saw(s, 'letGo')), prop: (s) => saw(s, 'goOff') },
   phone: { one: (s) => saw(s, 'snap', (e) => e.sharp && e.count > 0), two: (s) => saw(s, 'photoFall', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
   giant: { one: (s) => saw(s, 'fistLand', (e) => e.big) || (s._lesson.t > 30 && saw(s, 'fistLand', (e) => e.count > 0)), two: (s) => saw(s, 'giantSweep', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  lines: { one: (s) => saw(s, 'shapeClosed', (e) => e.count > 0) || (s._lesson.t > 25 && saw(s, 'shapeClosed')), two: (s) => saw(s, 'setOff', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  dough: { one: (s) => saw(s, 'golden'), two: (s) => saw(s, 'batch', (e) => e.gold > 0 && e.count > 0), prop: (s) => saw(s, 'goOff') },
+  mop: { one: (s) => saw(s, 'slip') || (s._lesson.t > 20 && s.kit.wet.length > 6), two: (s) => saw(s, 'shock', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  cab: { one: (s) => s.kit.stuck.length > 0 && s.kit.meter > (s._lesson.t > 20 ? 0.02 : 0.3), two: (s) => saw(s, 'faresLand', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  cables: { one: (s) => s.kit.line.filter((q) => !q.prop).length > 1, two: (s) => saw(s, 'call', (e) => e.count > 1), prop: (s) => saw(s, 'goOff') },
+  bubble: { one: (s) => s.kit.inside > 0 || (s._lesson.t > 25 && s.kit.bubbles.length > 0), two: (s) => saw(s, 'bigPop', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  cast: { one: (s) => saw(s, 'hookSet'), two: (s) => saw(s, 'fishLand', (e) => e.taut) || (s._lesson.t > 25 && saw(s, 'fishLand')), prop: (s) => saw(s, 'goOff') },
+  ring: { one: (s) => saw(s, 'ringOn'), two: (s) => saw(s, 'allHome', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  shells: { one: (s) => saw(s, 'shellUse', (e) => e.count > 0 && e.kind !== 'bare'), two: (s) => saw(s, 'shellBurst', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
+  streams: { one: (s) => s.kit.whirls.length > 0 || (s._lesson.t > 25 && s.kit.streams.length > 0), two: (s) => saw(s, 'surge', (e) => e.count > 0), prop: (s) => saw(s, 'goOff') },
   star: { one: (s) => s.kit.stars.some((q) => q.n > 0 && q.age > 1.2), two: (s) => saw(s, 'starCollapse', (e) => e.count > 0 && !e.weak), prop: (s) => saw(s, 'goOff') },
 };
-const TWICE = { fold: 'one', guard: 'one', tilt: 'one', fetch: 'one', tail: 'one', spear: 'two', phone: 'two' };
+const TWICE = { fold: 'one', guard: 'one', tilt: 'one', fetch: 'one', tail: 'one', spear: 'two', phone: 'two', dough: 'two', cables: 'two', cast: 'two', ring: 'two', shells: 'two' };
 function lessonKit(s) {
   const L = s._lesson, step = s.lesson.step;
   // Sandbags get thrown before their turn: there is always one to hand.

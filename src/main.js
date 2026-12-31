@@ -1,6 +1,6 @@
 import {
   createGame, step, chooseCharm, chooseRoute, rerollCharms, buyItem, leaveStop, chooseEncounter,
-  normaliseMeta, applyRun, autoAttack, DOLLS,
+  normaliseMeta, applyRun, keepTimes, autoAttack, DOLLS,
 } from './sim/index.js';
 import { dreamsOf } from './sim/journey.js';
 import { createRenderer } from './render/index.js';
@@ -30,7 +30,7 @@ const display = createDisplay();
 
 const VEIL_MS = 280;
 let mode = 'menu'; // menu | game | paused | ended
-const TOUCH = { sew: ['Stitch', 'Pull'], fold: ['Fold', 'Away'], beam: ['Shine', 'Shut'], guard: ['Guard', 'Dare'], tilt: ['Tip', 'Turn over'], swing: ['Whirl', 'Take'], roll: ['Roll', 'Hug'], fetch: ['Throw', 'Bark'], hunt: ['Crouch', 'Bat'], burrow: ['Dig', 'Collapse'], squawk: ['Squawk', 'Repeat'], tail: ['Crack', 'Drop'], spear: ['Spear', 'Leap'], palms: ['Touch', 'Join'], phone: ['Snap', 'Throw'], giant: ['Fist', 'Wake'], star: ['Star', 'Collapse'] };
+const TOUCH = { lines: ['Paint', 'Set off'], dough: ['Dough', 'Pin'], mop: ['Mop', 'Shock'], cab: ['Drive', 'Brake'], cables: ['Plug in', 'Ring'], bubble: ['Bubble', 'Pop'], cast: ['Cast', 'Reel in'], ring: ['Ring', 'Whistle'], shells: ['Shell', 'Throw it'], streams: ['Pour', 'Surge'], sew: ['Stitch', 'Pull'], fold: ['Fold', 'Away'], beam: ['Shine', 'Shut'], guard: ['Guard', 'Dare'], tilt: ['Tip', 'Turn over'], swing: ['Whirl', 'Take'], roll: ['Roll', 'Hug'], fetch: ['Throw', 'Bark'], hunt: ['Crouch', 'Bat'], burrow: ['Dig', 'Collapse'], squawk: ['Squawk', 'Repeat'], tail: ['Crack', 'Drop'], spear: ['Spear', 'Leap'], palms: ['Touch', 'Join'], phone: ['Snap', 'Throw'], giant: ['Fist', 'Wake'], star: ['Star', 'Collapse'] };
 const PAUSABLE = new Set(['playing', 'charm', 'route', 'shop', 'encounter']);
 let meta = normaliseMeta(store.get('meta', null));
 let setup = { difficulty: 'normal', doll: 'cloth', needle: 'darner', knots: 0, ...store.get('setup', {}) };
@@ -219,6 +219,16 @@ function aimState() {
     case 'phone': return k.up ? (k.focus >= 1 ? 'full' : 'ready') : k.album.length ? 'full' : 'ready';
     case 'giant': return k.cd > 0 ? 'waiting' : k.step === 2 ? 'full' : 'ready';
     case 'star': return k.stars.some((s) => s.n >= 3) ? 'full' : k.cd > 0 ? 'waiting' : 'ready';
+    case 'lines': return k.inside > 1 ? 'full' : k.cd > 0 ? 'waiting' : 'ready';
+    case 'dough': return k.lumps.filter((q) => q.state === 'gold').length > 1 ? 'full' : k.lumps.length >= k.room ? 'waiting' : 'ready';
+    case 'mop': return k.cd > 0 ? 'waiting' : k.linked >= 6 ? 'full' : 'ready';
+    case 'cab': return k.rolling && k.meter >= 1 && k.stuck.length ? 'full' : !k.rolling && k.breath < 0.3 ? 'waiting' : 'ready';
+    case 'bubble': return k.inside >= 3 || k.full ? 'full' : k.cd > 0 ? 'waiting' : 'ready';
+    case 'cast': return k.on && k.taut ? 'full' : k.hooks.length >= k.max ? 'waiting' : 'ready';
+    case 'ring': return k.hand < 1 ? 'waiting' : k.out >= 2 ? 'full' : 'ready';
+    case 'shells': return !k.shell ? 'waiting' : k.wear >= 0.7 ? 'full' : 'ready';
+    case 'streams': return k.cd > 0 ? 'waiting' : k.swept > 1 || k.whirls.length ? 'full' : 'ready';
+    case 'cables': return k.call > 0 ? 'waiting' : k.line.length >= Math.min(4, k.max) ? 'full' : 'ready';
     case 'tail': return k.grown < 1 || k.crack ? 'waiting' : k.run >= 3 ? 'full' : 'ready';
     default: return k.rolling && k.stuck.length >= k.hold ? 'full' : k.cd > 0 ? 'waiting' : 'ready';
   }
@@ -243,12 +253,13 @@ function frame(now) {
       }
     } else if (state.phase === 'won' || state.phase === 'lost') {
       endTimer += dt;
-      if (endTimer >= (state.tutorial ? 1.8 : END_DELAY[state.phase] + (state.phase === 'won' && state.kitId !== 'sew' ? 1.5 : 0))) finish();
+      if (endTimer >= (state.tutorial ? 1.8 : END_DELAY[state.phase] + (state.phase !== 'won' ? 0 : state.story === 'shift' || state.story === 'tide' ? 7 : state.kitId !== 'sew' ? 1.5 : 0))) finish();
     }
   }
   if (mode === 'game') drawCurtain();
   events.length = 0;
   for (const e of state.events) events.push(e);
+  if (state.events.some((e) => e.type === 'memory')) { meta = keepTimes(meta, state); store.set('meta', meta); } // a guardian is down: its time counts even if the run is left
   state.events.length = 0;
   if (mode === 'game') hitStop();
 

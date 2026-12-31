@@ -144,7 +144,7 @@ export function createRoom({ environment, needle }) {
 
   function update(dt, time) {
     clock += dt; if (view.screen === 'leave') left += dt;
-    U.uTop.value.set(0x2a3052); U.uMid.value.set(0x1a1c36); U.uBot.value.set(0x0c0a18); U.uGlow.value.set(0); U.uFog.value.set(60, 140, -20, -60); U.uDark.value = U.uCold.value = 0; U.uSpot.value.w = U.uSet.value.w = 0;
+    U.uTop.value.set(0x2a3052); U.uMid.value.set(0x1a1c36); U.uBot.value.set(0x0c0a18); U.uGlow.value.set(0); U.uFog.value.set(60, 140, -20, -60); U.uDark.value = U.uCold.value = U.uSea.value = 0; U.uSpot.value.w = U.uSet.value.w = 0;
     shot(camera.aspect);
     if (first) { cam.copy(gc); look.copy(gl); } else for (const q of ['x', 'y', 'z']) { const s = view.screen === 'pick' ? 4.2 : 1.9; cam[q] = damp(cam[q], gc[q], s, dt); look[q] = damp(look[q], gl[q], s, dt); }
     camera.position.copy(cam); camera.lookAt(look); camera.updateMatrixWorld(); U.uCam.value.copy(cam);

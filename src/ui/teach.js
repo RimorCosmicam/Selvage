@@ -4,6 +4,42 @@ const RULES = {
   page: 'Step out from under the shadow before the page lands. It flattens enemies too.',
   ice: 'Everything slides here. Let go of a direction early.',
   keys: 'Stay off the glowing keys. They throw enemies as well.',
+  sway: 'Hold on to a pole when the arrows light up. Everything else goes into the side of the bus.',
+  plates: 'The plates are hot. Dash into one to send it flying through them.',
+  soap: 'Enemies slip on the soap. When a washer shakes, get out of its way.',
+  tiles: 'When the tiles light up, stand on a dark one.',
+  lanes: 'When a lane lights up, a ball is coming down it. Leave them in its way.',
+  barriers: 'When a line turns red, a barrier is about to drop on it. While it is down, nothing gets through.',
+  paint: 'The pictures wake up, one at a time. Keep off the one that glows, and let them have it.',
+  outage: 'The lights go, and then the windows blow in. Stand in the dark, away from the glass.',
+  film: 'Walk into the picture and you are in the film. When it burns, step out.',
+  beds: 'The beds roll along their lines. Dash into one to ride it.',
+  belts: 'The belts carry everything to the stamps. Send enemies along, and step off in time.',
+  drills: 'A crack shows where the ground will open. Hop over with a dash.',
+  locks: 'One side fills with water. When the gates open, it all comes across.',
+  waves: 'The speakers push everything in rings, and then they howl. Keep away from them.',
+  ovens: 'When an oven clicks, its door is about to open. Do not be in front of it.',
+  coils: 'The current jumps from coil to coil. Stay between the lines.',
+  halves: 'Half the floor is live. Tread on a yellow switch, and it is the other half.',
+  relight: 'The stage goes dark, a slice at a time. Touch the lamp in a dark slice, and it all comes back.',
+  swell: 'A wave is coming up the street. Stand where the yellow arrows are, and it goes past you.',
+  desks: 'Dash into a desk, and its whole row goes off along the line.',
+  laps: 'The lanes carry you. At the whistle they turn. Be away from the red ends.',
+  kelp: 'Nothing sees you in the tall kelp, and your hits hurt more from there. When a patch turns red, get out.',
+  planks: 'The boards creak, and then they break. Knock enemies into the hole.',
+  deckroll: 'The deck tips, and barrels roll down it. Keep off the red lines.',
+  bubbles: 'Bubbles come up through the red gratings. The yellow one keeps you safe.',
+  panes: 'When a pane cracks, the whole tank is about to come across. Get off its line.',
+  bulkheads: 'One room is going to flood. Turn the wheel in the middle, and it is the one across from it.',
+  coral: 'Coral stops everything. Dash through it, and the pieces hit what is behind.',
+  pageturn: 'The books draw you in, and then they shut. Do not be in the middle.',
+  gulp: 'It breathes in, and then it breathes out along the middle. Walk against it, and keep to the side.',
+  ribs: 'Two pairs of ribs are about to close. Stand between the red ones.',
+  cannons: 'The fuses are lit. Tread on a yellow one to put it out, or keep out of the line.',
+  jellies: 'When they glow red they are about to sting. Dash through a yellow one, and it stings the enemies.',
+  pressure: 'The dark comes in from the edge. Get inside the dashed ring.',
+  geysers: 'They blow one after another. Keep off the red ones.',
+  drain: 'The water runs to the middle. Stand on a yellow ring by the chain, and it holds you.',
   train: 'Pull enemies onto the track, and keep off it when the lamps flash.',
 };
 const GUARDIANS = {
@@ -39,6 +75,8 @@ export function createTeacher({ touch, store, key }) {
     dash: touch ? 'When the floor is marked, Dash out of the way.' : `When the floor is marked, press ${key('dash')} to dash out of the way.`,
     hare: 'He is very tired. Stitch him to something, and pull.',
     fear: 'It is only a small one, and it is yours. Look at it, and do what you just learned.',
+    chair: 'It only wants to be folded up. Do what you just learned.',
+    clock: 'It only wants you to be on time. Do what you just learned.',
     hoover: 'It only knows one thing. Do what you just learned.',
   });
   const kits = () => {
@@ -119,6 +157,56 @@ export function createTeacher({ touch, store, key }) {
         two: `When it has caught a few, press ${other}. The star collapses. The more it holds, the bigger the bang.`,
         prop: 'Let a star collapse next to the moon rock. It bursts, and hurts everything around it.',
       },
+      lines: {
+        one: `Hold ${main} and draw a line all the way round them. When it meets itself, it fills in, and they are caught in it.`,
+        two: `Now press ${other} to set off all the paint. The more there are in a shape, the harder it goes up.`,
+        prop: 'Spray the paint drum. It bursts, and leaves a big round shape, ready to be set off.',
+      },
+      dough: {
+        one: `Hold ${main} to throw dough at them. It sticks, and slowly rises. The ring around it shows how far it is.`,
+        two: `Wait until it turns golden. Then press ${other}, and every lump goes off at once.`,
+        prop: 'Throw dough at the sack of flour, then use the pin. It bursts, and hurts everything around it.',
+      },
+      mop: {
+        one: `Hold ${main} and mop the floor in front of you. They slip on it.`,
+        two: `Now press ${other}. The shock runs through every puddle that touches another, so make one big one.`,
+        prop: 'Shock the bucket, or mop next to it. It tips over, and hurts everything around it.',
+      },
+      cab: {
+        one: `Hold ${main} to drive. Drive into them, and they get in.`,
+        two: `The meter over the roof is running. Press ${other} to brake, and they all fly out. The longer the ride, the harder they land.`,
+        prop: 'Drive into the parking meter, or brake so that they land on it. It hurts everything around it.',
+      },
+      bubble: {
+        one: `Hold ${main} to blow a bubble. It rolls to wherever you point, and swallows whoever is in the way. The more there are in it, the bigger it gets.`,
+        two: `Now press ${other} to pop it. Everybody in it comes flying out, and everything near it is hurt.`,
+        prop: 'Roll a bubble up to the air tank and pop it there. The tank bursts too, and hurts everything around it.',
+      },
+      cast: {
+        one: `Point at one of them and press ${main}. The hook sticks. Hook the other one too.`,
+        two: `The line goes slack and tight. Press ${other} while it is tight, and they fly over your shoulder, onto the rest.`,
+        prop: 'Throw your hook at the lobster pot, or drop a catch on it. It bursts, and hurts everything around it.',
+      },
+      ring: {
+        one: `Press ${main} to throw a ring. It floats back to you by itself, so stand where they are in its way.`,
+        two: `When a ring or two are out there, press ${other} to whistle. They all come in at once, and bring everybody along.`,
+        prop: 'Throw a ring at the beach ball. It bursts, and hurts everything around it.',
+      },
+      shells: {
+        one: `Hold ${main} to use the shell you live in. Every sort does something else, and it cracks as you go.`,
+        two: `Press ${other} to throw it, and move into the next. The more it is cracked, the harder it bursts. Do not wait until it breaks.`,
+        prop: 'Hit the sandcastle, or throw a shell at it. It bursts, and hurts everything around it.',
+      },
+      streams: {
+        one: `Hold ${main} to pour a current. It carries them off. Pour another across it, and the water turns where they meet.`,
+        two: `Now press ${other}. Every current surges at once, and where they cross it is worst.`,
+        prop: 'Pour a current over the barrel. It bursts, and hurts everything around it.',
+      },
+      cables: {
+        one: `Point at one of them and hold ${main} to plug it in. Then plug in another. Now whatever hits one hits both.`,
+        two: `Press ${other} to ring them. The more of them are on the line, the harder it hits.`,
+        prop: 'Plug in the phone box as well, then ring. It hurts everything around it.',
+      },
       tail: {
         one: `Press ${main} to crack your tail. Stand so that they are in the bright band: the very tip hits four times as hard.`,
         two: `Press ${other} to drop your tail. They all go after it, and then it bursts. A longer one grows back.`,
@@ -134,7 +222,7 @@ export function createTeacher({ touch, store, key }) {
     // Between the two arenas there is nothing to practise but walking.
     if (state.arena === 0 && state.layout.arenas[0]?.cleared) return 'Walk on, over the ribbon.';
     if (step === 'pull' && !state.thread.ids.length) return 'The thread came loose. Stitch two again, then pull.';
-    if (state.kitId !== 'sew' && step === 'hare' && state.kit) return state.story === 'home' ? steps().hoover : state.story === 'inward' ? steps().fear : 'He is very tired. Do what you just learned.';
+    if (state.kitId !== 'sew' && step === 'hare' && state.kit) return state.story === 'home' ? steps().hoover : state.story === 'inward' ? steps().fear : state.story === 'shift' ? steps().clock : state.story === 'tide' ? steps().chair : 'He is very tired. Do what you just learned.';
     return kits()[state.kitId]?.[step] ?? steps()[step] ?? null;
   }
 

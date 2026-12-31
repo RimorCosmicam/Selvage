@@ -8,12 +8,19 @@ import { HOMEGUARDIANS } from './homeguardians.js';
 import { MINDFOES } from './mindfoes.js';
 import { NEWFOES } from './newfoes.js';
 import { NEWGUARDIANS } from './newguardians.js';
+import { SHIFTFOES } from './shiftfoes.js';
+import { LATEFOES } from './latefoes.js';
+import { LATEGUARDIANS } from './lateguardians.js';
+import { SHIFTGUARDIANS } from './shiftguardians.js';
+import { TIDEFOES } from './tidefoes.js';
+import { DEEPFOES } from './deepfoes.js';
+import { TIDEGUARDIANS } from './tideguardians.js';
 import { MINDGUARDIANS } from './mindguardians.js';
 import { FOES, INK, arc, body, eye, ring } from './foes.js';
 
 const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos;
 export const MODELS = {
-  ...GUARDIANS, ...FOES, ...HOMEFOES, ...HOMEGUARDIANS, ...MINDFOES, ...MINDGUARDIANS, ...NEWFOES, ...NEWGUARDIANS,
+  ...GUARDIANS, ...FOES, ...HOMEFOES, ...HOMEGUARDIANS, ...MINDFOES, ...MINDGUARDIANS, ...NEWFOES, ...NEWGUARDIANS, ...SHIFTFOES, ...SHIFTGUARDIANS, ...LATEFOES, ...LATEGUARDIANS, ...TIDEFOES, ...DEEPFOES, ...TIDEGUARDIANS,
   button: { R: .5, H: 1.25, scrap: 'stuff', col: 0x5b8f9c,
     make(k) {
       const b = k.part('body', [0, .52, 0]);

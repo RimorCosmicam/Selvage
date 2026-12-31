@@ -1,5 +1,8 @@
 // Every icon in the game, cut from felt: flat shapes with a dark edge, on a 32 by 32 patch. No emoji anywhere.
 import { svg } from './dom.js';
+import shift from './shiftglyphs.js';
+import tide from './tideglyphs.js';
+import more from './moreglyphs.js';
 
 const INK = '#241827';
 const FELT = { c: '#f4e8cf', o: '#f39a3c', r: '#d9566a', b: '#5d9bd0', g: '#79ad6b', v: '#9a7bc8', y: '#e8bd55', k: '#3c2b44', w: '#ffffff', n: '#a3714b', t: '#58b5ad', s: '#aab6c4' };
@@ -257,6 +260,10 @@ const DRAW = {
   knot: () => mid(loop('o')), fallback: () => at(16, 16, button('y', 10)),
   wink: () => DRAW.eyelid(), lifesaver: () => mid(heart('r')), reroll: () => DRAW.wrists(),
 };
+
+Object.assign(DRAW, shift({ f, l, seam, dark, at, ring, dot, points, heart, star, burst, bell, moon, flame, up, wide, person, zap }));
+Object.assign(DRAW, tide({ f, l, seam, dark, at, ring, dot, points, heart, star, burst, bell, moon, flame, up, wide, person, zap }));
+Object.assign(DRAW, more({ f, l, seam, dark, at, ring, dot, points, heart, star, burst, bell, moon, flame, up, wide, person, zap, swirl, drop, ball, bird, boot, sheet, flake, feather, spear, hand, lotus, mobile, picture, fist, sun, orbit, tball, bone, paw, cat, claws, mouth, mound, rock, needle, spool, snowball, drum, giant, winder, button, lamp, cannon, zed, wag, carrot }));
 
 export const hasGlyph = (id) => Object.hasOwn(DRAW, id);
 /** An icon by name; an empty string gives nothing, an unknown name a plain button. */

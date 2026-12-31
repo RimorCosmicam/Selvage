@@ -1,8 +1,9 @@
 // What stands round a stage and what lies far below it. Every place has its own fence, which rises while a fight holds the doll there,
 // and most have a land under the mist: stitched fields, a folded sea, cloud, or a town with its windows lit.
 import { RIMSIDE } from './minddecor.js';
+import { TIDEBETWEEN, TIDEFENCE, TIDEGROW, TIDELAND, TIDEPOST, tideRope } from './tideplaces.js';
 import * as THREE from 'three';
-import { U, BACKDROP_GLSL, rng } from './shared.js';
+import { U, BACKDROP_GLSL, rng, clamp } from './shared.js';
 import { Part, material, sph, cyl, tor, taper, lathe, box, ext, shape } from './build.js';
 
 const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos;
@@ -10,8 +11,11 @@ const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos;
 // ---------------------------------------------------------------- the fence
 export const GAP = 3.4; // from one post to the next
 const FENCE = {
+  ...TIDEFENCE,
   theatre: 'velvet', musicbox: 'velvet', piano: 'velvet', wardrobe: 'velvet', quilt: 'bobbin', eyelid: 'bobbin', attic: 'candle', papersea: 'pencil', letter: 'pencil', garden: 'stake', globe: 'snow', station: 'lantern',
   yard: 'stake', layby: 'stake', corn: 'stake', storm: 'stake', river: 'stake', snowwood: 'snow', market: 'lantern', roofs: 'lantern', street: 'lantern',
+  staffroom: 'lantern', bus: 'buspole', diner: 'chrome', laundrette: 'prop', arcade: 'neon', bowling: 'pin',
+  carpark: 'striped', underpass: 'neon', towerblock: 'lantern', lateshow: 'velvet', hospital: 'chrome', sorting: 'striped', roadworks: 'beacon', canal: 'mooring', mast: 'insulator', bakery: 'prop', powerstation: 'insulator', controlroom: 'chrome', firstlight: 'lantern',
   allotment: 'stake', scrapyard: 'lantern', harbour: 'velvet', roots: 'fern', glowing: 'fern', papersky: 'pencil', masks: 'velvet', kaleido: 'shard', beyond: 'shard', statics: 'shard', ember: 'lantern', mushroom: 'fern', breath: 'fern', eyes: 'fern', mirrors: 'shard', stairs: 'shard', matrix: 'shard', small: 'crayon', melt: 'candle',
 };
 const foot = (p, c, m = 'wood', r = .2) => p.add(lathe([[0, -.3], [r, -.3], [r * 1.08, .03], [r * .8, .1], [0, .1]], 14), { m, c });
@@ -28,6 +32,16 @@ const POST = { // each stands on the hem, about as tall as the doll's shoulder; 
     p.add(sph(.062, 10, 8), { m: 'glow', c: L.stitch, p: [.27, .81, 0], ao: 0 }); for (const s of [1, -1]) { p.add(sph(.2, 10, 6), { m: 'cloth', c: L.stem, c2: L.stem2, p: [s * .2, .12, .02], r: [0, 0, s * .65], s: [1, .16, .46] }); p.add(sph(.13, 9, 6), { m: 'cloth', c: L.stem, c2: L.stem2, p: [s * .13, .42, 0], r: [0, 0, s * .7], s: [1, .18, .5] }); } },
   shard(p, L) { for (const [x, z, h, r, a, c] of [[0, 0, 1.25, .15, .04, L.side[1]], [.16, .05, .72, .1, -.24, L.trim], [-.15, .06, .56, .09, .28, L.side[0]]]) p.add(lathe([[0, h], [r, h * .74], [r * 1.1, .1], [0, -.2]], 5), { m: 'gloss', c, c2: L.side[0], p: [x, 0, z], r: [0, h * 3, a], flat: true }); p.add(cyl(.26, .3, .06, 5), { m: 'gloss', c: L.side[2], p: [0, .02, 0], flat: true }); },
   crayon(p, L, i) { const c = [0xb48ae0, 0xb0d468, 0xf0dc84][i % 3]; p.add(cyl(.13, .13, 1, 14), { m: 'paper', c, p: [0, .3, 0] }); for (const y of [.16, .66]) p.add(tor(.132, .018, 14, 5), { m: 'felt', c: 0x3c2c54, p: [0, y, 0], r: [PI / 2, 0, 0] }); p.add(lathe([[0, 1.08], [.05, 1.06], [.11, .82], [.11, .78], [0, .78]], 14), { m: 'wax', c }); },
+  // ---- the city at night
+  buspole(p, L) { foot(p, 0x8c94b0, 'steel', .2); p.add(cyl(.062, .062, 1.3, 12), { m: 'gloss', c: 0xffbc3c, p: [0, .7, 0] }); for (const y of [.2, 1.24]) p.add(cyl(.085, .085, .1, 14), { m: 'steel', c: 0xe4eaf8, p: [0, y, 0] }); p.add(box(.2, .26, .13, .04), { m: 'gloss', c: 0xe04444, p: [0, .8, .02] }); p.add(cyl(.05, .05, .03, 12), { m: 'glow', c: 0xffe08c, p: [0, .82, .1], r: [PI / 2, 0, 0], ao: 0 }); p.add(sph(.09, 12, 8), { m: 'steel', c: 0xe4eaf8, p: [0, 1.36, 0] }); },
+  chrome(p, L) { foot(p, 0xe4ecf8, 'steel', .26); p.add(cyl(.055, .07, .8, 14), { m: 'steel', c: 0xf0f6ff, p: [0, .5, 0] }); p.add(tor(.13, .022, 16, 6), { m: 'steel', c: 0xf0f6ff, p: [0, .3, 0], r: [PI / 2, 0, 0] }); p.add(lathe([[0, .84], [.2, .86], [.27, .93], [.27, 1.02], [.2, 1.1], [0, 1.12]], 22), { m: 'gloss', c: 0xf0505c }); p.add(tor(.27, .03, 24, 6), { m: 'steel', c: 0xf0f6ff, p: [0, .95, 0], r: [PI / 2, 0, 0] }); },
+  prop(p, L) { p.add(taper([[0, -.3, 0], [.02, .5, 0], [0, 1.26, 0]], () => .055, 8, 8), { m: 'wood', c: 0xf0d4a0 }); for (const s of [1, -1]) p.add(taper([[0, 1.18, 0], [s * .1, 1.36, 0], [s * .13, 1.5, 0]], () => .035, 5, 7), { m: 'wood', c: 0xf0d4a0 }); p.add(lathe([[0, -.02], [.24, -.02], [.28, .3], [.24, .3], [.2, .06], [0, .06]], 18), { m: 'gloss', c: 0x5cb4e8 }); p.add(sph(.2, 12, 7), { m: 'gloss', c: 0xf4fcff, p: [0, .28, 0], s: [1, .5, 1] }); },
+  striped(p, L) { foot(p, 0x34385c, 'gloss', .24); for (let i = 0; i < 5; i++) p.add(cyl(.12, .12, .21, 18), { m: 'gloss', c: i & 1 ? 0x24284c : 0xffcc34, p: [0, .2 + i * .21, 0] }); p.add(sph(.14, 16, 10), { m: 'gloss', c: 0xffcc34, p: [0, 1.16, 0], s: [1, .7, 1] }); p.add(cyl(.13, .13, .05, 18), { m: 'glow', c: 0xfff0a0, p: [0, .94, 0], ao: 0 }); },
+  beacon(p, L) { foot(p, 0x2c2838, 'gloss', .28); p.add(lathe([[0, 1], [.07, .99], [.24, .08], [0, .08]], 22), { m: 'gloss', c: 0xff7030 }); for (const [y, r] of [[.38, .175], [.7, .115]]) p.add(cyl(r - .012, r + .014, .13, 22), { m: 'gloss', c: 0xffffff, p: [0, y, 0] }); p.add(cyl(.12, .14, .1, 16), { m: 'gloss', c: 0x2c2838, p: [0, 1.04, 0] }); p.add(sph(.13, 16, 10), { m: 'glow', c: 0xffb43c, p: [0, 1.18, 0], s: [1, 1.2, 1], ao: 0 }); },
+  mooring(p, L) { foot(p, 0x5c6c70, 'paper', .3); p.add(lathe([[0, .06], [.2, .06], [.16, .3], [.15, .7], [.24, .86], [.24, .98], [.12, 1.08], [0, 1.1]], 24), { m: 'gloss', c: 0x34444c }); for (let i = 0; i < 3; i++) p.add(tor(.19, .04, 22, 7), { m: 'thread', c: 0xe8c888, p: [0, .4 + i * .08, 0], r: [PI / 2 + (i - 1) * .1, 0, 0] }); p.add(cyl(.245, .245, .04, 22), { m: 'gloss', c: 0xffffff, p: [0, .92, 0] }); },
+  insulator(p, L) { foot(p, 0x3c4884, 'steel', .24); p.add(cyl(.05, .05, 1.1, 10), { m: 'steel', c: 0xe4eaf8, p: [0, .6, 0] }); for (let i = 0; i < 4; i++) p.add(lathe([[0, .1], [.1, .1], [.2 - i * .015, .02], [.2 - i * .015, 0], [0, 0]], 22), { m: 'gloss', c: 0xf08c4c, p: [0, .34 + i * .19, 0] }); p.add(sph(.1, 14, 10), { m: 'glow', c: 0xb0e4ff, p: [0, 1.22, 0], ao: 0 }); },
+  neon(p, L) { foot(p, 0x2c2050, 'gloss', .24); p.add(box(.2, .9, .2, .05), { m: 'gloss', c: 0x2c2050, p: [0, .5, 0] }); for (const s of [1, -1]) p.add(box(.03, .8, .03, .01, 1), { m: 'glow', c: s > 0 ? 0xff5cb8 : 0x5ce8ff, p: [s * .09, .52, .11], ao: 0 }); p.add(tor(.17, .035, 22, 7), { m: 'glow', c: 0x5ce8ff, p: [0, 1.16, 0], ao: 0 }); p.add(sph(.08, 12, 9), { m: 'glow', c: 0xffe05c, p: [0, 1.16, 0], ao: 0 }); },
+  pin(p, L) { foot(p, 0xffc864, 'brass', .24); p.add(lathe([[0, .08], [.13, .08], [.17, .18], [.21, .38], [.19, .54], [.105, .8], [.09, .88], [.125, 1], [.125, 1.1], [.08, 1.2], [0, 1.23]], 22), { m: 'gloss', c: 0xfffaf0, c2: 0xd8cce0 }); for (const y of [.8, .87]) p.add(tor(.105, .024, 20, 6), { m: 'gloss', c: 0xf04c5c, p: [0, y, 0], r: [PI / 2, 0, 0] }); },
 };
 const sag = (t) => 4 * t * (1 - t);
 const line = (y, d, n = 12) => Array.from({ length: n + 1 }, (_, i) => [(i / n - .5) * GAP, y - sag(i / n) * d, 0]);
@@ -38,10 +52,17 @@ const ROPE = { // hangs between two posts, along x
   bulbs(p, L) { p.add(taper(line(1.02, .3), () => .02, 14, 5), { m: 'thread', c: 0x3c3444, ao: 0 }); for (let i = 0; i < 5; i++) { const t = (i + 1) / 6, y = 1 - sag(t) * .3; p.add(cyl(.022, .022, .06, 6), { m: 'steel', c: 0x3c3444, p: [(t - .5) * GAP, y - .03, 0] }); p.add(sph(.055, 9, 7), { m: 'glow', c: [0xffe0a0, 0xffc070, 0xfff0c8][i % 3], p: [(t - .5) * GAP, y - .1, 0], s: [1, 1.25, 1], ao: 0 }); } },
   rail(p) { for (const [y, a] of [[.78, .02], [.36, -.025]]) p.add(taper([[-GAP / 2 - .1, y, .02], [0, y + .03, -.02], [GAP / 2 + .1, y, .02]], () => .062, 8, 7), { m: 'wood', c: 0x9c7454, c2: 0x6c4c40, r: [0, 0, a], w: .04 }); },
   vine(p, L) { p.add(taper(line(.6, .3), () => .034, 16, 6), { m: 'wax', c: L.stem, c2: L.stem2 }); for (let i = 0; i < 9; i++) { const t = (i + 1) / 10, y = .6 - sag(t) * .3; p.add(sph(.12, 8, 5), { m: 'cloth', c: i % 3 ? L.stem : L.trim, c2: L.stem2, p: [(t - .5) * GAP, y + .04, (i & 1 ? 1 : -1) * .06], r: [.4 * (i & 1 ? 1 : -1), i, .5], s: [1, .18, .5] }); } p.add(sph(.045, 8, 6), { m: 'glow', c: L.stitch, p: [0, .24, 0], ao: 0 }); },
+  bar(p, L) { for (const [y, r] of [[1.02, .045], [.56, .034]]) p.add(taper([[-GAP / 2 - .1, y, 0], [GAP / 2 + .1, y, 0]], () => r, 3, 9), { m: 'steel', c: 0xe4eaf8 }); for (let i = 0; i < 3; i++) { const x = (i - 1) * .9; p.add(box(.09, .26, .03, .01), { m: 'cloth', c: L.trim, p: [x, .88, 0] }); p.add(tor(.12, .026, 16, 6), { m: 'gloss', c: 0xfff4e4, p: [x, .64, 0] }); } },
+  neontube(p, L) { p.add(taper(line(.94, .06), () => .035, 12, 7), { m: 'glow', c: L.side[1], ao: 0 }); p.add(taper(line(.5, .04), () => .028, 12, 7), { m: 'glow', c: L.trim, ao: 0 }); },
+  washing(p, L) { // what is hanging out to dry
+    p.add(taper(line(1.4, .2), () => .02, 14, 5), { m: 'thread', c: 0xf4f0e8, ao: 0 }); const y = (x) => 1.4 - sag(x / GAP + .5) * .2, peg = (x) => p.add(box(.045, .13, .06, .012), { m: 'wood', c: 0xf0b860, p: [x, y(x) - .01, 0] });
+    p.add(ext(shape([[-.16, 0], [.16, 0], [.4, -.16], [.3, -.32], [.2, -.24], [.2, -.66], [-.2, -.66], [-.2, -.24], [-.3, -.32], [-.4, -.16]]), .03, .012, 2), { m: 'cloth', c: 0xff8c94, p: [-.86, y(-.86), 0], r: [.06, 0, .03] }); peg(-1); peg(-.72);
+    for (const [x, c] of [[-.12, 0xffd86c], [.2, 0xffd86c]]) { p.add(ext(shape([[-.07, 0], [.07, 0], [.07, -.3], [.24, -.4], [.2, -.5], [-.07, -.44]]), .03, .015, 2), { m: 'cloth', c, p: [x, y(x), 0], r: [-.05, 0, x * .2] }); peg(x); } p.add(box(.62, .52, .03, .01), { m: 'cloth', c: 0x8ce8d0, p: [.92, y(.92) - .28, 0], r: [.05, 0, -.03] }); p.add(box(.63, .07, .035, .01), { m: 'cloth', c: 0xffffff, p: [.92, y(.92) - .42, 0], r: [.05, 0, -.03] }); peg(.66); peg(1.18); },
   light(p, L) { p.add(taper(line(.92, .1), () => .018, 12, 5), { m: 'glow', c: L.stitch, ao: 0 }); p.add(taper(line(.46, .06), () => .014, 12, 5), { m: 'glow', c: L.trim, ao: 0 }); },
   chain(p, L) { for (let i = 0; i < 13; i++) { const t = (i + .5) / 13, y = .84 - sag(t) * .28; p.add(tor(.12, .022, 12, 5), { m: 'paper', c: [L.trim, L.ribbon[1], L.stitch, L.side[0]][i % 4], p: [(t - .5) * GAP, y, 0], r: [i & 1 ? PI / 2 : 0, 0, 0], s: [1.35, 1, 1] }); } },
 };
-const BETWEEN = { velvet: 'velvet', bobbin: 'thread', pencil: 'flags', stake: 'rail', lantern: 'bulbs', candle: 'thread', snow: 'thread', fern: 'vine', shard: 'light', crayon: 'chain' };
+Object.assign(POST, TIDEPOST); Object.assign(ROPE, tideRope({ line, sag, GAP }));
+const BETWEEN = { ...TIDEBETWEEN, buspole: 'bar', chrome: 'velvet', prop: 'washing', neon: 'neontube', striped: 'chain', beacon: 'bulbs', mooring: 'chain', insulator: 'light', pin: 'neontube', velvet: 'velvet', bobbin: 'thread', pencil: 'flags', stake: 'rail', lantern: 'bulbs', candle: 'thread', snow: 'thread', fern: 'vine', shard: 'light', crayon: 'chain' };
 const GRASS = { corn: 0xc8a048, layby: 0x8cac54, storm: 0x5c9460, river: 0x88b450, yard: 0x84b858, garden: 0x90a468, allotment: 0x84b454 };
 
 /** The posts and ropes of one place. max: how many posts there is room for. */
@@ -56,11 +77,14 @@ export function createFence(dream, pal, max = 48) {
 // ---------------------------------------------------------------- the land below
 // mode: 0 fields, 1 sea, 2 cloud, 3 town. a, b, c: its colours; grow: what stands on it.
 const LAND = {
+  ...TIDELAND,
   quilt: [0, 0xa8848c, 0x7c7ca4, 0xc0a488, 'pom'], papersea: [1, 0x3c7c90, 0x74aeb8, 0xe0ecdc, 'boat'], musicbox: [0, 0x8c5040, 0x64343c, 0xb87c48, ''], wardrobe: [2, 0x54588c, 0x7c80b4, 0xd8d8f4, ''], attic: [2, 0x4c3428, 0x7c5438, 0xc89860, ''],
   letter: [0, 0xcabc9c, 0xb0a490, 0x8c8ca4, ''], garden: [0, 0x7c9470, 0xa0a878, 0xb88c84, 'pom'], globe: [0, 0xc4d4ec, 0x98b0d8, 0xe8f0fa, 'fir'], piano: [1, 0x1c4c58, 0x3c8484, 0xbcecd4, 'boat'], station: [3, 0x3c4a50, 0x54606c, 0x7c7458, 'house'], eyelid: [2, 0x6c3c64, 0xa86c84, 0xf4c0a8, ''],
   yard: [0, 0x7ca858, 0xa0b864, 0xd4bc70, 'pom'], layby: [0, 0x6c7050, 0x94744c, 0x5c5468, 'pom'], corn: [0, 0xc08c3c, 0xa06c38, 0xd8b054, 'pom'], storm: [0, 0x345c48, 0x2c4854, 0x4c7050, 'fir'], river: [0, 0x4c8c64, 0x74a45c, 0x3c7c84, 'pom'], snowwood: [0, 0xa8b4dc, 0x8c98cc, 0xdce4f8, 'fir'],
   market: [3, 0x40243c, 0x582c44, 0x74384c, 'house'], roofs: [3, 0x30386c, 0x443c64, 0x5c4c70, 'house'], street: [3, 0x282c50, 0x34345c, 0x484060, 'house'],
   allotment: [0, 0x6c9c58, 0x8c7c54, 0xb4bc74, 'pom'], scrapyard: [3, 0x5c4450, 0x7c5450, 0x94685c, 'house'], harbour: [1, 0x24708c, 0x5cacb8, 0xe4f4ec, 'boat'], roots: [0, 0x2c5c4c, 0x44386c, 0x34745c, 'fir'], glowing: [1, 0x0c3454, 0x145c74, 0x5cd8cc, ''], papersky: [2, 0x7c7cc8, 0xacacec, 0xffffff, ''],
+  staffroom: [3, 0x282440, 0x3c3050, 0x50384c, 'tower'], bus: [3, 0x14183c, 0x20285c, 0x34305c, 'tower'], diner: [3, 0x10283c, 0x1c3854, 0x44284c, 'tower'], laundrette: [3, 0x183454, 0x284c74, 0x3c5474, 'tower'], arcade: [3, 0x1c1040, 0x2c1858, 0x102c50, 'tower'], bowling: [3, 0x181c4c, 0x282c6c, 0x442850, 'tower'],
+  carpark: [3, 0x20243c, 0x343854, 0x4c4c50, 'tower'], underpass: [3, 0x142c44, 0x243c5c, 0x4c2858, 'tower'], towerblock: [3, 0x18142c, 0x282040, 0x3c2c48, 'tower'], lateshow: [3, 0x280f28, 0x401838, 0x5c2844, 'tower'], hospital: [3, 0x143c44, 0x205458, 0x3c7470, 'tower'], sorting: [3, 0x301c30, 0x4c2c3c, 0x6c4044, 'tower'], roadworks: [3, 0x20182c, 0x382838, 0x5c3c38, 'tower'], canal: [1, 0x0c3440, 0x14585c, 0xd8c880, ''], mast: [3, 0x182054, 0x283470, 0x44488c, 'tower'], bakery: [3, 0x382030, 0x583040, 0x7c4840, 'tower'], powerstation: [3, 0x141c4c, 0x24306c, 0x4c4470, 'tower'], controlroom: [3, 0x0f2c34, 0x1c444c, 0x2c5c58, 'tower'], firstlight: [3, 0x483868, 0x6c5080, 0xb0748c, 'tower'],
   ember: [0, 0x2c4840, 0x34345c, 0x4c3c54, 'fir'], mushroom: [0, 0x2c6454, 0x46407c, 0x3c7c64, 'fir'], breath: [2, 0x54348c, 0x54989c, 0xe0a4e4, ''],
 };
 const DEEP = -17;
@@ -69,7 +93,7 @@ const hill = (x, z, k) => (S(x * .072 + S(z * .051) * 1.4) + S(z * .083 - x * .0
 const HILL_GLSL = 'float hill(vec2 p){ return (sin(p.x*.072+sin(p.y*.051)*1.4)+sin(p.y*.083-p.x*.031+2.)*.8+sin((p.x+p.y)*.16)*.28)*uHigh; }';
 
 const landMat = () => new THREE.ShaderMaterial({
-  uniforms: { ...Object.fromEntries(['uRes', 'uTop', 'uMid', 'uBot', 'uGlow', 'uCam', 'uTime', 'uDark', 'uTrip', 'uFog'].map((k) => [k, U[k]])), uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uKey: { value: new THREE.Color() }, uMode: { value: 0 }, uHigh: { value: 2 } },
+  uniforms: { ...Object.fromEntries(['uRes', 'uTop', 'uMid', 'uBot', 'uGlow', 'uCam', 'uTime', 'uDark', 'uTrip', 'uSea', 'uFog'].map((k) => [k, U[k]])), uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uC: { value: new THREE.Color() }, uKey: { value: new THREE.Color() }, uMode: { value: 0 }, uHigh: { value: 2 } },
   vertexShader: `uniform float uTime,uMode,uHigh; varying vec3 w; varying vec3 vN; ${HILL_GLSL}
     float up(vec2 p){ float h=hill(p); if(uMode==1.) h+=sin(p.x*.42+uTime*.5+sin(p.y*.23)*2.)*.55+sin(p.y*.5-uTime*.37+p.x*.12)*.45; if(uMode==2.) h+=(sin(p.x*.31+uTime*.12)*sin(p.y*.27-uTime*.09)+sin(p.x*.17-p.y*.21+uTime*.07))*1.3; return h; }
     void main(){ vec4 q=modelMatrix*vec4(position,1.); q.y+=up(q.xz); float e=.6; vN=normalize(vec3(up(q.xz-vec2(e,0.))-up(q.xz+vec2(e,0.)),2.*e,up(q.xz-vec2(0.,e))-up(q.xz+vec2(0.,e)))); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
@@ -102,6 +126,10 @@ const landMat = () => new THREE.ShaderMaterial({
 });
 
 const GROW = {
+  ...TIDEGROW,
+  tower: (p, c) => { // a block of the city from above: some of the windows are still lit, and there is a sign on the roof
+    p.add(box(2, 5.4, 1.8, .06), { m: 'gloss', c: c[1], c2: c[0], p: [0, 2.2, 0] }); p.add(box(2.1, .16, 1.9, .03), { m: 'gloss', c: c[2], p: [0, 4.95, 0] }); p.add(box(1.4, 3, 1.5, .05), { m: 'gloss', c: c[2], c2: c[0], p: [1.5, 1, .4] }); p.add(cyl(.3, .3, .5, 10), { m: 'steel', c: c[2], p: [-.5, 5.2, -.4] });
+    for (let i = 0; i < 24; i++) { const x = i % 4, y = i / 4 | 0, h = S(i * 12.9 + 4) * 43.7; if (h - Math.floor(h) < .42) continue; p.add(box(.26, .4, .05, .01, 1), { m: 'gloss', c: 0x0c1030, c2: 0x1c2450, p: [-.68 + x * .45, .5 + y * .76, .9], ao: 0 }); p.add(box(.26, .4, .05, .01, 1), { m: 'glow', c: i % 7 === 3 ? 0x7cd0ff : 0xffc468, p: [-.68 + x * .45, .5 + y * .76, .92], ao: 0 }); } for (let i = 0; i < 6; i++) { p.add(box(.24, .3, .05, .01, 1), { m: 'gloss', c: 0x0c1030, c2: 0x1c2450, p: [1.2 + (i % 2) * .56, .4 + (i >> 1) * .72, 1.15], ao: 0 }); p.add(box(.24, .3, .05, .01, 1), { m: 'glow', c: i % 3 ? 0xffb050 : 0xff7ca0, p: [1.2 + (i % 2) * .56, .4 + (i >> 1) * .72, 1.17], ao: 0 }); } p.add(box(1.1, .1, .1, .02, 1), { m: 'glow', c: 0xff5c8c, p: [.2, 5.4, .7], ao: 0 }); p.add(box(.1, .5, .1, .02, 1), { m: 'glow', c: 0x5ce0ff, p: [.76, 5.6, .7], ao: 0 }); },
   pom: (p, c) => { p.add(cyl(.12, .16, 1, 6), { m: 'wood', c: 0x6c4c40, p: [0, .4, 0] }); p.add(sph(1, 12, 9), { c: c[0], c2: c[1], p: [0, 1.6, 0], s: [1, .92, 1], w: .14 }); p.add(sph(.62, 10, 8), { c: c[2], c2: c[0], p: [.75, 1.15, .3], w: .1 }); },
   fir: (p, c) => { p.add(cyl(.12, .16, .8, 6), { m: 'wood', c: 0x54404c, p: [0, .3, 0] }); for (let i = 0; i < 3; i++) p.add(lathe([[0, 1.5], [.35, .8], [1.05, 0], [.8, -.06], [0, .1]], 10), { c: c[2], c2: c[0], p: [0, .6 + i * .85, 0], s: 1 - i * .23, w: .08 }); },
   house: (p, c) => { p.add(box(1.5, 1.7, 1.3, .06), { c: c[1], c2: c[0], p: [0, .7, 0] }); p.add(ext(shape([[-1, 0], [1, 0], [0, .95]]), 1.5, .05), { c: c[2], c2: c[0], p: [0, 1.55, 0] }); for (const [x, y] of [[-.36, .95], [.36, .95], [.36, .35]]) p.add(box(.3, .36, .06, .02), { m: 'glow', c: 0xffcc78, p: [x, y, .67], ao: 0 }); p.add(box(.24, .7, .24, .03), { c: c[0], p: [.5, 2.1, -.2] }); },
@@ -110,7 +138,7 @@ const GROW = {
 
 /** The land for one layout, or null where there is only air. */
 export function createLand(dream, pal, L, seed) {
-  const own = LAND[dream]; if (!own) return null; const [mode, a, b, c, grow] = own, high = mode === 1 ? .7 : mode === 2 ? 1.5 : mode === 3 ? 1.1 : 2.1, group = new THREE.Group(), made = [];
+  const own = LAND[dream]; if (!own) return null; const [mode, a, b, c, grow] = own, high = mode === 1 ? .7 : mode === 2 ? 1.5 : mode === 3 ? 1.1 : 2.1, group = new THREE.Group(), made = [], lights = [];
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of L.arenas) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
   const w = x1 - x0 + 190, d = z1 - z0 + 190, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, step = mode === 1 ? 3 : 2.4, geo = new THREE.PlaneGeometry(w, d, Math.min(130, w / step | 0), Math.min(150, d / step | 0)).rotateX(-PI / 2), m = landMat(), u = m.uniforms;
   u.uA.value.set(a); u.uB.value.set(b); u.uC.value.set(c); u.uKey.value.set(pal.key); u.uMode.value = mode; u.uHigh.value = high;
@@ -118,9 +146,10 @@ export function createLand(dream, pal, L, seed) {
   if (GROW[grow]) {
     const p = new Part(), r = rng(`land-${seed}`), n = grow === 'boat' ? 26 : grow === 'house' ? 190 : 230, o = new THREE.Object3D(), at = []; GROW[grow](p, [a, b, c]); p.bake();
     for (let i = 0, gx = 0, gz = 0; i < n; i++) { if (i % 6 === 0) { gx = x0 - 45 + r() * (x1 - x0 + 90); gz = z0 - 50 + r() * (z1 - z0 + 80); } const x = gx + (r() - .5) * 13, z = gz + (r() - .5) * 13, s = (grow === 'house' ? 1.25 : 1.05) * (.75 + r() * .6); if (at.every((q) => Math.hypot(q[0] - x, q[1] - z) > 2.4)) at.push([x, z, s, grow === 'house' ? (r() - .5) * .9 : r() * TAU]); }
-    for (const { kind, geo: g } of p.meshes) { const im = new THREE.InstancedMesh(g, material(kind), at.length); at.forEach(([x, z, s, ry], i) => { o.position.set(x, DEEP + hill(x, z, high) - .1, z); o.rotation.y = ry; o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.computeBoundingSphere(); im.frustumCulled = false; group.add(im); made.push(g, im); }
+    for (const { kind, geo: g } of p.meshes) { const im = new THREE.InstancedMesh(g, material(kind), at.length); at.forEach(([x, z, s, ry], i) => { o.position.set(x, DEEP + hill(x, z, high) - .1, z); o.rotation.y = ry; o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.computeBoundingSphere(); im.frustumCulled = false; group.add(im); made.push(g, im); if (grow === 'tower' && kind === 'glow') lights.push(im); }
   }
-  return { group, dispose() { for (const q of made) q.dispose(); } };
+  let lit = 1;
+  return { group, /** How much of the city still has its lights on, 0 to 1. They go out block by block. */ get lit() { return lit; }, set lit(v) { lit = v; for (const m of lights) { m.count = Math.round(m.instanceMatrix.count * clamp(v, 0, 1)); m.visible = m.count > 0; } }, dispose() { for (const q of made) q.dispose(); } };
 }
 
 // ---------------------------------------------------------------- the stage
