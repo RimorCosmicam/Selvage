@@ -1,12 +1,10 @@
 #!/bin/bash
-# Draws windows/icon.ico from the Mac icon's drawing. Needs a Mac; run it again only when macos/icon.swift changes.
+# Draws windows/icon.ico from the Mac icon. Needs a Mac; run it again only when macos/icon.png changes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-swiftc -swift-version 5 macos/icon.swift -o "$tmp/icon" -framework Cocoa
-"$tmp/icon" "$tmp/full.png"
 # Mac icons keep a wide empty margin; Windows ones fill their square.
-sips -c 852 852 "$tmp/full.png" --out "$tmp/tile.png" >/dev/null
+sips -c 852 852 macos/icon.png --out "$tmp/tile.png" >/dev/null
 sizes=(16 20 24 32 40 48 64 128 256)
 for s in "${sizes[@]}"; do sips -z "$s" "$s" "$tmp/tile.png" --out "$tmp/$s.png" >/dev/null; done
 node -e '

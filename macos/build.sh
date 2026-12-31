@@ -11,7 +11,6 @@ npx vite build --outDir "$tmp/web" --emptyOutDir --logLevel warn & jobs+=($!)
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 -target "$arch-apple-macos12.0" macos/main.swift -o "$tmp/$arch" -framework Cocoa -framework WebKit & jobs+=($!)
 done
-(swiftc -swift-version 5 macos/icon.swift -o "$tmp/icon" -framework Cocoa && "$tmp/icon" "$tmp/icon.png") & jobs+=($!)
 for job in "${jobs[@]}"; do wait "$job"; done
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$tmp/icon.iconset"
@@ -20,8 +19,8 @@ cp -R "$tmp/web/music" "$app/Contents/Resources/music"
 lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$app/Contents/MacOS/Selvage"
 
 for s in 16 32 128 256 512; do
-  sips -z $s $s "$tmp/icon.png" --out "$tmp/icon.iconset/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s * 2)) $((s * 2)) "$tmp/icon.png" --out "$tmp/icon.iconset/icon_${s}x${s}@2x.png" >/dev/null
+  sips -z $s $s macos/icon.png --out "$tmp/icon.iconset/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s * 2)) $((s * 2)) macos/icon.png --out "$tmp/icon.iconset/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns "$tmp/icon.iconset" -o "$app/Contents/Resources/Selvage.icns"
 
@@ -56,5 +55,5 @@ rm -rf "$out/Selvage.app" "$out/Selvage.zip"
 ditto "$app" "$out/Selvage.app"
 # Without the extra attributes: unzip tools other than Finder leave them inside the app as files, which breaks its signature.
 ditto -c -k --norsrc --noextattr --noqtn --noacl --keepParent "$app" "$out/Selvage.zip"
-[ -n "${ICON_PREVIEW:-}" ] && cp "$tmp/icon.png" "$ICON_PREVIEW"
+[ -n "${ICON_PREVIEW:-}" ] && cp macos/icon.png "$ICON_PREVIEW"
 echo "Built $out/Selvage.app ($version)"

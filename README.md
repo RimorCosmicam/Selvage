@@ -4,7 +4,7 @@
 
 <p align="center">
   A 3D roguelite about small things crossing big dreams.<br>
-  Three stories, seventeen heroes, and a run that takes about a quarter of an hour.
+  Five stories, twenty-seven heroes, and a run that takes about a quarter of an hour.
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 ---
 
-Every run crosses a string of dreams: five, six or eight of them, depending on the story. Each is a chain of little stages hung in the air, with a guardian at the end. Between them you pick charms, find a second weapon or two, and choose the next dream in front of the curtain. You have one life, unless you earn a way back.
+Every run crosses a string of dreams: five to ten of them, depending on the story. Each is a chain of little stages hung in the air, with a guardian at the end. Between them you pick charms, fuse the ones that belong together, find a second weapon or two, and choose the next dream in front of the curtain. You have one life, unless you earn a way back.
 
 No two heroes fight alike. One sews enemies together and pulls. One is a paper crane that folds. One is a cat that crouches, marks and pounces. One has a giant standing behind them.
 
@@ -38,6 +38,18 @@ Somebody drinks from a cup by a fire, and walks into their own mind. It starts w
 ![The Warrior fights paper-winged flies and their false copies on a stained-glass floor inside a kaleidoscope](docs/the-way-in.jpg)
 
 This story bends, melts and splits the picture on purpose. If that is too much, turn it down in Settings, Play, Trip effects.
+
+### The Night Shift
+
+The lights of the city are going out, one after another. Only the people who are still at work have noticed.
+
+![The Cleaner mops soap across the light-up floor of an arcade while prize toys close in](docs/the-night-shift.jpg)
+
+### The Tide
+
+The sea came in over a small town one night, and it never went out again. Somewhere at the bottom, there is a plug.
+
+![The Lifeguard throws a ring at runaway suitcases while coral grows across an underground station](docs/the-tide.jpg)
 
 ## Install
 
