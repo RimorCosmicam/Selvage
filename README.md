@@ -13,43 +13,25 @@
 
 ---
 
-Every run crosses a string of dreams: five to ten of them, depending on the story. Each is a chain of little stages hung in the air, with a guardian at the end. Between them you pick charms, fuse the ones that belong together, find a second weapon or two, and choose the next dream in front of the curtain. You have one life, unless you earn a way back.
+Selvage is an action roguelite that plays like a piece of theatre. Every place is a little stage hung in the air, with its own scenery, hazards, enemies and music. You fight across it, face the guardian at the end, and the curtain closes. Then you choose where it opens next.
 
-No two heroes fight alike. One sews enemies together and pulls. One is a paper crane that folds. One is a cat that crouches, marks and pounces. One has a giant standing behind them.
+<p align="center">
+  <img src="docs/the-last-night.jpg" width="32%" alt="The Cloth Doll sews bees and a ladybird together on the page of a pressed-flower book">
+  <img src="docs/the-way-in.jpg" width="32%" alt="The Warrior fights paper-winged flies on a stained-glass floor inside a kaleidoscope">
+  <img src="docs/the-tide.jpg" width="32%" alt="The Lifeguard throws a ring at runaway suitcases while coral grows across an underground station">
+</p>
 
-## The stories
+No two heroes fight alike. One sews enemies together and pulls. One is a cat that crouches, marks and pounces. One mops the floor with soap, and one rolls a bubble that swallows whatever it meets. Along the way you pick charms, fuse the ones that belong together, and find a second weapon or two, so no two runs are alike either. You have one life, unless you earn a way back.
 
-### The Last Night
+There are five stories to play, each with its own heroes, places and ending:
 
-An old house, on its last night. The toys walk through what somebody remembers, room by room, until they can sleep.
+- **The Last Night.** Toys walk through the memories of an old house, on its last night.
+- **The Long Way Home.** A small animal, a long way from home, finds the way back by itself.
+- **The Way In.** Somebody drinks from a cup by a fire, and walks into their own mind.
+- **The Night Shift.** The city's lights are going out, and only the people still at work have noticed.
+- **The Tide.** The sea came in over a small town and never went out again. Somewhere at the bottom, there is a plug.
 
-![The Cloth Doll sews bees and a ladybird together on the page of a pressed-flower book](docs/the-last-night.jpg)
-
-### The Long Way Home
-
-A door was open for one moment, a long way from home. A small animal has to find the way back by itself.
-
-![The Cat fights buoys on a wooden pier while the tide comes in over the boards](docs/the-long-way-home.jpg)
-
-### The Way In
-
-Somebody drinks from a cup by a fire, and walks into their own mind. It starts well. It does not stay that way.
-
-![The Warrior fights paper-winged flies and their false copies on a stained-glass floor inside a kaleidoscope](docs/the-way-in.jpg)
-
-This story bends, melts and splits the picture on purpose. If that is too much, turn it down in Settings, Play, Trip effects.
-
-### The Night Shift
-
-The lights of the city are going out, one after another. Only the people who are still at work have noticed.
-
-![The Cleaner mops soap across the light-up floor of an arcade while prize toys close in](docs/the-night-shift.jpg)
-
-### The Tide
-
-The sea came in over a small town one night, and it never went out again. Somewhere at the bottom, there is a plug.
-
-![The Lifeguard throws a ring at runaway suitcases while coral grows across an underground station](docs/the-tide.jpg)
+The Way In bends, melts and splits the picture on purpose. If that is too much, turn it down in Settings, Play, Trip effects.
 
 ## Install
 
